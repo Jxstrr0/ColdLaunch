@@ -60,6 +60,12 @@ addEventListener('keydown', e => {
   if (/^Arrow| /.test(e.key)) e.preventDefault();
 });
 addEventListener('keyup', e => (keys[e.key] = false));
+// Leaving the page can swallow the moment you let go, so let go of everything.
+for (const n of ['blur', 'pagehide'])
+  addEventListener(n, () => {
+    for (const k in keys) keys[k] = false;
+    letGo();
+  });
 // What the watched missile is told to do.
 export function thumb() {
   const x = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0),
