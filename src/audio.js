@@ -108,3 +108,10 @@ export const gun = S(() => burst('lowpass', 1500, 0.8, 0.35, 0.1, 260)),
 export const good = S(() =>
   [392, 523, 659, 784].forEach((f, i) => tone('triangle', f, 0.16, 0.45, f, i * 0.11)),
 );
+// The ship's own gun, a shell landing on something, and the alarm when a missile is coming.
+export const cannon = S(() => {
+    burst('lowpass', 2600, 0.7, 0.5, 0.11, 180);
+    tone('sine', 120, 0.35, 0.09, 45);
+  }),
+  tink = S(() => tone('triangle', 2100, 0.18, 0.12, 1500)),
+  alarm = S(() => [0, 0.28, 0.56].forEach(w => tone('square', 620, 0.07, 0.2, 470, w)));
