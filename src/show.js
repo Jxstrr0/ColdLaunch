@@ -4,11 +4,13 @@ import * as W from './world/index.js';
 import * as A from './audio.js';
 import { land, spot } from './sim/land.js';
 import { LAUNCH } from './sim/mission.js';
+import { stageOf } from './data/weapons.js';
 import { award } from './sim/research.js';
 import { game, save, keep } from './game.js';
 import { cam, feel, mix } from './camera.js';
 import { thumb } from './input.js';
 import * as radio from './radio.js';
+import * as teach from './teach.js';
 import { hear } from './screens/bridge.js';
 
 const rnd = k => (Math.random() - 0.5) * k,
@@ -63,11 +65,12 @@ function lift(run, l, dt) {
     tip = Math.min(1, Math.max(0, (t - 1.65) / 0.5)),
     go = Math.max(0, t - LAUNCH.light),
     tube = W.hatchTube(i),
+    big = tube ? 1.45 : 1, // the ones in the side tubes are twice the missile
     h = tube ? (s.h ??= -W.ship.rotation.y) : l.bear; // a side tube throws it ahead of the ship
   if (!s.out) {
     s.out = s.m.group.visible = true;
     A.eject(p);
-    W.launch.eject(W.hatchAt(i), tube ? [Math.cos(h) * 0.97, 0.26, Math.sin(h) * 0.97] : [0, 1, 0]);
+    W.launch.eject(W.hatchAt(i), tube ? [Math.cos(h) * 0.97, 0.26, Math.sin(h) * 0.97] : [0, 1, 0], big);
     feel.quake = 0.25;
   }
   const far = go * go * 62,
@@ -94,18 +97,18 @@ function lift(run, l, dt) {
     at = d => [x0(0) + back[0] * d, x0(1) + back[1] * d, x0(2) + back[2] * d],
     x0 = k => g.position.getComponent(k),
     tail = -s.m.tail;
-  if (up < 1 && dt > 0) W.launch.rise(s, ...at(tail), (2 * (30 - y0) * (1 - up)) / 1.05, W.hatchAt(i));
+  if (up < 1 && dt > 0) W.launch.rise(s, ...at(tail), (2 * (30 - y0) * (1 - up)) / 1.05, W.hatchAt(i), big);
   // A kick at the nose starts it turning, and one the other way stops it.
   const side = tube ? [-Math.sin(h), 0, Math.cos(h)] : [-bx, 0, -bz];
-  if (tip > 0 && !s.push) (s.push = true), W.launch.nudge(...at(-tail * 0.8), side);
-  if (tip > 0.8 && !s.stop) (s.stop = true), W.launch.nudge(...at(-tail * 0.8), tube ? side.map(v => -v) : [0, -1, 0]);
+  if (tip > 0 && !s.push) (s.push = true), W.launch.nudge(...at(-tail * 0.8), side, big);
+  if (tip > 0.8 && !s.stop) (s.stop = true), W.launch.nudge(...at(-tail * 0.8), tube ? side.map(v => -v) : [0, -1, 0], big);
   if (go > 0 && !s.lit) {
     s.lit = true;
     A.light(p);
     feel.quake = 0.5;
-    W.launch.ignite(...at(tail), back);
+    W.launch.ignite(...at(tail), back, big);
   }
-  if (go > 0) W.launch.boost(s, ...at(tail), back, 124 * go);
+  if (go > 0) W.launch.boost(s, ...at(tail), back, big);
 }
 
 // A missile in the air. Only the one you are watching makes noise.
@@ -161,22 +164,30 @@ const DEFENCE = {
   'gun-hit': e => A.tink(e.q),
   stopped: e => A.crack(0.9, e.q),
   'drone-down': e => A.crack(0.7, e.q),
-  struck: () => A.hit(),
+  struck(e, run) {
+    A.hit();
+    feel.quake = Math.max(feel.quake, 1);
+    if (run.gun.sighting) W.shock(W.woundAt(e.q.at), cam);
+  },
   lost: () => A.boom(0.8),
+  'hatch-out': () => A.broke('hatch'),
+  'gun-out': () => A.broke('gun'),
+  'radar-out': () => A.broke('radar'),
+  fixed: e => A.mended(e.o.kind),
   cover: e => A.away(e.c),
 };
 let shells = 0;
 function happen(run, e) {
   W.gunEvent(e);
-  hear(e);
-  DEFENCE[e.on]?.(e);
+  if (!run.demo) hear(e);
+  DEFENCE[e.on]?.(e, run);
   if (e.on === 'flying') {
     // hand the missile over from its launch to its flight
     const l = [...seenBy.keys()].find(q => q.h?.i === e.f.hatch && q.from);
     const go = seenBy.get(l)?.go; // its smoke carries on from where the launch left it
     if (l) seenBy.set(e.f, { m: seenBy.get(l).m, roll: 0, gun: 0, tx: go?.tx, ty: go?.ty, tz: go?.tz }), seenBy.delete(l);
     e.f.eyes = run.sites.filter(m => m.radar && !m.dead); // for the side view afterwards
-    save.flown++;
+    if (!run.demo) save.flown++;
   }
   if (e.on === 'target-hit' || e.on === 'miss' || e.on === 'hurt') ended(e.f);
   if (e.on === 'splash' || e.on === 'shiphit') {
@@ -195,11 +206,18 @@ function happen(run, e) {
       if (navigator.vibrate) navigator.vibrate(120);
     }
   }
+  if (run.demo) return;
   if (e.on === 'lost') radio.hush(); // nothing else matters now
+  else if (run.damage.lost !== null) return;
   // once she is beaten, only what happens next matters
   // and when a hit knocks something out, what broke is the news
   const out = run.ev.some(e => /^(hatch|gun|radar)-out$/.test(e.on));
-  if ((!run.beaten && run.damage.lost === null && !out) || (e.on !== 'shiphit' && e.on !== 'struck')) radio.call(e.on, { n: e.n, target: e.target?.id });
+  if ((!run.beaten && run.damage.lost === null && !out) || (e.on !== 'shiphit' && e.on !== 'struck')) {
+    // some lines only suit a missile that flies itself
+    const self = e.on === 'launch' ? stageOf(run.hatches[e.hatch].b) > 1 : e.on === 'seen' ? e.f.stage > 1 : undefined;
+    radio.call(e.on, { n: e.n, target: e.target?.id, self });
+  }
+  if (!run.beaten && run.damage.lost === null) teach.hear(e, run);
 }
 
 // A missile's last moment, wherever you are looking.
@@ -211,7 +229,7 @@ function ended(f) {
   s.m.burn(0);
   if (f.end === 'hit' || f.end === 'hurt' || f.end === 'fooled') {
     if (f.m.dead) W.wreck(f.m);
-    if (f.m.kind === 'ship') W.blast(f.x, Math.max(4, f.y), f.z, 1.5, ['#8d999b', '#5c6668', '#2b3130']);
+    if (f.m.kind === 'ship') W.strike(f.x, Math.max(4, f.y), f.z, f.yaw, 2);
     else W.blast(x, y + 6, z, 1.9);
     A.boom(1, f);
     if (mine) feel.quake = 1.6;
@@ -230,7 +248,7 @@ function ended(f) {
   }
   if (mine && navigator.vibrate) navigator.vibrate(f.end === 'hit' ? [60, 40, 160] : 80);
   if (!f.bounce || !mine) drop(f);
-  f.taught = award(save.lab, f.m.id, f.end, f.b);
+  f.taught = award(save.lab, f.m.id, f.end);
   keep();
 }
 // A missile that bounced off tumbles away while you watch.

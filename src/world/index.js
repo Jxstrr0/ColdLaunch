@@ -8,7 +8,7 @@ import * as plants from './plants.js';
 import { ready as groundReady } from './ground.js';
 export { scene } from './kit.js';
 export { shine, setWeather } from './sky.js';
-export { heightAt } from './sea.js';
+export { heightAt, prepare, ready as seaReady } from './sea.js';
 export { dock, leave } from './harbour.js';
 export { wreck, ready as shoreReady } from './coast.js';
 export const landReady = Promise.all([plants.ready, groundReady]);
@@ -16,7 +16,7 @@ export { ship, kit, setShip, hatch, hatchAt, hatchTube, from } from './ship.js';
 export { onModel } from './models.js';
 export { makeMissile } from './missile.js';
 export { loadMissile } from './missile-model.js';
-export { puff, blast, splash, shootAt, exhaust, skim, sparks, flak, flare } from './fx.js';
+export { puff, blast, strike, shock, splash, shootAt, exhaust, skim, sparks, flak, flare } from './fx.js';
 export * as launch from './launch.js';
 import { emit, bright } from './smoke.js';
 export { emit };
@@ -36,6 +36,9 @@ export function build(place) {
   coast.build(place);
   ships.build(place);
 }
+
+/** Bring the sea and the sky to a camera far from the main one, before it takes its picture. Then bring them back. */
+export const around = cam => (sea.under(cam), sky.over(cam));
 
 // Seconds since the page opened: waves, radar dishes and the ship's roll all run off this one clock.
 export let clock = 0;
@@ -58,6 +61,7 @@ export function tick(dt, at, flights, cam, run, high) {
   paint.tick();
   rig.tick(clock, cam);
   fx.tick(dt, clock, flights, cam, high);
+  sea.spindrift(dt, cam, emit);
   sea.lights(bright, fx.rings);
   sea.tick(dt, clock, cam, coast.coast);
 }

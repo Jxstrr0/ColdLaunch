@@ -43,7 +43,7 @@
   pointer-events: none;
 }
 #status > * { pointer-events: auto; }
-#status .con-plate { opacity: 0.94; }
+#status .con-plate { opacity: 0.94; white-space: nowrap; }
 #status .gap { flex: 1; }
 #status button.con-plate { border: 0; min-height: 44px; min-width: 44px; margin: -8px -4px; background: none; box-shadow: none; padding: 0 4px; cursor: pointer; }
 #status button.con-plate span { display: block; padding: 3px 9px; background: var(--bakelite); border-radius: 2px; box-shadow: inset 0 1px 0 #fff2, 0 1px 0 #fff3; }
@@ -96,7 +96,7 @@
 /* A missile that asks something asks it here, above the station. A phone's desk grows to make room. */
 #ask { display: grid; }
 #ask:not(:has(> :not([hidden]))) { display: none; }
-#frame:has(#ask > :not([hidden])) { --ask: 20px; }
+#frame:has(#ask > :not([hidden])) { --ask: 44px; }
 #frame.planning #looks, #frame.planning #altl { display: none; }
 #station { grid-row: 3; }
 #tabs:has(> :only-child) { display: none; }
@@ -125,9 +125,9 @@
 #tabs button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @keyframes frame-blink { to { opacity: 0.35; } }
 /* A card stands where the desk does, and is as tall as what it says. Paper goes over either. */
-#desk, #sheet, #plan { grid-area: 2/1; }
-#frame.carded { grid-template-rows: minmax(0, 1fr) fit-content(72%); }
-#frame.carded > #desk, #sheet:empty, #plan:empty { display: none; }
+#desk, #sheet, #plan, #menu { grid-area: 2/1; }
+#frame.carded, #frame.stopped { grid-template-rows: minmax(0, 1fr) fit-content(72%); }
+#frame.carded > #desk, #frame.stopped > :is(#desk, #sheet, #plan), #sheet:empty, #plan:empty, #menu:empty { display: none; }
 #frame.planning { grid-template-rows: minmax(0, 1fr) 76%; }
 #plan { position: relative; z-index: 6; min-height: 0; }
 #plan > .con-panel { position: absolute; padding: 11px 11px calc(11px + env(safe-area-inset-bottom, 0px)); }
@@ -135,32 +135,33 @@
 #station > * { position: absolute; inset: 0; }
 #station > [hidden] { display: none; }
 
-#frame.ashore #looks, #frame.ashore #radio { display: none; }
+#frame.ashore #looks, body:not(.loadout) #frame.ashore #radio { display: none; }
 
 @media (min-width: 760px) and (min-aspect-ratio: 1/1) {
-  #frame, #frame.carded, #frame.planning { grid-template: 100% / minmax(0, 1fr) clamp(340px, 34vw, 430px); }
-  #desk, #sheet, #plan { grid-area: 1/2; }
+  #frame, #frame.carded, #frame.planning, #frame.stopped { grid-template: 100% / minmax(0, 1fr) clamp(340px, 34vw, 430px); }
+  #desk, #sheet, #plan, #menu { grid-area: 1/2; }
   #window::after { top: 0; inset: -20px 0 -20px -20px; border-radius: 0 26px 26px 0; }
 }
 /* A phone on its side: a narrower desk, so the window stays wide. */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  #frame, #frame.carded, #frame.planning { grid-template: 100% / minmax(0, 1fr) clamp(300px, 48vw, 400px); }
-  #desk, #sheet, #plan { grid-area: 1/2; }
-  #desk, #sheet, #plan > .con-panel { padding-right: calc(11px + env(safe-area-inset-right, 0px)); }
+  #frame, #frame.carded, #frame.planning, #frame.stopped { grid-template: 100% / minmax(0, 1fr) clamp(300px, 48vw, 400px); }
+  #desk, #sheet, #plan, #menu { grid-area: 1/2; }
+  #frame.planning { grid-template-columns: minmax(0, 1fr) 66vw; }
+  #desk, #sheet, #menu, #plan > .con-panel { padding-right: calc(11px + env(safe-area-inset-right, 0px)); }
 }
 /* A big screen is further from your eyes, so everything you read or press grows with it. */
-#desk, #sheet, #plan, #status, #looks, #radio { zoom: var(--big, 1); }
+#desk, #sheet, #plan, #menu, #status, #looks, #radio { zoom: var(--big, 1); }
 @media (min-width: 1200px) and (min-height: 740px) {
   :root { --big: 1.15; }
-  #frame, #frame.carded, #frame.planning { grid-template-columns: minmax(0, 1fr) 460px; }
+  #frame, #frame.carded, #frame.planning, #frame.stopped { grid-template-columns: minmax(0, 1fr) 460px; }
 }
 @media (min-width: 1500px) and (min-height: 840px) {
   :root { --big: 1.3; }
-  #frame, #frame.carded, #frame.planning { grid-template-columns: minmax(0, 1fr) 530px; }
+  #frame, #frame.carded, #frame.planning, #frame.stopped { grid-template-columns: minmax(0, 1fr) 530px; }
 }
 @media (min-width: 1850px) and (min-height: 940px) {
   :root { --big: 1.5; }
-  #frame, #frame.carded, #frame.planning { grid-template-columns: minmax(0, 1fr) 620px; }
+  #frame, #frame.carded, #frame.planning, #frame.stopped { grid-template-columns: minmax(0, 1fr) 620px; }
 }
 /* With a mouse, keys light up under it and say which key on the keyboard does the same. */
 @media (hover: hover) and (pointer: fine) {
@@ -180,11 +181,16 @@
 #tv { position: absolute; z-index: 4; top: calc(46px + env(safe-area-inset-top, 0px)); right: 14px; width: clamp(128px, 36%, 230px); aspect-ratio: 3/2; padding: 0; border: 6px solid #1d1b18; border-radius: 14px; background: none; box-shadow: 0 0 0 1px #ffffff2b, 0 4px 10px #000a, inset 0 0 14px #000c; cursor: pointer; }
 #tv[hidden] { display: none; }
 #tv span { position: absolute; left: 7px; bottom: 5px; font: 600 14px/1.1 Oswald, 'Arial Narrow', Arial, sans-serif; color: #ffd9a0; text-shadow: 0 0 3px #000, 0 0 5px #000; }
-#tv b { position: absolute; inset: 0; display: grid; place-items: center; font: 600 27px/1 Oswald, 'Arial Narrow', Arial, sans-serif; color: #ffe3a6; text-shadow: 0 0 5px #000, 0 0 9px #000; }
+#tv b { position: absolute; inset: 0; padding-top: 8%; text-align: center; font: 600 27px/1 Oswald, 'Arial Narrow', Arial, sans-serif; color: #ffe3a6; text-shadow: 0 0 5px #000, 0 0 9px #000; }
 #tv b.bad { color: #ff8a6b; }
 #tv:focus-visible { outline: 3px solid #fff; }
 #frame.watching #radio { right: calc(clamp(128px, 36%, 230px) + 24px); }
 #tabs [hidden] { display: none; }
+/* Four stations: the lamp and the name still go on one line. */
+#tabs:has(> :nth-child(4):not([hidden])) { gap: 6px; }
+#tabs:has(> :nth-child(4):not([hidden])) button { padding-inline: 2px; font-size: 16px; white-space: nowrap; }
+#tabs:has(> :nth-child(4):not([hidden])) button::before { width: 10px; height: 10px; margin-right: 6px; }
+#tabs:has(> :nth-child(4):not([hidden])) button::after { margin-left: 5px; }
 #tabs button:disabled { opacity: 0.45; }
 #status .bad { color: #ff8a6b; }
 #over.aim { pointer-events: auto; touch-action: none; }
@@ -214,6 +220,7 @@
 /* Names of places on the coast. */
 .tag { position: absolute; left: 0; top: 0; color: #fff; text-align: center; font: 600 calc(15px * var(--big, 1))/1.15 Oswald, 'Arial Narrow', Arial, sans-serif; text-shadow: 0 1px 3px #000c; white-space: nowrap; }
 .tag b { display: block; font-weight: inherit; }
+.tag b[hidden] { display: none; }
 .tag::after { content: ''; display: block; width: 2px; height: var(--stem, 20px); margin: 3px auto 0; background: #fff; }
 .tag.below { display: flex; flex-direction: column-reverse; align-items: center; }
 .tag.on { color: #ffd45c; }

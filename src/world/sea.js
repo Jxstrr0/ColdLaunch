@@ -3,6 +3,8 @@
 import * as T from 'three';
 import { scene } from './kit.js';
 import { land } from '../sim/land.js';
+import { AIR, GLSL, fetchInto, ready as airReady } from './air.js';
+import { ripples, stir, ACROSS, STEEP } from './ripples.js';
 
 // The big waves: direction (degrees), length (m), height (m), sharpness. Weather scales the height.
 // Several nearby directions and odd lengths, so the pattern never visibly repeats.
@@ -42,14 +44,22 @@ const haven = new T.Vector3(),
     const v = Math.max(0, Math.min(1, (Math.hypot(x - haven.x, z - haven.y) / haven.z - 0.85) / 0.35));
     return 0.1 + 0.9 * v * v * (3 - 2 * v);
   };
-/** Calm the water round x, z, as far as r metres. shelter(0, 0, 0) puts the open sea back. */
-export const shelter = (x, z, r) => haven.set(x, z, r);
+/** Calm the water round x, z, as far as r metres. shelter(0, 0, 0) puts the open sea back.
+ *  quay: x, z of a spot on its face, then x, z of the way inland, so the water can mirror it. */
+export function shelter(x, z, r, quay) {
+  haven.set(x, z, r);
+  if (quay) own.bank.value.set(quay[2], quay[3], quay[0] * quay[2] + quay[1] * quay[3], 1);
+  else own.bank.value.set(0, 0, 0, 0);
+}
 
 /** Height of the water at a spot, in metres. Cheap enough to call a few dozen times a frame. */
 export function heightAt(x, z, clock = now) {
+  // Real crests aren't ruler straight, so the pattern is bent a little. The shader's waves() must bend it the same way.
+  const px = x + 8 * Math.sin(z * 0.0131 + 0.7) + 5 * Math.sin((x - z) * 0.0213),
+    pz = z + 8 * Math.sin(x * 0.0117 + 2.1) + 5 * Math.sin((x + z) * 0.0191);
   let y = 0;
   for (const w of WAVES)
-    y += w.high * (Math.exp(w.sharp * (Math.sin(w.kx * x + w.kz * z - w.speed * clock) - 1)) - w.mean);
+    y += w.high * (Math.exp(w.sharp * (Math.sin(w.kx * px + w.kz * pz - w.speed * clock) - 1)) - w.mean);
   return y * 2 * rough * (coast ? calmBy(-land(coast, x, z)) : 1) * sheltered(x, z);
 }
 
@@ -137,6 +147,8 @@ const v3 = c => new T.Color(c),
   num = n => n.toFixed(5);
 const own = {
   haven: { value: haven },
+  bank: { value: new T.Vector4() }, // the quay: the way inland, and how far along that its face stands. Last is 1 while there is one
+  rain: { value: 0 },
   time: { value: 0 },
   rough: { value: 1 },
   wind: { value: 1 },
@@ -146,10 +158,9 @@ const own = {
   deep: { value: v3('#16262a') },
   lit: { value: v3('#4c6462') },
   foam: { value: v3('#c9d1ce') },
-  zenith: { value: v3('#76858b') },
-  horizon: { value: v3('#a9b0ae') },
-  sunCol: { value: v3('#000') },
-  sunDir: { value: new T.Vector3(0.5, 0.6, -0.6).normalize() },
+  glare: { value: v3('#000') }, // the sun, as bright as the water throws it back
+  ripples: { value: ripples },
+  froth: { value: noise }, // assets/fx/foam.webp, once it is in
   // Wakes. Yours is first, then up to three others. where: x, z and the way the bow points. size: half the length, half the
   // width, speed, and how hard she is turning.
   where: { value: [...Array(4)].map(() => new T.Vector4(0, 0, 1, 0)) },
@@ -159,17 +170,20 @@ const own = {
   fireCol: { value: [...Array(2)].map(() => new T.Color(0, 0, 0)) },
   size: { value: [new T.Vector4(36, 6, 0, 0), ...[...Array(3)].map(() => new T.Vector4())] },
 };
-const uniforms = Object.assign(T.UniformsUtils.merge([T.UniformsLib.lights, T.UniformsLib.fog]), own);
+/** The foam and the clouds are in. */
+export const ready = Promise.all([fetchInto(own.froth, 'foam', 2), airReady]);
+const uniforms = Object.assign(T.UniformsUtils.merge([T.UniformsLib.lights, T.UniformsLib.fog]), own, AIR);
 
 const SHARED = `
 uniform float time, rough; uniform sampler2D depthMap; uniform vec4 area; uniform vec3 haven;
 float sheltered(vec2 p){ return haven.z < 1. ? 1. : mix(.1, 1., smoothstep(.85, 1.2, distance(p, haven.xy) / haven.z)); }
 float depthAt(vec2 p){ vec2 u = (p - area.xy) / area.z; return area.w < .5 || abs(u.x - .5) > .5 || abs(u.y - .5) > .5 ? 10. : texture2D(depthMap, u).r * 10.; } // off the map it is deep
 float calmBy(float d){ return smoothstep(.6, 8.6, d); }
-// Adds up the big waves. Returns the height, and the slope through "slope". Short waves fade with distance.
-float waves(vec2 p, float far, out vec2 slope){
+// Adds up the big waves at a moment. Returns the height, and the slope through "slope". Short waves fade with distance.
+float waves(vec2 p, float far, float t, out vec2 slope){
+  p += vec2(8. * sin(p.y * .0131 + .7) + 5. * sin((p.x - p.y) * .0213), 8. * sin(p.x * .0117 + 2.1) + 5. * sin((p.x + p.y) * .0191));
   float y = 0., e; slope = vec2(0.);
-${WAVES.map(w => `  e = ${num(2 * w.high)} * smoothstep(${num(w.len * 42)}, ${num(w.len * 9)}, far); { float a = dot(p, vec2(${num(w.kx)}, ${num(w.kz)})) - ${num(w.speed)} * time, q = exp(${num(w.sharp)} * (sin(a) - 1.)); y += e * (q - ${num(w.mean)}); slope += e * q * ${num(w.sharp)} * cos(a) * vec2(${num(w.kx)}, ${num(w.kz)}); }`).join('\n')}
+${WAVES.map(w => `  e = ${num(2 * w.high)} * smoothstep(${num(w.len * 42)}, ${num(w.len * 9)}, far); { float a = dot(p, vec2(${num(w.kx)}, ${num(w.kz)})) - ${num(w.speed)} * t, q = exp(${num(w.sharp)} * (sin(a) - 1.)); y += e * (q - ${num(w.mean)}); slope += e * q * ${num(w.sharp)} * cos(a) * vec2(${num(w.kx)}, ${num(w.kz)}); }`).join('\n')}
   return y;
 }`;
 
@@ -181,14 +195,21 @@ const material = new T.ShaderMaterial({
 #include <common>
 #include <shadowmap_pars_vertex>
 #include <fog_pars_vertex>
-varying vec3 vP; varying float vCalm, vHigh;
+uniform sampler2D noise; uniform float wind;
+varying vec3 vP; varying vec4 vSea;
 ${SHARED}
 void main(){
   vec4 worldPosition = modelMatrix * vec4(position, 1.);
-  float far = length(position.xz); vec2 s;
-  vCalm = calmBy(depthAt(worldPosition.xz)) * rough * sheltered(worldPosition.xz);
-  vHigh = waves(worldPosition.xz, far, s);
-  worldPosition.y += vHigh * vCalm; vP = worldPosition.xyz;
+  float far = length(position.xz); vec2 p = worldPosition.xz, s;
+  float calm = calmBy(depthAt(p)) * sheltered(p), gust = clamp(texture2D(noise, (p + vec2(-.82, -.57) * time * 5.) / 530.).b * .7 + texture2D(noise, p.yx / 1370.).b * .3 + .0, 0., 1.);
+  float high = waves(p, far, time, s), foam = 0.;
+  // Where a crest breaks, and where the last ones broke: foam stays behind and thins while the wave runs on.
+  for (int i = 0; i < 4; i++) {
+    float ago = float(i) * (.55 + .35 * float(i)); vec2 n;
+    foam = max(foam, .92 * smoothstep(1.6, 3.6, (i == 0 ? high : waves(p, far, time - ago, n)) * (.45 + .55 * rough) + (gust - .5) * 3.2 + (wind - 1.) * 1.1) * exp(-ago * .42));
+  }
+  vSea = vec4(calm * rough, high, gust, foam * calm * min(1., wind * 1.4));
+  worldPosition.y += high * calm * rough; vP = worldPosition.xyz;
   vec4 mvPosition = viewMatrix * worldPosition; gl_Position = projectionMatrix * mvPosition;
   vec3 transformedNormal = normalMatrix * vec3(0., 1., 0.);
   #include <shadowmap_vertex>
@@ -201,51 +222,80 @@ void main(){
 #include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
 #include <fog_pars_fragment>
-varying vec3 vP; varying float vCalm, vHigh;
-uniform float wind; uniform sampler2D noise; uniform vec3 deep, lit, foam, zenith, horizon, sunCol, sunDir; uniform vec4 where[4], size[4], rings[6], fires[2]; uniform vec3 fireCol[2];
+varying vec3 vP; varying vec4 vSea; // how much of the waves is left here, their height, the gusts, and foam
+uniform float wind; uniform sampler2D ripples, froth; uniform vec3 deep, lit, foam, glare; uniform vec4 where[4], size[4], rings[6], fires[2]; uniform vec3 fireCol[2];
 ${SHARED}
+${GLSL}
+uniform vec4 bank; uniform float rain;
+const mat2 M = mat2(.809, .588, -.588, .809);
+// Where a ray goes into and out of a box. w is one over its direction.
+vec2 strike(vec3 o, vec3 w, vec3 mid, vec3 half3){ vec3 m = (mid - o) * w, k = abs(w) * half3, a = m - k, b = m + k; return vec2(max(max(a.x, a.y), max(a.z, 0.)), min(b.x, min(b.y, b.z))); }
 void main(){
   vec2 p = vP.xz; vec3 look = cameraPosition - vP; float far = length(look); look /= far;
-  vec2 s; waves(p, far, s); s *= vCalm;
-  // Two layers of ripples sliding over each other. They fade out far away, where they would only shimmer.
-  vec2 blow = vec2(-.82, -.57) * time;
-  vec3 a = texture2D(noise, (p + blow * 2.6) / 23.).rgb, b = texture2D(noise, (p.yx * vec2(1., -1.) + blow.yx * 1.7) / 61.).rgb, c = texture2D(noise, (p + blow * 1.2) / 210.).rgb, f = texture2D(noise, (p + blow * 1.4).yx / 6.3).rgb;
-  float close = smoothstep(90., 12., far); // fine detail, only right by the camera
-  vec2 ripple = (a.rg - .5) * 1.0 + (b.rg - .5).yx * vec2(-1., 1.) * .9 + (f.rg - .5) * .9 * close;
-  float near = 1. / (1. + far * far / 250000.), calm = min(1., vCalm / max(.01, rough));
-  s += ripple * (.25 + .5 * wind) * (.45 + .55 * calm) * near;
+  vec2 s; waves(p, far, time, s); s *= vSea.x;
+  float calm = min(1., vSea.x / max(.01, rough)), gust = vSea.z;
+  // The ripples, large and small. What is too far off to see still counts, as roughness: it spreads the sun and dulls the mirror.
+  float amp = (.16 + .84 * min(1.25, wind)) * (.5 + gust) * (.25 + .75 * calm);
+  vec3 a = texture2D(ripples, p / ${ACROSS.toFixed(1)}).rgb, b = texture2D(ripples, far < 210. ? M * p / 8.7 - vec2(.03, .02) * time : p * M / 131.).rgb;
+  vec2 ra = (a.rg * 2. - 1.) * ${STEEP}, rb = (b.rg * 2. - 1.) * ${STEEP} * .75; float two = far < 210. ? smoothstep(210., 90., far) : smoothstep(210., 700., far), one = 1. - .75 * smoothstep(260., 1100., far); if (far > 210.) rb = M * rb * M;
+  ra *= one; rb *= two;
+  float dull = amp * amp * (max(.02 * smoothstep(100., 400., far), a.b * ${(2 * STEEP * STEEP).toFixed(4)} - dot(ra, ra)) + max(0., b.b * ${(1.125 * STEEP * STEEP).toFixed(4)} - dot(rb, rb))) + .0012 + .022 * vSea.x * smoothstep(200., 2600., far), sd = sqrt(dull);
+  s += amp * (ra + rb * M);
   vec3 n = normalize(vec3(-s.x, 1., -s.y));
-  // Colour: dark water looking down, sky looking across, and a little light coming through the crests.
-  float up = max(dot(n, look), 0.), mirror = .03 + .82 * pow(1. - up, 5.) * mix(1., .62, smoothstep(300., 3000., far) * min(1., rough));
-  vec3 r = reflect(-look, n); vec3 sky = mix(horizon, zenith, pow(clamp(r.y, 0., 1.), .5));
-  float crest = vHigh * vCalm;
-  vec3 water = mix(deep, lit, clamp(.16 + crest * .13 + (1. - calm) * .25 + (c.b - .5) * .3, 0., 1.));
-  float shade = getShadowMask();
-  water *= .55 + .45 * shade;
-  vec3 col = mix(water, sky, mirror) + sunCol * pow(max(dot(r, sunDir), 0.), 90.) * shade * (.4 + a.b);
-  // Foam: breaking crests, long streaks blown down the wind, the shoreline and the wake.
-  float grain = clamp(.5 + (a.b * .5 + b.b * .5 - .5) * 1.5 + (f.b - .5) * .7 * close, 0., 1.), white = smoothstep(1.2, 1.7 + vCalm, crest * 1.25 + ((grain - .5) * 2.6 + (c.b - .5) * .9) * min(1.2, vCalm)) * min(1., .25 + wind * .75);
-  vec2 w = vec2(dot(p, vec2(.82, .57)), dot(p, vec2(-.57, .82))); float streak = texture2D(noise, w / vec2(330., 15.) + vec2(time * .012, 0.)).b;
-  white = max(white, smoothstep(.62, .95, streak) * smoothstep(.42, .7, grain) * (.5 - .25 * close) * mix(.35, 1., near) * wind * calm);
-  float d = depthAt(p); white = max(white, smoothstep(2.6, .2, d + sin(time * .8 + p.x * .05) * .45 - (grain - .5) * 2.6) * .8);
+  float up = max(dot(n, look), 0.), mirror = .02 + .98 * pow(1. - up, 5. * exp(-2.69 * sd)) / (1. + 22.7 * pow(sd, 1.5));
+  vec3 r = reflect(-look, n); r.y = abs(r.y) + sd * .5; r = normalize(r);
+  vec3 sky = skyAt(r, 1.5 + sd * 14.), dim = mix(horizon, zenith, .45);
+  // Things that stand in the way of the sky: our own hull and what is on it, as two boxes, and the quay and hills in port.
+  vec2 off = p - where[0].xy, bow = where[0].zw; vec4 big = size[0];
+  if (dot(off, off) < big.x * big.x * 9.) {
+    // The finest ripples are smoothed over with distance, or the edges break up into dots.
+    vec2 e = s - amp * (ra + rb * M) * smoothstep(8., 70., far) * .8; vec3 r = reflect(-look, normalize(vec3(-e.x, 1., -e.y)));
+    float open = smoothstep(.15, .7, r.y / max(look.y, .02)); r.y = abs(r.y) + sd * .3; // the backs of waves only see more water
+    vec3 o = vec3(dot(off, bow), vP.y, dot(off, vec2(-bow.y, bow.x))), w = 1. / (vec3(dot(r.xz, bow), r.y, dot(r.xz, vec2(-bow.y, bow.x))) + 1e-4); float k = big.x / 36.;
+    vec2 hull = strike(o, w, vec3(0., 2.4 * k, 0.), vec3(big.x * .97, 3. * k, big.y * .9)), top = strike(o, w, vec3(-big.x * .12, 9. * k, 0.), vec3(big.x * .42, 6. * k, big.y * .55));
+    float y = vP.y + hull.x / w.y;
+    vec2 in2 = clamp((vec2(hull.y, top.y) - vec2(hull.x, top.x)) / (vec2(hull.x, top.x) * .25 + 1.5), 0., 1.) * open; // only grazed: half seen
+    sky = mix(sky, dim * vec3(.36, .38, .37), in2.y * .8); sky = mix(sky, dim * mix(vec3(.20, .07, .05), vec3(.30, .33, .33), smoothstep(.6, 1.3, y)), in2.x);
+  }
+  if (bank.w > 0.) {
+    float to = dot(r.xz, bank.xy), t = (bank.z - dot(p, bank.xy)) / max(to, .001), y = vP.y + r.y * t; vec3 hill = mix(dim * vec3(.24, .25, .15), horizon, .25);
+    if (to > 0. && t > 0.) sky = y < 2.4 ? dim * vec3(.42, .41, .37) : mix(hill, sky, smoothstep(.3, .42, r.y / max(length(r.xz), .01) + (gust - .5) * .2));
+  }
+  if (rain > 0. && far < 60.) s += (texture2D(ripples, p / 2.6 + floor(time * 15.) * vec2(.37, .61)).rg - .5) * rain * .5 * smoothstep(60., 10., far), n = normalize(vec3(-s.x, 1., -s.y));
+  float shade = getShadowMask(), crest = vSea.y * vSea.x;
+  // The water itself: dark looking down, greener where light comes through the top of a wave, and most of all towards the sun.
+  float through = clamp(crest * .16 + .12, 0., 1.) * (.45 + 1.3 * pow(max(dot(-look, dir), 0.), 3.)) + .12 * dot(s, look.xz);
+  vec3 water = mix(deep, lit, clamp(through + (1. - calm) * .2, 0., 1.)) * (.6 + .4 * shade);
+  // Foam. "bare" is how much of the water shows through: the froth picture turns that into thick foam, lace or flecks.
+  float d = depthAt(p), cover = vSea.w; vec2 q = p + s * .6;
+  bool by = far < 330.; vec2 f = texture2D(froth, by ? q / 15. : p * M / 241.).rg; float f2 = texture2D(froth, M * q / 61.).r, lace = mix(f2, f.r, .62 * (by ? smoothstep(330., 140., far) : smoothstep(330., 900., far)));
+  cover = max(cover, smoothstep(2.8, .2, d + sin(time * .8 + p.x * .05) * .45 - (gust - .5) * 1.5) * .85);
   for (int i = 0; i < 4; i++) {
     vec4 at = where[i], big = size[i]; vec2 q = p - at.xy; if (big.z < .2 || dot(q, q) > 360000.) continue;
     float along = dot(q, at.zw), back = big.x - along, tail = clamp(-along, 0., 160.), side = abs(dot(q, vec2(-at.w, at.z)) - big.w * tail * tail * .5), go = min(1., big.z / 9.), grow = big.x / 36.;
     float astern = -along - big.x * .8;
     // White water churned up behind, then two arms spreading from the bow.
-    float churn = smoothstep(1., 0., side / (big.y * 1.05 + max(0., astern) * .06)) * smoothstep(-2., 7., astern) * exp(-max(0., astern) / (130. * grow));
+    float churn = smoothstep(1.15, .2, side / (big.y * 1.05 + max(0., astern) * .06)) * smoothstep(-2., 7., astern) * exp(-max(0., astern) / (130. * grow));
     float arm = back * .27, wide = 1.6 + back * .035, bow = back > 0. ? exp(-pow((side - arm - big.y * .12) / wide, 2.)) * exp(-back / (85. * grow)) : 0.;
     float hug = smoothstep(big.y + 3.5, big.y - .5, side) * step(abs(along), big.x * .98);
-    white = max(white, clamp((churn * 1.5 + bow * 1.15 + hug * .75) * go * (.25 + grain * 1.45) - .28, 0., 1.));
+    cover = max(cover, max(max(churn * 1.05, bow * .9), hug * .7) * go);
   }
   for (int i = 0; i < 6; i++) {
     vec4 q = rings[i]; if (q.w <= 0.) continue; float d = length(p - q.xy), R = q.w * (3.2 + 7. * (1. - exp(-q.z * 1.3))); if (d > R * 1.4) continue;
-    float old = exp(-q.z * .28), edge = exp(-pow((d - R) / (.7 + R * .12), 2.)) * exp(-q.z * .9);
-    white = max(white, clamp(edge * .9 + smoothstep(R, R * .35, d) * old * 1.2 * (.2 + grain * 1.5) - (1. - old) * .35, 0., 1.));
+    cover = max(cover, max(exp(-pow((d - R) / (.7 + R * .12), 2.)) * exp(-q.z * .9), smoothstep(R, R * .35, d) * exp(-q.z * .28)));
   }
-  // Up close, thin foam breaks into lace.
-  white = clamp(white, 0., 1.); white *= mix(1., smoothstep(.0, .16, abs(f.b - .5) + white * .22 - .06), close * .85);
-  col = mix(col, foam * (.62 + .38 * shade) * (.8 + .3 * grain), white * .9);
+  float soft = mix(.09, .5, smoothstep(40., 1100., far)), white = smoothstep(1. - cover - soft, 1. - cover + soft, lace) * smoothstep(.02, .2, cover);
+  // Old foam lies about in shreds where it blows hardest.
+  float old = clamp((wind - .3) * .42, 0., .5) * smoothstep(.35, .8, gust) * calm;
+  white = max(white, smoothstep(1. - old - soft, 1. - old + soft + .1, lace) * .5);
+  water = mix(water, lit * 1.25, clamp(cover * .5, 0., .45)); // bubbles under the surface
+  // The sun on the water: as many sparks as there are ripples facing the right way.
+  vec3 h = normalize(look + dir); vec2 miss = -h.xz / h.y - s; float v = dull + .0006, even = smoothstep(50., 190., far);
+  miss += amp * ra * even; v = mix(v, amp * amp * .05 + .004, even * .8); // from afar the rows of the ripple picture would show, so even them out
+  float spark = exp(-dot(miss, miss) / (2. * v)) / (6.2832 * v) * (.02 + .98 * pow(1. - max(dot(look, h), 0.), 5.)) / (4. * max(up, .08) * h.y * h.y * h.y);
+  sky = mix(sky, vec3(dot(sky, vec3(.3, .6, .1))), .18); // water takes a little colour out of what it mirrors
+  vec3 col = mix(water, sky, mirror) + glare * min(spark, 9.) * shade;
+  col = mix(col, foam * (.42 + .5 * shade * max(0., .3 + dot(n, dir))) * (.42 + .36 * f.g + .42 * lace), white * .94);
   // Firelight: a glittering path towards the fire, and a glow on the water right under it.
   for (int i = 0; i < 2; i++) {
     vec3 d = fires[i].xyz - vP; float l = length(d), k = fires[i].w * fires[i].w; d /= l;
@@ -254,9 +304,12 @@ void main(){
   gl_FragColor = vec4(col, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-  #include <fog_fragment>
+  // Haze the colour of the sky right behind it, so there is no seam at the horizon.
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(air(normalize(vec3(-look.x, 0., -look.z))), 1.)).rgb, smoothstep(fogNear, fogFar, vFogDepth));
 }`,
 });
+/** Get the ripples ready for this frame. Call it just before drawing the world. */
+export const prepare = renderer => stir(renderer, now);
 // Rings around the camera: small squares close by, big ones far off. The skirt of rings moves with the camera.
 const grid = new T.BufferGeometry();
 {
@@ -312,7 +365,27 @@ function sound() {
 export function setSea(o) {
   rough = own.rough.value = o.rough;
   own.wind.value = o.wind;
-  for (const k of ['deep', 'lit', 'foam', 'zenith', 'horizon', 'sunCol', 'sunDir']) own[k].value.copy(o[k]);
+  own.rain.value = o.rain;
+  for (const k of ['deep', 'lit', 'foam', 'glare']) own[k].value.copy(o[k]);
+}
+// In a gale the wind tears the tops off the waves. Called every frame with the camera; only what is near it is made.
+const gale = new T.Vector3();
+let owed = 0;
+export function spindrift(dt, cam, emit) {
+  const blow = Math.min(1, (own.wind.value - 0.85) * 2);
+  if (blow <= 0 || dt <= 0 || cam.position.y > 70) return;
+  cam.getWorldDirection(gale);
+  const ahead = Math.atan2(gale.z, gale.x);
+  for (owed = Math.min(owed + dt * 700 * blow, 60); owed > 1; owed--) {
+    const a = ahead + (Math.random() - 0.5) * 1.7,
+      far = 14 + Math.random() ** 1.5 * 170,
+      x = cam.position.x + Math.cos(a) * far,
+      z = cam.position.z + Math.sin(a) * far,
+      y = heightAt(x, z);
+    if (y < 1.75 * rough + Math.random()) continue;
+    const k = 1 + far / 90;
+    emit({ x, y: y + 0.2, z, r: (0.7 + Math.random() * 0.8) * k, grow: 2.6, life: 0.9 + Math.random() * 0.9, v: [-13 - Math.random() * 7, 1.2 + Math.random() * 1.6, -9 - Math.random() * 5], c: '#e3eaea', to: '#c9d3d3', cover: 0.2 + 0.16 * blow, drag: 0.5, from: 14 + Math.random() * 8, floor: y - 0.6 });
+  }
 }
 // The wake follows the ship. moved is how far it went this frame, long and wide are the hull at the waterline, all in metres.
 let gone = 0,
@@ -343,13 +416,15 @@ export function lights(bright, rings) {
   });
   own.rings.value.forEach((v, i) => (rings[i] ? v.set(rings[i].x, rings[i].z, rings[i].t, rings[i].k) : v.set(0, 0, 0, 0)));
 }
+/** Put the water under a camera. There is only one sheet of it, so a second camera has to ask before it looks. */
+export const under = cam => sea.position.set(cam.position.x, 0, cam.position.z);
 export function tick(dt, clock, cam, place) {
   if (place && place !== coast) {
     coast = place;
     sound();
   }
   now = own.time.value = clock;
-  sea.position.set(cam.position.x, 0, cam.position.z);
+  under(cam);
   if (dt < 0.002) return;
   const k = 1 - Math.exp(-1.5 * dt);
   const mine = own.size.value[0];

@@ -44,7 +44,7 @@ export function missileStation(el, run, act) {
       ${hatchBoard(run.hatches, () => ({ kind: '', word: '' }))}
       <div class="range"></div>
     </div>
-    <div class="ms-act"><button class="con-key" id="home">Head home<small>End the run</small></button><button class="con-key" id="way"><i class="con-bat"></i><b></b><small></small></button><button class="con-key" id="refit">Refit<small></small></button><button id="fire">Fire<small></small></button></div>`;
+    <div class="ms-act"><button class="con-key" id="home">Head home<small>End the patrol</small></button><button class="con-key" id="way"><i class="con-bat"></i><b></b><small></small></button><button class="con-key" id="refit">Refit<small></small></button><button id="fire">Fire<small></small></button></div>`;
   const $ = q => el.querySelector(q),
     broken = i => run.damage.out.find(o => o.kind === 'hatch' && o.i === i);
   const hatches = [...$('.ms-hatches').children],

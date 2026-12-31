@@ -1,5 +1,6 @@
 // The moving parts of the consoles: paint, dials, lamps and the fire switch. The look is in css/console.css.
 import * as A from '../audio.js';
+import { calm } from '../settings.js';
 
 // Paint the steel: a fine hammered texture, a few scratches, and chips down to the red primer. The picture repeats.
 // era: 1 for an old desk, 2 for one fresh from the yard, 3 for the newest. Later ones have been knocked about less.
@@ -62,7 +63,6 @@ export function paint(era = 1) {
 // Needles have weight: they swing past, settle, and jump when something hits the ship. main.js turns them all once a frame.
 const turning = new Set(),
   left = {}; // where each kind of needle was last, so a dial that is drawn again carries on from there
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export function turnNeedles(dt, jolt = 0) {
   for (const turn of turning) turn(Math.min(dt, 0.05), jolt);
 }
@@ -92,8 +92,8 @@ export function dial(host, { label, unit = '', max, big = max / 4, red, quick = 
     <circle cx="60" cy="60" r="59" fill="#141c1b"/><circle cx="60" cy="60" r="56.5" fill="#8b9691"/><circle cx="60" cy="60" r="54" fill="#151412"/>
     <g class="lamps" fill="none" stroke-width="7" stroke-dasharray="3 0.927"><path d="${lamps(125)}" stroke="#ffb44d26"/><path class="lit" stroke="#ffb44d"/></g>
     <g class="face" fill="none" stroke="#ebe3cb">${face.replace(/<text/g, '<text fill="#ebe3cb" stroke="none" text-anchor="middle" font-family="Oswald,Arial Narrow,Arial" font-weight="600"')}<path class="zone" d="${zone ? arc(zone) : ''}" stroke="#d8452b" stroke-width="4.5"/></g>
-    <g class="what" fill="#ebe3cb" text-anchor="middle" font-family="PT Sans,Arial"><text x="60" y="48" font-size="11" font-weight="700">${label}</text></g>
-    <text class="read" x="60" y="102" font-size="18" fill="#ffb44d" text-anchor="middle" font-family="Oswald,Arial Narrow,Arial" font-weight="600"></text>
+    <g class="what" fill="#ebe3cb" text-anchor="middle" font-family="PT Sans,Arial"><text x="60" y="109" font-size="10.5" font-weight="700">${label}</text></g>
+    <text class="read" x="60" y="98" font-size="18" fill="#ffb44d" text-anchor="middle" font-family="Oswald,Arial Narrow,Arial" font-weight="600"></text>
     <g class="needle"><path d="M58.6 72L60 19L62.4 72Z" fill="#000" opacity=".45" transform="translate(1.6 2.2)"/><path d="M57.8 70L59 17L61 17L62.2 70Z" fill="#ff8a3a"/><circle cx="60" cy="60" r="7" fill="#2d2c29" stroke="#55534c"/></g>
     <path d="M20 38A46 46 0 0 1 84 18A60 60 0 0 0 20 38Z" fill="#fff" opacity=".09"/></svg>`;
   const svg = host.firstChild,

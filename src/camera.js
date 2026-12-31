@@ -4,6 +4,8 @@ import { floorAt, spot } from './sim/land.js';
 import { from, ship, kit, heightAt, scene, onModel } from './world/index.js';
 import { $, calm, frame } from './ui.js';
 import { onLook } from './quality.js';
+import { searching } from './sim/guidance.js';
+import { set } from './settings.js';
 
 export const R = new T.WebGLRenderer({
   canvas: frame.canvas,
@@ -69,7 +71,7 @@ export const feel = { quake: 0, shake: 0 };
 const V = new T.Vector3(),
   aim = new T.Vector3(),
   look = new T.Vector3(),
-  jog = k => (calm ? 0 : (Math.random() - 0.5) * k);
+  jog = k => (Math.random() - 0.5) * k * set.shake;
 export const mix = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const lens = (fov, c = cam) => {
   c.fov = fov;
@@ -101,9 +103,14 @@ export function offTheBow(t, c = cam) {
   c.lookAt(from(12 + ahead, 15 + up + Math.min(4, t * 2), 0, V));
 }
 // For the monitor: well behind a missile and a little to one side, so the target is in the picture too.
-export function follow(f, c) {
-  if (f.end) return; // stay and watch the smoke
-  const [x, y, z] = spot(f.m),
+export function follow(f, c, dt) {
+  if (f.end) {
+    // draw back from it, so the whole of the bang is in the picture
+    c.translateZ(24 * dt);
+    c.position.y = Math.max(c.position.y, floorAt(f.m, c.position.x, c.position.z) + 6);
+    return;
+  }
+  const [x, y, z] = searching(f) ? [f.plan.dest.x, 12, f.plan.dest.z] : spot(f.m),
     a = Math.atan2(z - f.z, x - f.x) + 0.2;
   c.position.set(f.x - Math.cos(a) * 52, f.y + 15, f.z - Math.sin(a) * 52);
   c.position.y = Math.max(c.position.y, floorAt(f.m, c.position.x, c.position.z) + 4);

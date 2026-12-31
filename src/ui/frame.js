@@ -16,11 +16,11 @@ export function makeFrame(host = document.body) {
   el.id = 'frame';
   el.innerHTML = `
     <div id="window"><div id="over"></div><div id="status"></div><p id="radio" aria-live="polite"></p><div id="looks" role="group" aria-label="View"></div></div>
-    <div id="desk" class="con-panel"><div id="tabs" role="group" aria-label="Stations"></div><div id="ask"></div><div id="station"></div></div><div id="plan"></div>`;
+    <div id="desk" class="con-panel"><div id="tabs" role="group" aria-label="Stations"></div><div id="ask"></div><div id="station"></div></div><div id="plan"></div><div id="menu" class="con-panel"></div>`;
   host.prepend(el);
   const card = document.getElementById('sheet') || document.createElement('main');
   card.id = 'sheet';
-  el.insertBefore(card, el.lastChild);
+  el.insertBefore(card, el.querySelector('#plan'));
   const at = id => el.querySelector('#' + id),
     win = at('window'),
     canvas = document.getElementById('c') || document.createElement('canvas');
@@ -102,6 +102,13 @@ export function makeFrame(host = document.body) {
       el.classList.toggle('planning', on);
       measure();
       return at('plan');
+    },
+    // The menu, over all of those. They keep what is on them until it is gone.
+    menu(html) {
+      at('menu').innerHTML = html;
+      el.classList.toggle('stopped', !!html);
+      measure();
+      return at('menu');
     },
     // The view keys: [['outside', 'Outside'], ...], which one is lit, and what to do when one is pressed.
     looks(list, lit, pick) {

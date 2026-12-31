@@ -1,5 +1,5 @@
 // What the game is doing right now, and what it remembers between visits.
-import { BASIC } from './data/weapons.js';
+import { BASIC, PARTS, faults } from './data/weapons.js';
 import { SHIPS } from './data/ships.js';
 import { newLab } from './sim/research.js';
 import { reach } from './sim/flight.js';
@@ -12,12 +12,18 @@ export const save = {
   lab: newLab(), // parts you know, and data to learn more
   load: [], // one build per hatch
   flown: 0, // missiles flown, ever
+  told: [], // what the crew has explained, ever
 };
 try {
   const was = JSON.parse(localStorage.getItem(KEY) || '{}');
   // An older save may lack something added since.
   Object.assign(save, was, { story: { ...save.story, ...was.story }, lab: { ...save.lab, ...was.lab } });
 } catch {}
+// Sailing an old mission again. The story isn't touched, and your hatches go back to how they were.
+export const endReplay = () => {
+  game.replay = null;
+  if (save.stash) ((save.load = save.stash), delete save.stash);
+};
 export const keep = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(save));
@@ -25,7 +31,8 @@ export const keep = () => {
 };
 // The build in each hatch, with the motor that fits it.
 // A ship you have not loaded before gets the best missile you have in her long hatches. far is how close she gets to what must
-// go, in metres: a big tube that can't throw that far gets the biggest missile, if you have it. The rest of the build is yours.
+// go, in metres: a big tube that can't throw that far gets the biggest missile, if you have it, and the
+// best eye you own that it can carry, because nobody steers it from that far off. The rest of the build is yours.
 export const loadFor = (ship, far = 0) => {
   const all = SHIPS[ship].hatches,
     was = save.load.length === all.length ? save.load : [],
@@ -33,12 +40,17 @@ export const loadFor = (ship, far = 0) => {
     best = own.includes('route') ? { frame: 'topolka', brain: 'route' } : {};
   return all.map((h, i) => {
     const b = { ...BASIC, ...(h.long ? best : {}), ...was[i], motor: h.long ? was[i]?.motor || 'long' : 'std' };
-    return h.tube && own.includes('pack') && reach(b) < far ? { ...b, frame: 'kochan', brain: 'pack', motor: 'long' } : b;
+    if (!h.tube || !own.includes('pack') || reach(b) >= far) return b;
+    const big = { ...b, frame: 'kochan', brain: 'pack', motor: 'long' },
+      eyes = PARTS.eye.map(e => ({ ...big, eye: e.id })).filter(q => own.includes(q.eye) && !faults(q).length && reach(q) >= far);
+    return eyes.at(-1) || big;
   });
 };
 
 export const game = {
   run: null, // the mission being sailed, from startRun()
+  replay: null, // the story as it stood then, while you sail an old mission again
+  held: false, // the menu is up, so everything stands still
   heard: {}, // radio lines already used this mission
   paused: true, // stops the ship, the shells and the missiles
   fast: false, // the captain gets on with it
@@ -47,6 +59,8 @@ export const game = {
   target: null, // the site picked on the ship screen
   hatch: 0, // and the hatch
 };
+
+if (save.stash) endReplay(); // the page was closed in the middle of one
 
 // Screens. Each is { name, enter(arg), leave(), frame(dt), camera(dt) }, all optional but name. go() switches.
 // desk: true keeps the ship's desk under the picture.

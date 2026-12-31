@@ -1,0 +1,125 @@
+// The screens around the missions: the title, the menu, sailing an old mission again, turning the story back, a new story,
+// and the years between acts. Checks what each does to the save. node tools/front.mjs [width] [height] [folder for pictures]
+import assert from 'node:assert/strict';
+import { openGame } from './page.mjs';
+const [, , w = 390, h = 664, out] = process.argv,
+  tab = await openGame(w, h, { front: true }),
+  { p } = tab;
+const go = s => p.evaluate(s => {
+    GAME.hold = GAME.blind = true;
+    for (let t = 0; t < s; t += 1 / 30) GAME.frame(1 / 30);
+    GAME.blind = false;
+  }, s),
+  tap = async s => {
+    await p.evaluate(s => {
+      const e = document.querySelector(s);
+      if (!e || e.disabled) throw Error(`cannot tap ${s} on ${GAME.view}`);
+      e.click();
+    }, s);
+    await go(0.2);
+  },
+  now = () => p.evaluate(() => ({ view: GAME.view, at: GAME.save.story.at, facts: GAME.save.story.facts.join(), h1: document.querySelector('#sheet h1')?.textContent, t: GAME.game.run.t, shots: GAME.game.run.shots.length, own: GAME.save.lab.own.length, load: GAME.save.load.length, flown: GAME.save.flown, data: GAME.save.lab.data })),
+  shot = async name => {
+    for (const x of await tab.audit()) console.log(`${name}: ${x}`);
+    if (out) await p.waitForTimeout(900), await tab.draw(), await p.screenshot({ path: `${out}/${name}.png` });
+  };
+// Seven missions in, with the cruiser's twelve hatches loaded.
+const sailed = n => p.evaluate(async n => {
+  const { open, record, fresh } = await import('/campaign/campaign.js'), S = GAME.save;
+  S.story = fresh();
+  for (let i = 0; i < n; i++) S.story = record(S.story, { hit: i % 2 ? [] : open(S.story).targets.map(t => t.id), hull: 4 }).state;
+  S.load = Array.from({ length: 12 }, () => ({ ...S.load[0] }));
+  GAME.go(GAME.screens.title);
+}, n);
+
+assert.equal((await now()).view, 'title');
+await go(18);
+let s = await now();
+assert(s.shots > 0, 'nothing launched on the title screen');
+assert.equal(s.flown + s.data, 0, 'the title screen counted as play');
+await shot('title');
+
+await sailed(7);
+const was = await now();
+await tap('#t-list'), await shot('missions');
+await tap('[data-m="1"]'), await shot('mission');
+await tap('#next');
+s = await now();
+assert.deepEqual([s.view, s.h1, s.at, s.facts], ['port', 'Thick Walls', 7, was.facts]);
+await tap('#next'), await tap('#next'), await tap('#next'), await go(5);
+await tap('#pause'), await shot('menu');
+s = await now();
+await go(3);
+assert.equal((await now()).t, s.t, 'the clock ran under the menu');
+await tap('#mn-on'), await go(1);
+assert((await now()).t > s.t, 'the clock did not start again');
+await tap('#pause'), await tap('#mn-title');
+assert.equal((await now()).view, 'deck', 'left without asking twice');
+await tap('#mn-title');
+s = await now();
+assert.deepEqual([s.view, s.at, s.facts, s.load], ['title', 7, was.facts, 12]);
+// The same mission to its end: the story still doesn't move.
+await tap('#t-list'), await tap('[data-m="1"]'), await tap('#next');
+await p.evaluate(() => GAME.go(GAME.screens.debrief)), await go(0.2), await tap('#next');
+s = await now();
+assert.deepEqual([s.view, s.at, s.facts, s.load], ['title', 7, was.facts, 12]);
+
+await tap('#t-set'), await shot('settings');
+await p.evaluate(() => { const f = document.querySelector('#set-steer'); f.value = 10; f.oninput(); });
+assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('cold-launch-settings')).steer), 2);
+await tap('#next');
+
+await tap('#t-list'), await tap('[data-m="3"]'), await tap('#t-turn'), await tap('#t-turn');
+s = await now();
+assert.deepEqual([s.view, s.h1, s.at], ['port', 'Slow Lift', 3]);
+assert(was.facts.startsWith(s.facts), 'turning back changed what happened before');
+await p.evaluate(() => GAME.go(GAME.screens.title)), await tap('#t-list');
+assert.equal(await p.evaluate(() => document.querySelectorAll('[data-m]').length), 7, 'later missions fell off the list');
+await tap('#next'), await tap('#t-new'), await shot('new');
+await tap('#t-keep');
+s = await now();
+assert.deepEqual([s.at, s.facts], [0, '']);
+
+await sailed(5);
+await tap('#next'), await tap('#next'), await go(2.5), await shot('years'); // the act's ending, then the years after it
+await tap('#next'), await p.waitForTimeout(5000), await go(3), await shot('act');
+await tap('#next');
+s = await now();
+assert.deepEqual([s.view, s.h1], ['port', 'New Paint']);
+await p.evaluate(() => GAME.go(GAME.screens.port));
+assert.equal((await now()).h1, 'New Paint', 'the years went by twice');
+
+// An act's ending waits for you if the game was closed before you saw it, even the last one of all. Then it is over.
+for (const n of [10, 14]) {
+  await sailed(n);
+  assert.match(await p.evaluate(() => document.querySelector('.now').textContent), /The act is over/);
+  await tap('#next');
+  const end = (await now()).h1;
+  await p.evaluate(() => GAME.go(GAME.screens.title));
+  await tap('#next');
+  assert.equal((await now()).h1, end, 'the ending was lost');
+  await tap('#next');
+  s = await now();
+  assert.notEqual(s.h1, end, 'the ending came twice');
+  await p.evaluate(() => GAME.go(GAME.screens.title));
+  assert.doesNotMatch(await p.evaluate(() => document.querySelector('.now').textContent), /The act is over/);
+}
+
+// With words on screen turned off, a line you can hear is not written out, and one with no recording still is.
+await p.keyboard.press('a'); // wakes the sound
+const written = (line, words, voices = 1) => p.evaluate(async ([line, words, voices]) => {
+  const { change } = await import('/src/settings.js'), radio = await import('/src/radio.js');
+  change('words', words), change('voices', voices);
+  radio.hush(), radio.queue(line), radio.tick(9);
+  await new Promise(r => setTimeout(r, 1200));
+  return document.querySelector('#radio').classList.contains('on');
+}, [line, words, voices]);
+const heard = { who: 'captain', say: 'Slow ahead. Let them think we are fishing.' };
+assert.deepEqual(
+  [await written(heard, true), await written(heard, false), await written({ ...heard, quiet: true }, false), await written(heard, false, 0)],
+  [true, false, true, true],
+  'the wrong lines were written out',
+);
+await tab.close();
+assert.equal(tab.errors, 0);
+console.log('All good');

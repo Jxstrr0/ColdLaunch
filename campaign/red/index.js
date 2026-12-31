@@ -13,18 +13,20 @@ import m11 from './11-two-aboard.js';
 import m12 from './12-crowded-water.js';
 import m13 from './13-a-clear-road.js';
 import m14 from './14-the-same-night.js';
-import { everyday } from './everyday.js';
+import { everyday, sunk } from './everyday.js';
 import { endings as act1 } from './endings.js';
 import { act2 } from './endings-act2.js';
 import { act3 } from './endings-act3.js';
 import { named } from '../names.js';
 export const RED = {
+  // later, opens: what the screen says as the years go by, and who and what is aboard when the lamps come up again.
   acts: [
     { title: 'Cold Water', missions: [m1, m2, m3, m4, m5], endings: act1 },
-    { title: 'Long Reach', missions: [m6, m7, m8, m9, m10], endings: act2 },
-    { title: 'Cold Launch', missions: [m11, m12, m13, m14], endings: act3 },
+    { title: 'Long Reach', later: 'Eleven years later', opens: 'A bigger ship, the same captain, and missiles that find their own way.', missions: [m6, m7, m8, m9, m10], endings: act2 },
+    { title: 'Cold Launch', later: 'Nine years after that', opens: 'The big one comes aboard. It is very fast, and it makes up its own mind.', missions: [m11, m12, m13, m14], endings: act3 },
   ],
   everyday,
+  sunk,
 };
 
 // Who speaks. `ship` people are on the bridge with you. `net` people are on the radio.

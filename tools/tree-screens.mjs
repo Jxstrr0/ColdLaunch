@@ -35,7 +35,6 @@ await p.evaluate(async () => {
   (await import('/src/ui/console.js')).paint();
   window.lab = R.newLab();
   lab.data = 7;
-  lab.hits = { hand: 3, auto: 1 };
   for (const i of ['big', 'heavy', 'sharp', 'decoy']) lab.own.push(i);
   R.grant(lab, 'stage2');
   lab.hints.push('kick', 'link');
@@ -45,12 +44,17 @@ await shot('research-1');
 await p.tap('[data-id=kick]');
 await shot('research-2');
 await p.tap('#rs-learn');
-check('research spends data and teaches the part', await p.evaluate(() => lab.own.includes('kick') && lab.data === 5));
+check('research spends data and teaches the part', await p.evaluate(() => lab.own.includes('kick') && lab.data === 4));
 await p.locator('[data-id=pack]').scrollIntoViewIfNeeded();
 await p.tap('[data-id=pack]');
 await shot('research-3');
-check('a locked part cannot be bought', await p.isDisabled('#rs-learn'));
+check('what the story brings is not for sale', !(await p.locator('#rs-learn').count()));
+await p.tap('[data-id=vane]');
+check('a part you cannot afford cannot be bought', await p.isDisabled('#rs-learn'));
 check('nothing sticks out sideways', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.rs-list').scrollWidth <= document.querySelector('.rs-list').clientWidth));
+await p.locator('.rs-ship').scrollIntoViewIfNeeded();
+await p.tap('[data-id=fuses]');
+await shot('research-4');
 await p.tap('#rs-close');
 
 // The chart, for the far station.

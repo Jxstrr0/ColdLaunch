@@ -6,7 +6,7 @@ import { heard } from '../sim/mission.js';
 import { reach } from '../sim/flight.js';
 import { WAYS, PACE, planFor } from '../sim/guidance.js';
 import { part, stageOf } from '../data/weapons.js';
-import { paintLand } from '../ui/glass.js';
+import { paintLand, squares, nameSpot, mark } from '../ui/glass.js';
 
 // Amber glass, like the other consoles: amber for what is there, red for what can hurt you, pale for your own pencil.
 const AMBER = '#ffb44d',
@@ -51,8 +51,8 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
     <div class="row ch-ways">${Object.entries(WAYS)
       .map(([k, w]) => `<button class="con-key" data-way="${k}">${w.name}</button>`)
       .join('')}</div>
-    <label class="ch-wake"><span></span><input type="range" min="500" max="2600" step="100" value="${plan.wake}"></label>
-    <div class="row"><button class="con-key" id="ch-undo">Remove turn</button>${most > 1 ? '<button class="con-key" id="ch-n"></button>' : ''}<button class="con-key red" id="ch-go">Fire</button></div></section>`;
+    <label class="ch-wake"><span></span><input class="con-fader" type="range" min="500" max="2600" step="100" value="${plan.wake}"></label>
+    <div class="row ch-keys"><button class="con-key" id="ch-undo">Remove turn</button>${most > 1 ? '<button class="con-key" id="ch-n"></button>' : ''}<button class="con-key red" id="ch-go">Fire</button></div></section>`;
   const q = s => el.querySelector(s),
     map = q('.ch-map'),
     side = q('.ch-side'),
@@ -67,7 +67,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
     back = (px, py) => ({ x: x0 + (H - py) / k, z: mid + (px - W / 2) / k }),
     paper = document.createElement('canvas'),
     S = 2;
-  let x0, x1, mid, k, near = false;
+  let x0, mid, k, near = false;
   for (const c of [map, side]) (c.width = c.clientWidth * R), (c.height = c.clientHeight * R);
   paper.width = Math.ceil(W / S);
   paper.height = Math.ceil(H / S);
@@ -84,7 +84,6 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       mid = (Math.min(...all.map(p => p.z)) + Math.max(...all.map(p => p.z))) / 2;
       k = Math.min(H / (top - x0), W / Math.max(1600, ...all.map(p => Math.abs(p.z - mid) * 2 + 700)));
     }
-    x1 = x0 + H / k;
     paintLand(paper, run.sites, (i, j) => back(i * S, j * S));
   }
 
@@ -92,12 +91,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
     const g = map.getContext('2d');
     g.setTransform(R, 0, 0, R, 0, 0);
     g.drawImage(paper, 0, 0, W, H);
-    g.strokeStyle = '#ffb44d24';
-    g.lineWidth = 1;
-    g.beginPath();
-    for (let x = Math.ceil(x0 / 1000) * 1000; x < x1; x += 1000) g.moveTo(0, Y({ x })), g.lineTo(W, Y({ x }));
-    for (let z = Math.ceil((mid - W / 2 / k) / 1000) * 1000; X({ z }) < W; z += 1000) g.moveTo(X({ z }), 0), g.lineTo(X({ z }), H);
-    g.stroke();
+    squares(g, W, H, k, x0, mid - W / 2 / k);
     const ring = (p, r, dash, fill) => {
       g.beginPath();
       g.arc(X(p), Y(p), r * k, 0, 7);
@@ -107,7 +101,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       g.setLineDash([]);
     };
     g.font = '600 14px Oswald, "Arial Narrow", sans-serif';
-    const named = [];
+    const taken = [mark(X(plan.dest), Y(plan.dest), 10), ...shown.map(m => mark(X(told(m)), Y(told(m)), 5))];
     for (const m of [...shown].sort((a, b) => (b === site) - (a === site))) {
       const p = told(m);
       g.strokeStyle = RED;
@@ -146,11 +140,9 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
         g.stroke();
         g.restore();
       }
-      // its name, unless that would land on top of another one
-      const w = g.measureText(m.name || '').width,
-        at = { x: Math.max(6, Math.min(W - w - 6, X(p) - w / 2)), y: Y(p) - 13, w };
-      if (named.some(o => Math.abs(o.y - at.y) < 16 && at.x < o.x + o.w + 6 && o.x < at.x + w + 6)) continue;
-      named.push(at);
+      // its name, wherever there is room for it
+      const at = nameSpot(taken, X(p), Y(p), g.measureText(m.name || '').width, W, H, [-13, 24, -29, 40, 56]);
+      if (!at) continue;
       g.strokeStyle = '#190f07';
       g.lineWidth = 4;
       g.strokeText(m.name || '', at.x, at.y);
@@ -243,6 +235,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
     q('.ch-fact').innerHTML = `<span class="${short ? 'bad' : ''}">${km(D)} of ${km(far)}${short ? ', falls short' : ''}</span><span class="${seen > 300 ? 'bad' : ''}">${seen > 50 ? 'In radar for ' + km(seen) : 'Out of their radar'}</span>`;
     for (const b of el.querySelectorAll('[data-way]')) b.classList.toggle('on', b.dataset.way === plan.way), b.setAttribute('aria-pressed', b.dataset.way === plan.way);
     q('.ch-wake span').textContent = `Starts looking ${km(plan.wake)} out. Its eye sees ${km(see)}.`;
+    q('input').style.setProperty('--at', (plan.wake - 500) / 2100);
     q('#ch-zoom').textContent = near ? 'Whole trip' : 'Look closer';
     q('#ch-undo').disabled = !plan.points.length;
     if (q('#ch-n')) q('#ch-n').innerHTML = `Send ${n}<small>of ${most}</small>`;

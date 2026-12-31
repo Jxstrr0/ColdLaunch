@@ -39,7 +39,7 @@ p {
 }
 
 /* The card. frame.css says where it stands. Its keys stay put at the bottom while the rest scrolls. */
-#sheet {
+:is(#sheet, #menu) {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -48,8 +48,8 @@ p {
   z-index: 5;
   border-radius: 0;
 }
-#sheet .body {
-  flex: 1 1 auto;
+:is(#sheet, #menu) .body {
+  flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -63,27 +63,27 @@ p {
   -webkit-mask: linear-gradient(#000 calc(100% - 34px), #0000 calc(100% - 8px));
   mask: linear-gradient(#000 calc(100% - 34px), #0000 calc(100% - 8px));
 }
-#sheet .keys {
+:is(#sheet, #menu) .keys {
   display: flex;
   gap: 10px;
   padding: 0 13px;
 }
-#sheet .keys .con-key {
+:is(#sheet, #menu) .keys .con-key {
   flex: 1 1 0;
   min-height: 54px;
   padding-inline: 6px;
 }
-#sheet .keys .red {
+:is(#sheet, #menu) .keys .red {
   flex-grow: 1.7;
   font-size: 22px;
 }
-#sheet h1 {
+:is(#sheet, #menu) h1 {
   margin: 0;
   justify-self: start;
   font-size: 24px;
   padding: 3px 12px 5px;
 }
-#sheet h2 {
+:is(#sheet, #menu) h2 {
   margin: 4px 0 0;
   font: 600 18px/1.2 Oswald, 'Arial Narrow', Arial, sans-serif;
 }
@@ -95,15 +95,49 @@ p {
   margin: 5px 6px;
 }
 
-/* People talking, on the glass. */
+/* People talking, on the glass. The one whose voice you hear is brighter. */
 .talk {
   display: grid;
   gap: 10px;
   line-height: 1.4;
 }
+.talk p.on {
+  color: #ffe9c4;
+  margin-left: -9px;
+  padding-left: 6px;
+  border-left: 3px solid #ffb44d;
+}
 .talk b {
   display: block;
   font: 600 15px/1.25 Oswald, 'Arial Narrow', Arial, sans-serif;
+}
+/* A typed slip under a clip: what we know, and what the crew makes of it. Never bare words on the paint. */
+.slip {
+  position: relative;
+  margin: 9px 4px 4px;
+  padding: 15px 14px 12px;
+  color: #241f16;
+  background: repeating-linear-gradient(#0000 0 26px, #6f7f8a2e 26px 27px), linear-gradient(100deg, #e9dfc4, #ded2b2);
+  border-radius: 2px;
+  box-shadow: 0 1px 0 #fff6, 0 3px 6px #0008;
+}
+.slip::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  width: 58px;
+  height: 17px;
+  margin-left: -29px;
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(#e8ece8, #8d9793 55%, #636d69);
+  box-shadow: 0 0 0 1px #14201f, 0 2px 3px #0007;
+}
+.slip p + p {
+  margin-top: 8px;
+}
+:is(#sheet, #menu) .slip h2 {
+  margin: 0 0 5px;
 }
 .intel {
   margin: 0;
@@ -132,7 +166,7 @@ p {
   box-shadow: 0 0 0 2px #17201f;
 }
 .intel em {
-  color: var(--warm, #ffd9a0);
+  color: #9c2412;
 }
 
 /* Drawings on glass. */
@@ -147,6 +181,11 @@ p {
 }
 .chart #map {
   height: 180px;
+}
+@media (max-height: 480px) {
+  .chart #map {
+    height: 120px;
+  }
 }
 @media (min-height: 600px) and (min-aspect-ratio: 1/1) {
   .chart canvas {
@@ -201,6 +240,10 @@ p {
 .slots .con-key {
   flex-basis: 70px;
 }
+/* Five of them go three and two, so the last is not left on its own. */
+.slots:has(> :nth-child(5):last-child) .con-key {
+  flex-basis: 30%;
+}
 .shots .con-key {
   flex: 1 0 28%;
 }
@@ -234,3 +277,38 @@ p {
   gap: 12px;
   padding: 7px 13px;
 }
+
+/* A phone on its side: smaller hatches and one-line keys, so the parts you are choosing between are in view. */
+@media (max-height: 480px) {
+  .bench .ms-board {
+    height: 92px;
+  }
+  .bench,
+  .bench:has(.many) {
+    grid-template-columns: minmax(0, 1fr) 92px;
+  }
+  .slots .con-key {
+    min-height: 44px;
+    flex-basis: 60px;
+  }
+  .slots .con-key small {
+    display: none;
+  }
+  .slots:has(> :nth-child(5):last-child) .con-key {
+    flex-basis: 50px;
+  }
+  :is(#sheet, #menu) .keys .con-key {
+    min-height: 46px;
+  }
+  .part small {
+    display: none;
+  }
+  .con-key.part.on small {
+    display: block;
+  }
+}
+
+/* The key somebody is talking about. */
+.teach { animation: teach 0.7s ease-in-out infinite alternate; }
+@keyframes teach { to { outline: 4px solid #ffcf7a; outline-offset: 2px; filter: brightness(1.25); } }
+@media (prefers-reduced-motion: reduce) { .teach { animation: none; outline: 4px solid #ffcf7a; outline-offset: 2px; } }

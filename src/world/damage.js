@@ -5,7 +5,7 @@ import { scene } from './kit.js';
 import { ship, hurt, kit } from './ship.js';
 import { marks, MOST } from './scars.js';
 import { lower } from './ships.js';
-import { pyre } from './fx.js';
+import { pyre, flareUp } from './fx.js';
 import { radarOut } from '../sim/damage.js';
 
 const FIRES = 3, // the most that burn at once. The newest do
@@ -52,6 +52,7 @@ export function tick(dt, run, clock) {
   const big = (kit.long || 72) / 72,
     show = D.hits.slice(-MOST),
     lost = D.lost !== null && !D.home;
+  const was = gone;
   if (lost) gone += dt;
   const sink = 1 - Math.exp(-gone / 14); // she settles, and stays there
   if (D.home) gone = Math.min(gone, 5); // pumped out alongside, but still low in the water
@@ -73,6 +74,12 @@ export function tick(dt, run, clock) {
     worst = bad && (show.findLast(h => h.big) || show[show.length - 1]);
   for (const h of show.slice(-FIRES)) burn(h, lost ? 1 : 1 - h.age / (h.big ? 34 : 13), h === worst, dt, big);
   if (worst && show.indexOf(worst) < show.length - FIRES) burn(worst, lost ? 1 : 0, true, dt, big);
+  // The fire finds her fuel, and later on, with the rafts well clear, what is left in the hatches.
+  if (lost) for (const [i, t] of [1.6, 7.5].entries())
+    if (was < t && gone >= t) {
+      const at = woundAt(show.at(-1 - i) || show.at(-1));
+      flareUp(at.x, at.y + 1, at.z, (0.6 + i * 0.3) * Math.sqrt(big));
+    }
   if (lost && gone > 2.5) {
     rafts ||= { m: { heading: 0, hull: { wide: kit.wide || 12 } }, down: 1, boats: null };
     rafts.m.heading = run.ship.heading;
@@ -83,5 +90,5 @@ export function tick(dt, run, clock) {
 function burn(h, fierce, smoking, dt, big) {
   if (fierce <= 0 && !smoking) return;
   const at = woundAt(h);
-  pyre((h.fire ||= {}), dt, at.x, at.y + 0.3, at.z, (h.big ? 0.26 : 0.15) * Math.sqrt(big) * (smoking && fierce >= 1 ? 1.6 : 1), Math.max(0.05, fierce));
+  pyre((h.fire ||= {}), dt, at.x, at.y + 0.3, at.z, (h.big ? 0.26 : 0.15) * Math.sqrt(big) * (fierce < 1 ? 1 : smoking ? 2.6 : 1.7), Math.max(0.05, fierce));
 }

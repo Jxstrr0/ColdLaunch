@@ -9,8 +9,8 @@ const { chromium } = createRequire(import.meta.url)('playwright'),
 // The same limits as the page Kelbo plays on, so anything it would block fails here first. blob: addresses can't be fetched.
 const RULES =
   "default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:";
-// net: a slower connection to pretend to be on. seen: told { url, size, at } as each file arrives. ask: goes after the address, such as ?look=light.
-export async function openGame(w = 390, h = 760, { net, seen, ask = '' } = {}) {
+// front: stay on the title screen. net: a slower connection to pretend to be on. seen: told { url, size, at } as each file arrives. ask: goes after the address, such as ?look=light.
+export async function openGame(w = 390, h = 760, { net, seen, ask = '', front = false } = {}) {
 const srv = http
   .createServer((q, r) => {
     const at = q.url.split('?')[0],
@@ -41,6 +41,8 @@ await p.goto(`http://localhost:${srv.address().port}/${ask}`);
 await p.waitForFunction(() => window.GAME && !document.querySelector('#boot'), null, { polling: 200, timeout: 60000 });
 await p.waitForTimeout(300);
 // Look the page over as a person would: words cut off or on top of other words, and keys you can see but not press.
+// Past the title screen, to where the patrols start.
+if (!front) await p.evaluate(() => GAME.go(GAME.screens.port));
 const audit = () => p.evaluate(() => {
   const bad = new Set(),
     box = e => e.getBoundingClientRect(),
@@ -66,6 +68,9 @@ const audit = () => p.evaluate(() => {
     for (const q of g.getClientRects()) {
       if (Math.min(q.right, c.r) - Math.max(q.left, c.l) < 2 || Math.min(q.bottom, c.b) - Math.max(q.top, c.t) < 2) continue;
       if (q.left < c.l - 2 || q.right > c.r + 2) bad.add('cut off: ' + name(e));
+      if (key && (q.left < box(key).left || q.right > box(key).right)) bad.add('wider than its key: ' + name(e));
+      const bat = key?.querySelector('.con-bat');
+      if (bat && box(bat).right > q.left + 1) bad.add('under its lever: ' + name(e));
       const x = (q.left + q.right) / 2, y = (q.top + q.bottom) / 2, top = document.elementFromPoint(x, y)?.closest('#desk, #sheet, #plan');
       if (top && !top.contains(e)) continue; // under a card
       for (const o of words)
@@ -83,5 +88,15 @@ const audit = () => p.evaluate(() => {
   return [...bad];
 });
 const close = async () => (await b.close(), srv.close());
-return { p, close, audit, get errors() { return errors; } };
+// Draw a frame for a picture. Headless Chromium sometimes leaves the 3D out behind a scrolling card, so show a copy of it as
+// the page's background.
+const draw = () => p.evaluate(async () => {
+  GAME.blind = false;
+  GAME.frame(0.001);
+  const c = document.querySelector('#c');
+  document.querySelector('#window').style.background = `url(${c.toDataURL()}) 0 0 / 100% 100%`;
+  c.style.visibility = 'hidden';
+  await new Promise(r => setTimeout(r, 60));
+});
+return { p, close, audit, draw, get errors() { return errors; } };
 }

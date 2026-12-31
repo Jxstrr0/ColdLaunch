@@ -1,5 +1,5 @@
 // Pictures of the effects, in the real game's sea and light, as strips of frames.
-// node tools/fxlook.mjs <folder> [scene,scene] [light] [ship]     scenes: launch side hit miss splash flak fly      needs Playwright
+// node tools/fxlook.mjs <folder> [scene,scene] [light] [ship]     scenes: launch side hit miss splash flak fly, and late on (ship: cruiser) tube salvo rails cold stop raid sail      needs Playwright
 // W, H, DPR: screen. TIMES=1,2: only these moments. WIDE: widest a frame may be.
 import fs from 'fs';
 import { openGame } from './page.mjs';
@@ -8,7 +8,7 @@ fs.mkdirSync(out, { recursive: true });
 const { p, close } = await openGame(+process.env.W || 390, +process.env.H || 760);
 await p.evaluate(async ([light, ship, dpr, wide]) => {
   const [W, C, M, D, P, S] = await Promise.all(['world/index.js', 'camera.js', 'sim/mission.js', 'data/ships.js', 'data/places.js', 'show.js'].map(f => import('/src/' + f)));
-  const { load } = await import('/src/world/fx.js'), { spot, floorAt } = await import('/src/sim/land.js'), { BASIC } = await import('/src/data/weapons.js'), story = await import('/campaign/campaign.js'), { heightAt } = W;
+  const { load } = await import('/src/world/fx.js'), { spot, floorAt } = await import('/src/sim/land.js'), { BASIC } = await import('/src/data/weapons.js'), { commission } = await import('/src/sim/ships.js'), story = await import('/campaign/campaign.js'), { heightAt } = W;
   Object.assign(window, { W, C, M, load });
   GAME.hold = true;
   await W.setShip(ship);
@@ -26,7 +26,8 @@ await p.evaluate(async ([light, ship, dpr, wide]) => {
       for (const stop of times) {
         for (; t < stop; t += 1 / 60) { each(1 / 60, t); W.tick(1 / 60, at(), flights, cam, run, c.height); look(t); C.settle(1 / 60); cam.updateMatrixWorld(); }
         W.shine(...(FX.sun || [at().x, 0, at().z]));
-        W.tick(0.0001, at(), flights, cam, run, c.height);
+        W.tick(0.003, at(), flights, cam, run, c.height);
+        W.prepare(R);
         R.render(W.scene, cam);
         g.drawImage(c, (n % cols) * w, ((n / cols) | 0) * h, w, h);
         log.push(`${stop}s ${JSON.stringify(load(cam))} ${R.info.render.triangles} tris ${R.info.render.calls} draws`); n++;
@@ -35,10 +36,22 @@ await p.evaluate(async ([light, ship, dpr, wide]) => {
     },
     start() {
       const m = { ...P.placed(story.open(story.fresh())), ship, kit: D.SHIPS[ship], threats: [] }, run = M.startRun(m, D.SHIPS[ship].hatches.map(() => BASIC));
+      W.leave(); // out of the home port
       GAME.game.mission = m;
       GAME.game.run = run; S.open(run); if (light) W.setWeather({ light });
       return run;
     },
+    // Late in the game: ships as targets, any missile in any hatch, and things coming at you.
+    late({ build = BASIC, targets, threats = [], fit = [], sea = 'rough', route = [[0, 0], [300, 9000]] } = {}) {
+      const kit = D.SHIPS[ship], t = targets || [{ id: 'blueship', kind: 'ship', name: 'Ship', L: 1900, z: 300, heading: 1.2, moves: true, tough: 2 }];
+      const m = { id: 'look', side: 'red', ship, kit, sea, light, open: t.every(q => q.kind === 'ship'), route, targets: t.map(commission), threats, radio: [] };
+      W.leave();
+      const run = M.startRun(m, kit.hatches.map(() => ({ ...BASIC, ...build })), { fit });
+      GAME.game.mission = m; GAME.game.run = run; S.open(run); W.setWeather({ light: light || 'overcast', sea });
+      for (let i = 0; i < 90; i++) M.stepRun(run, 1 / 60), (run.ev.length = 0);
+      return run;
+    },
+    step(run, dt) { M.stepRun(run, dt); FX.S.frame(run, dt); },
     S, heightAt, spot, floorAt,
   };
   FX.wide = wide;
@@ -80,7 +93,46 @@ const SCENES = {
     let was = null;
     return FX.film({ run, at: () => run.ship, flights: run.flights, times: [3.3, 3.6, 4.2, 5, 6, 8], cols: 3, each: dt => { M.stepRun(run, dt, f(), { x: 0, y: -0.25, held: true }); GAME.game.f = f() || null; FX.S.frame(run, dt); if (f() && !was) C.behind(was = f()); }, look: t => { if (f()) C.chase(f(), 0, 1 / 60), FX.sun = [f().x, f().y, f().z]; else C.offTheBow(t); } });
   },
+  // The big missile out of a side tube.
+  tube: () => {
+    const run = FX.late({ build: { frame: 'kochan', motor: 'long', head: 'heavy' } });
+    M.fire(run, 10, run.sites[0]);
+    return FX.film({ run, at: () => run.ship, flights: run.flights, times: [0.6, 0.85, 1.1, 1.5, 1.95, 2.25, 2.6, 3.1], each: dt => FX.step(run, dt), look: t => C.offTheBow(t) });
+  },
+  salvo: () => {
+    const run = FX.late({ build: { frame: 'topolka', motor: 'long' } });
+    for (const i of [4, 5, 6, 7]) M.fire(run, i, run.sites[0]);
+    return FX.film({ run, at: () => run.ship, flights: run.flights, times: [1.2, 2.3, 3.2, 4.1, 5, 5.9, 7, 9], each: dt => FX.step(run, dt), look: t => C.offTheBow(t) });
+  },
+  // Air defence: off the two-armed launchers, then the cold one out of the deck. Seen from off the side.
+  rails: () => FX.sam('sam1', [0.05, 0.15, 0.35, 0.7, 1.2, 2]),
+  cold: () => FX.sam('sam2', [0.1, 0.4, 0.9, 1.1, 1.5, 2.4]),
+  // One of theirs stopped in the air near the ship.
+  stop: () => {
+    const run = FX.late(), s = run.ship; let on = false; FX.sun = null;
+    const q = { k: { hurt: 1 }, kind: 'skimmer', x: 0, y: 14, z: 0, vx: -190, vy: 0, vz: -30, pitch: 0, yaw: 3 };
+    return FX.film({ run, at: () => s, times: [0.16, 0.25, 0.45, 0.8, 1.3, 2, 3, 4.5], each: (dt, t) => { FX.step(run, dt); if (!on && t > 0.1) on = true, W.from(100, 0, 60, C.cam.position), Object.assign(q, { x: C.cam.position.x, z: C.cam.position.z }), W.gunEvent({ on: 'stopped', q }); }, look: () => { W.from(0, 24, 0, C.cam.position); C.cam.fov = 50; C.cam.updateProjectionMatrix(); C.cam.lookAt(W.from(80, 14, 56)); } });
+  },
+  // Nothing but the ship and the sea.
+  sail: () => {
+    const run = FX.late(); FX.sun = null;
+    return FX.film({ run, at: () => run.ship, times: [2, 2.6, 3.2, 3.8, 4.4, 5, 5.6, 6.2], each: dt => FX.step(run, dt), look: t => C.offTheBow(t) });
+  },
+  // Theirs, hit, then burning.
+  raid: async () => {
+    const run = FX.late(), m = run.sites[0]; let on = false; FX.sun = [m.L, 0, m.z]; await new Promise(r => setTimeout(r, 2500));
+    return FX.film({ run, at: () => run.ship, times: [0.06, 0.2, 0.45, 0.9, 1.6, 3, 8, 20], each: (dt, t) => { FX.step(run, dt); if (!on && t > 0) on = true, m.dead = true, W.strike(m.L - 7, 8, m.z, 0.1, 2); }, look: t => { const a = 2.5 + t * 0.03; C.cam.fov = 55; C.cam.updateProjectionMatrix(); C.cam.position.set(m.L + 150 * Math.cos(a), 34, m.z + 150 * Math.sin(a)); C.cam.lookAt(m.L, 12, m.z); } });
+  },
 };
+await p.evaluate(() => {
+  FX.sam = (fit, times) => {
+    const run = FX.late({ fit: [fit], threats: [{ on: 'start', from: 'blueship', kind: 'diver', delay: 0, count: 2, gap: 0.5 }] });
+    run.ev.push({ on: 'start' }); FX.sun = null;
+    for (let i = 0; i < 1200 && !run.cover.flights.length; i++) FX.step(run, 1 / 60), W.tick(1 / 60, run.ship, [], C.cam, run, 700);
+    const c = run.cover.flights[0], side = 1;
+    return FX.film({ run, at: () => run.ship, times, cols: 3, each: dt => FX.step(run, dt), look: () => { const a = c?.from.x || 0; W.from(a + 55, 24, 62 * side, C.cam.position); C.cam.fov = 55; C.cam.updateProjectionMatrix(); C.cam.lookAt(W.from(a, 26, 0)); } });
+  };
+});
 if (TIMES) await p.evaluate(t => (FX.only = t), TIMES);
 for (const n of which.split(',')) await save(n, SCENES[n]);
 await close();

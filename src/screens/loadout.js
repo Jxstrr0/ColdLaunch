@@ -1,12 +1,12 @@
 // The workshop: what goes in each hatch. Before sailing you fill all of them. At sea you can still refit any missile
 // that hasn't been fired, with the clock stopped.
 import * as T from 'three';
-import { BASIC, PARTS, SLOTS, limit, faults, part, weight } from '../data/weapons.js';
+import { BASIC, PARTS, SLOTS, limit, faults, part, stageOf, weight } from '../data/weapons.js';
 import { canLearn, learn } from '../sim/research.js';
 import { reach } from '../sim/flight.js';
 import { startDefence } from '../sim/defence.js';
 import { game, save, keep, go } from '../game.js';
-import { $, sheet, on, ashore, km, calm } from '../ui.js';
+import { $, frame, sheet, on, ashore, km, calm } from '../ui.js';
 import { dial } from '../ui/console.js';
 import * as A from '../audio.js';
 import * as W from '../world/index.js';
@@ -15,6 +15,8 @@ import { orbit } from '../input.js';
 import { hatchBoard } from './missiles.js';
 import { visitLab } from './lab.js';
 import { bridge } from './bridge.js';
+import { PEOPLE } from '../story.js';
+import { lesson } from '../teach.js';
 
 // How big to show each missile so it fits across a phone, and how far its nose is from its middle.
 const SIZE = { rubanok: [1.1, 4], topolka: [0.85, 5.3], kochan: [0.68, 6.9] },
@@ -27,6 +29,12 @@ export const loadout = {
   // back: true when we came from the ship at sea
   enter(back) {
     sailing = !!back;
+    // An autopilot nobody has fitted is worth more than the first look round.
+    const idle = save.lab.own.includes('auto') && !game.run.hatches.some(h => stageOf(h.b) > 1);
+    let l = idle && lesson('auto');
+    if (l) slot = 'brain';
+    else l = lesson('parts');
+    if (l) frame.say(PEOPLE[l.who].name, l.say); // over the picture, to leave the card its room
     game.paused = true;
     if (game.run.hatches[game.hatch].state !== 'ready')
       game.hatch = Math.max(
@@ -36,6 +44,7 @@ export const loadout = {
     draw();
   },
   leave() {
+    frame.say();
     shown?.remove();
     shown = null;
   },
@@ -75,6 +84,7 @@ function draw() {
   shown.burn(0);
   shown.group.scale.setScalar(SIZE[b.frame][0]);
   ashore();
+  const was = $('#sheet .body')?.scrollTop || 0;
   const WORD = { opening: 'Away', empty: 'Gone', loading: 'Loading' };
   sheet(
     `<div class="bench">${hatchBoard(run.hatches, q => ({ on: q === h, off: q.state !== 'ready', kind: q.state !== 'ready' ? q.state : q.long ? 'long' : '', word: WORD[q.state] || km(reach(q.b)) }))}<div class="weight"></div></div>
@@ -90,6 +100,7 @@ function draw() {
     `<button class="con-key" id="same">Copy to all<small>${h.long ? 'long' : 'short'} hatches</small></button><button class="con-key" id="research">Research<small>${save.lab.data} data</small></button>
     <button class="con-key red" id="next" ${bad ? 'disabled' : ''}>${sailing ? 'Back' : 'Sail'}</button>`,
   );
+  $('#sheet .body').scrollTop = was;
   const top =
     [100, 200, 300, 400, 600, 800, 1200, 2000].find(n => n > max * 1.1) || Math.ceil(max / 1000) * 1200;
   dial($('.weight'), { label: 'Weight', unit: 'kilograms', max: top, big: top / 4, red: max })(
@@ -104,6 +115,11 @@ function draw() {
   on('[data-s]', d => {
     slot = d.s;
     draw();
+    // On a short screen, bring what you can choose from into view.
+    const body = $('#sheet .body'),
+      row = $('.slots');
+    if ($('.parts').getBoundingClientRect().bottom > body.getBoundingClientRect().bottom)
+      body.scrollTop = row.offsetTop - body.offsetTop - 4;
   });
   on('[data-p]', d => {
     const p = part(slot, d.p);
@@ -121,9 +137,15 @@ function draw() {
     draw();
   });
   on('#next', () => {
-    if (!sailing) ((run.fit = [...save.lab.own]), startDefence(run)); // anything new for the ship is fitted before she sails
-    go(bridge);
+    if (sailing) go(bridge);
+    else setSail();
   });
+}
+// Leave port. Anything new for the ship is fitted first.
+export function setSail() {
+  game.run.fit = [...save.lab.own];
+  startDefence(game.run);
+  go(bridge);
 }
 function remember() {
   save.load = game.run.hatches.map(h => ({ ...h.b }));

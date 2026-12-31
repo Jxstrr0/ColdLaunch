@@ -43,7 +43,9 @@ export function startDefence(run) {
     rounds: kind.rounds,
     next: 0,
     fired: 0,
-    skill: run.fit.includes('drill') ? 0.026 : 0.034, // how far off the crew can be, in radians: smaller is better
+    warm: run.fit.includes('jackets') ? 0.66 : 1, // how fast it heats up
+    near: run.fit.includes('fuses') ? 1.25 : 1, // how close counts as a hit
+    skill: run.fit.includes('drill') ? 0.03 : 0.034, // how far off the crew can be, in radians: smaller is better
     crew: { t: 0 },
   };
   startCover(run);
@@ -107,7 +109,7 @@ function listen(run, dt) {
 }
 function send(run, w) {
   const site = run.sites.find(m => m.id === w.from);
-  if (w.from && (!site || site.dead)) return;
+  if ((w.from && (!site || site.dead)) || run.damage.lost !== null) return;
   const k = THREATS[w.kind],
     s = run.ship;
   let x, y, z;
@@ -217,7 +219,7 @@ function shoot(run) {
     c = Math.cos(pitch);
   G.rounds--;
   G.fired++;
-  if ((G.heat += K.heat) >= 1) (G.hot = true), run.ev.push({ on: 'gun-hot' });
+  if ((G.heat += K.heat * G.warm) >= 1) (G.hot = true), run.ev.push({ on: 'gun-hot' });
   if (!G.rounds) run.ev.push({ on: 'gun-empty' });
   const d = [c * Math.cos(yaw), Math.sin(pitch), c * Math.sin(yaw)];
   run.shells.push({ x: g.x + d[0] * 4, y: g.y + d[1] * 4, z: g.z + d[2] * 4, vx: d[0] * K.speed, vy: d[1] * K.speed, vz: d[2] * K.speed, t: 0 });
@@ -270,7 +272,7 @@ function shells(run, dt) {
         vy = s.vy - q.vy,
         vz = s.vz - q.vz,
         t = clamp(-(rx * vx + ry * vy + rz * vz) / (vx * vx + vy * vy + vz * vz), 0, dt);
-      if (Math.hypot(rx + vx * t, ry + vy * t, rz + vz * t) > q.k.size) continue;
+      if (Math.hypot(rx + vx * t, ry + vy * t, rz + vz * t) > q.k.size * run.gun.near) continue;
       s.t = 99;
       q.hp--;
       run.ev.push({ on: 'gun-hit', q });

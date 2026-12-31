@@ -10,15 +10,7 @@ const tab = await openGame(w, h),
 const T0 = Date.now();
 let n = 0;
 const shot = async l => {
-    // Headless Chromium sometimes leaves the 3D picture out behind a scrolling card, so show a copy of it as the page's background.
-    await p.evaluate(async () => {
-      GAME.blind = false;
-      GAME.frame(0.001);
-      const c = document.querySelector('#c');
-      document.querySelector('#window').style.background = `url(${c.toDataURL()}) 0 0 / 100% 100%`;
-      c.style.visibility = 'hidden';
-      await new Promise(r => setTimeout(r, 60));
-    });
+    await tab.draw();
     // Nothing may stand in front of the view.
     const over = await p.evaluate(() => {
       const w = document.querySelector('#window').getBoundingClientRect();
@@ -64,6 +56,10 @@ const shot = async l => {
     );
 const flat = () => p.evaluate(() => { const s = document.querySelector('#sheet .body'); return s.scrollWidth - s.clientWidth; });
 
+await run(1);
+await shot('first-time');
+// after that first card a new player goes straight to sea, so look at the cards everyone else gets
+await p.evaluate(() => ((GAME.save.flown = 1), GAME.go(GAME.screens.port)));
 await run(1);
 await shot('port');
 await tap('#next');

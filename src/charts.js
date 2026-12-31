@@ -1,24 +1,24 @@
 // Two drawings: the captain's chart for the briefing, and the side view of a flight.
 import { land, river, seenAbove, spot } from './sim/land.js';
-import { paintLand } from './ui/glass.js';
+import { paintLand, nameSpot, mark } from './ui/glass.js';
 import { WHY as MORE } from './sim/research.js';
 import { known } from './sim/mission.js';
 const PALE = '#fff1d0',
   RED = '#ff6a45';
-function paper(c, h) {
+function paper(c) {
   const w = c.clientWidth,
-    k = Math.min(devicePixelRatio || 1, 2),
+    h = c.clientHeight,
+    k = Math.min((devicePixelRatio || 1) * (c.getBoundingClientRect().width / w || 1), 3), // a big screen enlarges the card
     g = c.getContext('2d');
   c.width = w * k;
   c.height = h * k;
   g.scale(k, k);
-  return [g, w];
+  return [g, w, h];
 }
 
 // Looking down on the coast, with the shore at the top and the ship's route along the bottom.
 export function map(c, run) {
-  const h = 180,
-    [g, w] = paper(c, h),
+  const [g, w, h] = paper(c),
     R = run.mission.route,
     zs = [...R.map(p => p[1]), ...run.sites.map(m => m.z)],
     z0 = Math.min(...zs) - 250,
@@ -50,32 +50,28 @@ export function map(c, run) {
   g.arc(X(az), Y(ax), 5, 0, 7);
   g.fill();
   g.font = '600 13px Oswald,Arial';
-  g.textAlign = 'center';
-  const names = []; // where each name went, so the next one can drop below it
-  for (const m of known(run)) {
-    const [x, , z] = spot(m),
-      px = X(z),
-      py = Y(x),
-      half = g.measureText(m.name).width / 2 + 5,
-      nx = Math.max(half, Math.min(w - half, px));
-    let ny = py + 22;
-    while (names.some(q => Math.abs(q.x - nx) < q.half + half && Math.abs(q.y - ny) < 16)) ny += 4;
-    names.push({ x: nx, y: ny, half });
+  const at = known(run).map(m => {
+      const [x, , z] = spot(m);
+      return [m, X(z), Y(x)];
+    }),
+    taken = at.map(([, x, y]) => mark(x, y, 7));
+  for (const [m, px, py] of at) {
     g.strokeStyle = m.must ? RED : '#ffb44d';
     g.lineWidth = 3;
     g.strokeRect(px - 6, py - 6, 12, 12);
+    const n = nameSpot(taken, px, py, g.measureText(m.name).width, w, h, [22, 38, -12, 54, 70, 86]);
+    if (!n) continue;
     g.fillStyle = m.must ? '#ffc2ae' : '#ffd9a0';
     g.strokeStyle = '#190f07';
     g.lineWidth = 4;
-    g.strokeText(m.name, nx, ny);
-    g.fillText(m.name, nx, ny);
+    g.strokeText(m.name, n.x, n.y);
+    g.fillText(m.name, n.x, n.y);
   }
 }
 
 // From the side: the land, where radar could see, and the path. f.eyes are the radars that were live when it flew.
 export function side(c, f) {
-  const h = 150,
-    [g, w] = paper(c, h),
+  const [g, w, h] = paper(c),
     m = f.m,
     P = f.path,
     x0 = P[0].x,

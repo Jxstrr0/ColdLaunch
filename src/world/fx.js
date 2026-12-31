@@ -44,7 +44,7 @@ for (let i = 0; i < NB; i++) bits.setColorAt(i, C.set('#fff'));
 let bi = 0;
 export function chunk(x, y, z, s, c, v, hot = 0) {
   const p = B[bi];
-  Object.assign(p, { x, y, z, s, l: 4.5, vx: v[0], vy: v[1], vz: v[2], r: R() * 6, w: rv(16), hot, trail: 0 });
+  Object.assign(p, { x, y, z, s, l: 4.5, vx: v[0], vy: v[1], vz: v[2], r: R() * 6, w: rv(16), hot, tx: undefined, left: 0 });
   p.c.set(c);
   bi = (bi + 1) % NB;
 }
@@ -90,6 +90,68 @@ export function blast(x, y, z, k = 1, cols = ['#8a887a', '#66704f', '#b8321f']) 
   }
   for (let i = 0; i < 18 * Math.min(1.6, k); i++)
     chunk(x + rv(3 * k), y + R() * 2 * k, z + rv(3 * k), up(0.35, 1.7) * Math.min(k, 1.5), cols[i % cols.length], [rv(66 * Math.sqrt(k)), up(9, 46) * Math.sqrt(k), rv(66 * Math.sqrt(k))], R() < 0.5 ? up(0.6, 1.6) : 0);
+}
+/**
+ * A ship is hit in the side. yaw: the way the missile was going. Fire comes back out of the hole it made, a wall of water
+ * goes up along the hull, and more of it bursts up through the deck a moment later. What burns after that is world/ships.js.
+ */
+export function strike(x, y, z, yaw, k = 1.5) {
+  const cx = Math.cos(yaw),
+    cz = Math.sin(yaw);
+  blast(x, y, z, k, ['#8d999b', '#5c6668', '#2b3130']);
+  for (let i = 0; i < 4; i++) emit({ ...FIRE, x: x - cx * 3, y: y + 1, z: z - cz * 3, v: [-cx * up(18, 44) + rv(12), up(2, 14), -cz * up(18, 44) + rv(12)], r: up(3, 4.6) * k, grow: 0.9, life: up(1.1, 1.8), heat: 1.15, rise: 5, drag: 2.2, wait: 0.03 + R() * 0.08, turn: rv(2), floor: 0.5 });
+  for (const a of [-1.6, -0.7, 0.7, 1.6]) splash(x - cx * 5 - cz * a * 9, z - cz * 5 + cx * a * 9, k * up(0.7, 1), true);
+  // up through the deck, on the far side of the hole
+  for (let i = 0; i < 6; i++) emit({ ...FIRE, x: x + cx * up(3, 9), y: y + 4 + i, z: z + cz * up(3, 9), v: [rv(8), up(16, 34), rv(8)], r: up(2.4, 4) * k, grow: 1, life: up(1.2, 1.9), heat: 1.15, rise: 9, drag: 1.9, wait: 0.12 + i * 0.05, turn: rv(1.6) });
+}
+/**
+ * Your own ship is hit while you stand on her deck, looking the other way: fire lights everything from that side, then
+ * smoke, spray and torn plate blow across in front of you. at: where she was hit. cam: your eye.
+ */
+export function shock(at, cam) {
+  const e = cam.matrixWorld.elements,
+    s = (at.x - e[12]) * e[0] + (at.z - e[14]) * e[2] < 0 ? -1 : 1, // which side of you it is
+    // ahead, to that side, and up, in metres
+    put = (a, b, c) => [e[12] - e[8] * a + e[0] * b * s, e[13] - e[9] * a + e[1] * b * s + c, e[14] - e[10] * a + e[2] * b * s],
+    go = (b, c) => [-e[0] * b * s, c, -e[2] * b * s];
+  let [x, y, z] = put(9, 13, 2);
+  flash(x, y, z, 26, 0.22, '#ffb469', 2.2);
+  lamp(x, y, z, 7, 42, 0.9);
+  for (let i = 0; i < 9; i++) {
+    [x, y, z] = put(up(17, 30), up(12, 24), up(-5, 5));
+    const hot = i < 3;
+    emit({ ...(hot ? FIRE : { c: '#2b2623', to: '#7b756c' }), x, y, z, v: go(up(9, 22), up(1, 7)), r: up(1.9, 3.3), grow: 1.5, life: up(1.1, 2.1), heat: hot ? 1.1 : 0, cover: 0.62, drag: 1.1, wait: hot ? 0 : R() * 0.35 });
+  }
+  for (let i = 0; i < 5; i++) {
+    [x, y, z] = put(up(14, 24), up(8, 20), up(-7, -2));
+    emit({ x, y, z, v: go(up(8, 22), up(6, 13)), r: up(1.4, 2.6), grow: 2, life: up(1, 1.8), c: '#e6ecec', to: '#cfd9da', cover: 0.45, drag: 1.4, wait: 0.15 + R() * 0.3 });
+  }
+  for (let i = 0; i < 16; i++) {
+    [x, y, z] = put(up(8, 20), up(6, 14), up(-2, 5));
+    if (i < 5) chunk(x, y, z, up(0.25, 0.7), i % 2 ? '#7f8f90' : '#7c3f2e', go(up(14, 40), up(4, 18)), up(0.6, 1.5));
+    else spark(x, y, z, go(up(20, 55), up(-4, 16)), up(0.4, 1), 0.07);
+  }
+}
+/**
+ * A missile stopped in the air. v: how it was going. The fire is carried on the way it was flying, and burning wreckage
+ * falls out of it into the sea.
+ */
+export function burst(x, y, z, v, k = 1, cols) {
+  const on = (s, spread) => [v[0] * s + rv(spread), v[1] * s + rv(spread), v[2] * s + rv(spread)];
+  flash(x, y, z, 30 * k, 0.14, '#ffe0ae', 5);
+  flash(x, y, z, 12 * k, 0.45, '#ff9a4a', 2.5);
+  lamp(x, y, z, 9, 75 * k, 0.9);
+  emit({ ...FIRE, x, y, z, v: on(0.2, 4), r: 6.5 * k, grow: 0.8, life: 1.7, heat: 1.2, rise: 2, drag: 1.6, turn: rv(3) });
+  for (let i = 0; i < 4; i++) emit({ ...FIRE, x: x + rv(5 * k), y: y + rv(4 * k), z: z + rv(5 * k), v: on(0.12 + i * 0.12, 16), r: up(2.6, 4.2) * k, grow: 0.9, life: up(1, 1.7), heat: 1.05, rise: 2, drag: 1.8, wait: i * 0.03, turn: rv(3) });
+  for (let i = 0; i < 5; i++) emit({ x: x + rv(6 * k), y: y + rv(5 * k), z: z + rv(6 * k), v: on(0.1 + i * 0.09, 9), r: up(2.6, 3.8) * k, grow: 1.8, life: up(3.4, 5.5), c: '#2a2623', to: '#77726a', cover: 0.75, rise: 1.5, drag: 1.3, wait: 0.35 + R() * 0.4 });
+  // a shell of splinters, all the same speed, which is what makes it read as a warhead
+  for (let i = 0; i < 34; i++) {
+    const a = R() * 6.28,
+      e = rv(3.1),
+      s = up(52, 70) * Math.sqrt(k);
+    spark(x, y, z, [Math.cos(a) * Math.cos(e) * s + v[0] * 0.25, Math.sin(e) * s, Math.sin(a) * Math.cos(e) * s + v[2] * 0.25], up(0.35, 0.8), 0.13, i % 3 ? '#ffb055' : '#ffe0a0', 2.4);
+  }
+  for (let i = 0; i < 12; i++) chunk(x, y, z, up(0.4, 1.3) * k, cols[i % cols.length], [v[0] * up(0.2, 0.6) + rv(44), up(0, 26), v[2] * up(0.2, 0.6) + rv(44)], i < 4 ? up(2, 3) : R() * 1.2);
 }
 /** A small sharp burst in the air, as a gun's shell makes: a wink of fire and a dark ball of smoke. */
 export function flak(x, y, z, k = 1) {
@@ -155,16 +217,16 @@ export function trail(s, x, y, z, gap, make) {
   s.ty = y;
   s.tz = z;
 }
-/** The smoke an engine leaves. hard: 0 is a clean one, 1 a rocket cruising, 2 a booster flat out. back: which way it blows, times its speed. */
-export function exhaust(s, x, y, z, hard, back = [0, 0, 0]) {
+/** The smoke an engine leaves. hard: 0 is a clean one, 1 a rocket cruising, 2 a booster flat out. back: which way it blows, times its speed. size: 1 is a small missile. */
+export function exhaust(s, x, y, z, hard, back = [0, 0, 0], size = 1) {
   const far = V.set(x, y, z).distanceTo(eye) > 500 ? 2 : 1; // from far off, fewer and bigger ones look the same
-  trail(s, x, y, z, (hard > 1.4 ? 1.9 : 2.7) * far, (x, y, z) =>
+  trail(s, x, y, z, (hard > 1.4 ? 1.9 : 2.7) * far * size, (x, y, z) =>
     emit({
       x: x + rv(0.5),
       y: y + rv(0.5),
       z: z + rv(0.5),
       v: [back[0] + rv(4), back[1] + rv(4), back[2] + rv(4)],
-      r: (hard > 1.4 ? up(1, 2) : (0.4 + 0.35 * hard) * up(0.8, 1.4)) * Math.sqrt(far),
+      r: (hard > 1.4 ? up(1, 2) : (0.4 + 0.35 * hard) * up(0.8, 1.4)) * Math.sqrt(far) * size,
       grow: hard > 1.4 ? 2.6 : 3.2,
       life: hard > 1.4 ? up(3.6, 6) : up(2, 3.2),
       c: hard > 1.4 ? '#efeae0' : '#e8e5de',
@@ -173,6 +235,7 @@ export function exhaust(s, x, y, z, hard, back = [0, 0, 0]) {
       drag: 2,
       from: 11 + R() * 9,
       floor: 0.2,
+      keep: true,
     }),
   );
 }
@@ -191,13 +254,29 @@ export function pyre(s, dt, x, y, z, size, fierce) {
   if (dt < 0.002) return;
   const near = V.set(x, y, z).distanceTo(eye) < 700,
     fire = fierce > 0.12;
-  if (fire) lamp(x, y + 3 * size, z, (2 + R()) * fierce, 26 * size);
-  for (s.lick = (s.lick || 0) - dt; fire && near && s.lick < 0; s.lick += 0.16)
-    emit({ ...FIRE, x: x + rv(8 * size), y: y + up(0.5, 2) * size, z: z + rv(8 * size), v: [0, 5, 0], r: up(1.5, 3) * size * (0.4 + 0.6 * fierce), grow: 0.8, life: up(0.8, 1.3), heat: 1.1, rise: 8 * size, turn: rv(0.6), from: up(1, 4), cover: 0.6 });
+  // the light it throws up the ship or the wall behind it, wavering as fire does
+  s.glow = (s.glow ?? 1) + (up(0.6, 1.4) - (s.glow ?? 1)) * Math.min(1, dt * 14);
+  // and set a little towards you, or the walls round it would hide it
+  V.subVectors(eye, V).setY(0).setLength(9 * size);
+  if (fire) lamp(x + V.x, y + 7 * size, z + V.z, 2.3 * s.glow * Math.sqrt(fierce), 44 * size);
+  for (s.lick = (s.lick || 0) - dt; fire && near && s.lick < 0; s.lick += 0.11)
+    emit({ ...FIRE, x: x + rv(8 * size), y: y + up(0.5, 2) * size, z: z + rv(8 * size), v: [0, 5, 0], r: up(2, 3.8) * size * (0.45 + 0.55 * fierce), grow: 0.8, life: up(0.9, 1.4), heat: 1.3, rise: 9 * size, turn: rv(0.6), from: up(1, 4), cover: 0.55 });
   if (fire && near && R() < dt * 5 * fierce) spark(x + rv(8 * size), y + 3, z + rv(8 * size), [rv(6) - 4, up(12, 24), rv(6) - 3], up(0.8, 1.8), 0.09, '#ff8a30', 4);
   // The column: black at the foot, greyer and wider as it climbs away down the wind.
   for (s.plume = (s.plume || 0) - dt; s.plume < 0; s.plume += near ? 0.2 : 0.34)
-    emit({ x: x + rv(5 * size), y: y + 4 * size, z: z + rv(5 * size), v: [rv(3), 9 * size, rv(3)], r: up(2.2, 3.2) * size, grow: 3.4, life: up(6.5, 9), c: '#1b1816', to: '#5c5751', cover: 0.35 + 0.5 * fierce, rise: 7.5 * Math.sqrt(size), drag: 0.8, spin: 0.3 });
+    emit({ x: x + rv(5 * size), y: y + 4 * size, z: z + rv(5 * size), v: [rv(3), 9 * size, rv(3)], r: up(2.2, 3.2) * size, grow: 3.4, life: up(6.5, 9), c: '#1b1816', to: '#5c5751', cover: 0.35 + 0.5 * fierce, rise: 7.5 * Math.sqrt(size), drag: 0.8, spin: 0.3, keep: true });
+}
+
+/** A fire reaches something that burns: a tower of flame, rolling over into black smoke. No bang in it, and nothing thrown about. k: 1 is a small ship's. */
+export function flareUp(x, y, z, k = 1) {
+  lamp(x, y + 8 * k, z, 8, 75 * k, 2.6);
+  flash(x, y + 3 * k, z, 20 * k, 0.5, '#ff9a4a', 1.6);
+  for (let i = 0; i < 13; i++) {
+    const h = i / 13;
+    emit({ ...FIRE, x: x + rv(5 * k), y: y + h * 5 * k, z: z + rv(5 * k), v: [rv(9 * k), up(15, 21) * k * (0.5 + h), rv(9 * k)], r: up(2.6, 4) * k * (0.8 + h * 0.6), grow: 1, life: up(1.5, 2.3), heat: 1.25, rise: 9 * k, drag: 1.2, wait: h * 0.75, turn: rv(1.4) });
+  }
+  for (let i = 0; i < 9; i++) emit({ x: x + rv(6 * k), y: y + up(5, 15) * k, z: z + rv(6 * k), v: [rv(7 * k), up(10, 17) * k, rv(7 * k)], r: up(3, 4.6) * k, grow: 1.8, life: up(5, 8), c: '#1d1a18', to: '#5c5751', cover: 0.85, rise: 5 * k, drag: 0.8, wait: up(0.8, 2), keep: true });
+  for (let i = 0; i < 26; i++) spark(x + rv(6 * k), y + 3, z + rv(6 * k), [rv(20), up(14, 40), rv(20)], up(0.8, 2.2), 0.1, '#ff8a30', 3.5);
 }
 
 // The missiles the shore sends up, and the tracer.
@@ -283,10 +362,12 @@ export function tick(dt, clock, flights, cam, high) {
         p.vz *= 0.6;
         p.w *= 0.5;
       }
-      if (p.hot > 0 && p.s > 0.8 && Math.abs(p.vy) > 3 && (p.trail -= dt) < 0) {
-        p.trail = 0.07;
-        emit({ x: p.x, y: p.y, z: p.z, r: 0.32 * p.s, grow: 2.4, life: up(1, 1.7), c: '#3a3430', to: '#8a857c', cover: 0.5, drag: 2 });
-      }
+      if (p.hot > 0 && p.s > 0.8 && Math.abs(p.vy) > 3)
+        trail(p, p.x, p.y, p.z, 1.5 * p.s, (x, y, z) => {
+          const burning = p.hot > 1.4; // still alight, and not only smoking
+          emit({ x, y, z, r: up(0.5, 0.85) * p.s, grow: 2.2, life: up(0.9, 1.7), c: '#3a3430', to: '#8a857c', cover: 0.3 + 0.2 * Math.min(1.5, p.hot), drag: 2.4 });
+          if (burning && R() < 0.5) emit({ ...FIRE, x, y, z, r: up(0.6, 1) * p.s, grow: 0.5, life: up(0.25, 0.45), heat: 1.1, from: 2 });
+        });
       p.hot -= dt * 0.8;
       O.position.set(p.x, p.y, p.z);
       O.rotation.set(p.r, p.r * 0.7, p.r * 0.4);

@@ -15,7 +15,7 @@ window.LOOK = async ({ ships = [], own = 'boat', dead = [], weather = 'clearing'
   const run = { ship: me, kit: SHIPS[own], hull: hull || SHIPS[own].hull, t: 0, ev: [], threats: [], hatches: [], gun: { mounts: [] } }; D.startDamage(run);
   for (let n = 0; n < t * 15; n++) { run.t += dt; for (const h of hits) if (n === Math.round(h.at * 15)) D.hit(run, h.big ? 2 : 1, { ...h }, h.big); D.stepDamage(run, dt); me.x += 11 * run.damage.pace * dt; for (const m of place) sail(m, dt); const m = place.find(m => m.id === of); p = m ? [m.L, m.z] : [me.x, me.z];
     cam.position.set(p[0] + eye[0], eye[1], p[1] + eye[2]); cam.lookAt(p[0] + at[0], at[1], p[1] + at[2]); cam.updateMatrixWorld(); W.tick(dt, me, [], cam); harm.tick(dt, run, n * dt); }
-  W.shine(p[0], 0, p[1]); W.tick(.001, me, [], cam); R.render(W.scene, cam); R.render(W.scene, cam);
+  W.shine(p[0], 0, p[1]); W.tick(.001, me, [], cam); W.prepare(R); R.render(W.scene, cam); R.render(W.scene, cam);
   return { aboard, calls: R.info.render.calls, triangles: R.info.render.triangles, textures: R.info.memory.textures };
 };
 document.title = 'ready';
