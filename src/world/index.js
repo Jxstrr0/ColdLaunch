@@ -5,7 +5,7 @@ import * as coast from './coast.js';
 import * as fx from './fx.js';
 export { scene } from './kit.js';
 export { shine, setWeather } from './sky.js';
-export { heightAt } from './sea.js';
+export { heightAt, wakes } from './sea.js';
 export { build, wreck } from './coast.js';
 export { ship, hatch, hatchAt, from } from './ship.js';
 export { makeMissile } from './missile.js';
