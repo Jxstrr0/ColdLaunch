@@ -1,0 +1,183 @@
+// The shore: hills, trees, and what stands at each target.
+import * as T from 'three';
+import { scene, mesh, box, cyl, std, rnd, seed, con, conD, army, dark, red, pale } from './kit.js';
+import { land, river, spot } from '../sim/land.js';
+const O = new T.Object3D(),
+  C = new T.Color(),
+  V = new T.Vector3(),
+  shore = new T.Group(),
+  views = new Map(); // site -> { dish, guns, main, rub }
+scene.add(shore);
+export let coast = null; // the place on show: a list of sites from makePlace()
+
+function turret(p, guns, x, z) {
+  const g = new T.Group();
+  g.position.set(x, 0, z);
+  p.add(g);
+  cyl(g, con, 6, 7, 3, 0, 1, 0);
+  const h = new T.Group();
+  h.position.y = 4;
+  g.add(h);
+  box(h, army, 5, 2.6, 4, 0, 0, 0);
+  for (const s of [-0.9, 0.9]) {
+    const b = cyl(h, dark, 0.28, 0.28, 7, -5, 0.7, s, 7);
+    b.rotation.z = Math.PI / 2;
+  }
+  guns.push(h);
+  return g;
+}
+function dish(p, x, z) {
+  cyl(p, pale, 2.4, 3.6, 16, x, 8, z, 8);
+  const g = new T.Group();
+  g.position.set(x, 18, z);
+  p.add(g);
+  const d = mesh(new T.SphereGeometry(8, 16, 6, 0, 6.3, 0, 1), std('#c9cdbd', { side: 2 }), g, 5.5, 0, 0);
+  d.rotation.z = Math.PI / 2;
+  d.scale.set(1, 0.6, 1);
+  cyl(g, red, 0.4, 0.4, 6, -3, 0, 0, 6).rotation.z = Math.PI / 2;
+  box(g, army, 3, 4, 4, 1.5, 0, 0);
+  return g;
+}
+
+// Draw a whole coast. Each site gets its own strip, so strips out of view cost nothing.
+export function build(place) {
+  coast = place;
+  shore.traverse(q => q.geometry?.dispose());
+  shore.clear();
+  views.clear();
+  place.forEach((m, i) => {
+    const before = place[i - 1],
+      after = place[i + 1];
+    site(m, before ? (before.z + m.z) / 2 : m.z - 1300, after ? (after.z + m.z) / 2 : m.z + 1300);
+  });
+}
+function site(m, z0, z1) {
+  const v = { dish: null, guns: [] };
+  seed((40 + m.seed * 100) | 0);
+  const x0 = 200,
+    x1 = m.L + 1100,
+    W = z1 - z0,
+    g = new T.PlaneGeometry(x1 - x0, W, Math.round((x1 - x0) / 19), Math.round(W / 19));
+  g.rotateX(-Math.PI / 2);
+  g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, land(m, p.getX(i), p.getZ(i)));
+  const n = g.toNonIndexed(),
+    q = n.attributes.position,
+    col = new Float32Array(q.count * 3);
+  g.dispose();
+  for (let i = 0; i < q.count; i += 3) {
+    const y = (q.getY(i) + q.getY(i + 1) + q.getY(i + 2)) / 3,
+      a =
+        Math.max(q.getY(i), q.getY(i + 1), q.getY(i + 2)) - Math.min(q.getY(i), q.getY(i + 1), q.getY(i + 2));
+    C.set(
+      y < 3 ? '#c9b98f' : a > 13 ? '#8d8674' : y > 135 ? '#b3ab95' : y > 60 ? '#a07c3e' : '#8d8a42',
+    ).offsetHSL(0, 0, (rnd() - 0.5) * 0.05);
+    for (let k = 0; k < 3; k++) C.toArray(col, (i + k) * 3);
+  }
+  n.setAttribute('color', new T.BufferAttribute(col, 3));
+  n.computeVertexNormals();
+  const L = new T.Mesh(n, std('#fff', { vertexColors: true, roughness: 1 }));
+  L.receiveShadow = true;
+  shore.add(L);
+  const cone = new T.ConeGeometry(1, 1, 6).translate(0, 0.5, 0),
+    N = 1700,
+    tr = new T.InstancedMesh(cone, std('#fff', { roughness: 1 }), N),
+    [tx, , tz] = spot(m);
+  let c = 0;
+  for (let t = 0; c < N && t < 14000; t++) {
+    const x = 480 + rnd() * (m.L - 100),
+      z = river(m, x) + (rnd() < 0.5 ? -1 : 1) * (55 + Math.pow(rnd(), 1.5) * 380),
+      y = land(m, x, z);
+    if (y < 5 || y > 125 || Math.hypot(x - tx, z - tz) < 120) continue;
+    const h = 7 + rnd() * 9;
+    O.position.set(x, y - 0.5, z);
+    O.rotation.set(0, 0, 0);
+    O.scale.set(h * 0.3, h, h * 0.3);
+    O.updateMatrix();
+    tr.setMatrixAt(c, O.matrix);
+    tr.setColorAt(c++, C.setHSL(rnd() < 0.3 ? 0.09 : 0.27 + rnd() * 0.06, 0.38, 0.2 + rnd() * 0.1));
+  }
+  tr.count = c;
+  tr.computeBoundingSphere();
+  shore.add(tr);
+  const s = new T.Group();
+  s.position.set(tx, 6, tz);
+  shore.add(s);
+  cyl(s, conD, 58, 60, 2, 0, -0.8, 0, 24);
+  const main = new T.Group();
+  s.add(main);
+  if (m.kind === 'bunker') {
+    const d = mesh(new T.SphereGeometry(19, 14, 6, 0, 6.3, 0, 1.5), con, main, 0, -1, 0);
+    d.scale.y = 0.62;
+    box(main, conD, 10, 7, 26, -15, 3, 0);
+    box(main, dark, 1, 1.6, 20, -20.4, 4.6, 0);
+    cyl(main, red, 0.3, 0.3, 10, 6, 14, 0, 6);
+    turret(s, v.guns, -20, -30);
+    turret(s, v.guns, -20, 30);
+  } else {
+    v.dish = dish(main, 0, 0);
+    box(main, army, 12, 6, 9, 12, 3, -10);
+    box(main, army, 9, 5, 7, 10, 2.5, 12);
+    if (m.guns) {
+      turret(s, v.guns, -24, -26);
+      turret(s, v.guns, -26, 14);
+      turret(s, v.guns, 0, 34);
+    }
+  }
+  if (m.radar)
+    for (const a of [-1, 0, 1]) {
+      const b = cyl(s, pale, 1.1, 1.1, 9, -24, 5, 30 + a * 3, 8);
+      b.rotation.z = 0.5;
+    }
+  for (let i = 0; i < 9; i++)
+    box(s, i % 2 ? army : conD, 3 + rnd() * 3, 2.5, 3, 25 + rnd() * 24, 1, (rnd() - 0.5) * 70);
+  const rub = new T.Group();
+  s.add(rub);
+  for (let i = 0; i < 26; i++) {
+    const b = box(
+      rub,
+      i % 3 ? conD : dark,
+      2 + rnd() * 6,
+      1.5 + rnd() * 5,
+      2 + rnd() * 6,
+      (rnd() - 0.5) * 30,
+      rnd() * 3,
+      (rnd() - 0.5) * 30,
+    );
+    b.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+  }
+  rub.visible = false;
+  views.set(m, Object.assign(v, { main, rub }));
+}
+// Swap a target for its rubble.
+export function wreck(m) {
+  const v = views.get(m);
+  v.main.visible = false;
+  v.rub.visible = true;
+}
+// Where a site's guns fire from, picked at random.
+export function muzzle(m, out) {
+  const g = views.get(m)?.guns;
+  return g?.length ? g[(Math.random() * g.length) | 0].getWorldPosition(out) : null;
+}
+// Dishes and guns follow the nearest missile.
+export function tick(dt, clock, flights) {
+  for (const [m, v] of views) {
+    if (m.dead) continue;
+    const [x, , z] = spot(m);
+    let f = null,
+      near = 2500;
+    for (const q of flights) {
+      const d = Math.hypot(q.x - x, q.z - z);
+      if (d < near) [f, near] = [q, d];
+    }
+    if (v.dish) v.dish.rotation.y = f?.seen ? Math.atan2(f.z - z, x - f.x) : clock * 0.8;
+    if (!f) continue;
+    for (const g of v.guns) {
+      g.getWorldPosition(V);
+      g.rotation.y = Math.atan2(f.z - V.z, V.x - f.x);
+      g.rotation.z = -Math.max(0, Math.min(0.9, Math.atan2(f.y - V.y, Math.hypot(f.x - V.x, f.z - V.z))));
+    }
+  }
+}

@@ -1,0 +1,124 @@
+// The ship: a small missile boat. Low grey hull, red-brown deck, four big angled tubes, a gun at each end.
+// Its bow points along +x. Anything that replaces this model needs the same exports.
+import * as T from 'three';
+import { scene, mesh, box, cyl, std, rnd, seed, dark, red, pale, hullGrey, grey, lite } from './kit.js';
+import { SHIPS } from '../data/ships.js';
+import { heightAt } from './sea.js';
+import { puff } from './fx.js';
+export const ship = new T.Group();
+ship.rotation.order = 'YZX';
+scene.add(ship);
+let radar;
+// Launch hatches in the foredeck. hatch(i, k) opens one: 0 shut, 1 wide open. hatchAt(i) is where its missile comes out.
+const lids = [];
+export const hatch = (i, k) => (lids[i].rotation.z = k * 1.9);
+export const hatchAt = i => lids[i].localToWorld(new T.Vector3(1.1, 0, 0));
+// A spot in the ship's own terms (ahead, up, to starboard), in the world.
+export const from = (x, y, z, out = new T.Vector3()) => {
+  const c = Math.cos(ship.rotation.y),
+    s = Math.sin(ship.rotation.y);
+  return out.set(ship.position.x + x * c + z * s, y, ship.position.z - x * s + z * c);
+};
+// Put the ship where the captain has it. moved is how far it went this frame, for the wake.
+const V = new T.Vector3();
+export function place({ x, z, heading }, moved, clock) {
+  ship.position.set(x, heightAt(x, z, clock) + Math.sin(clock * 0.9) * 0.5, z);
+  ship.rotation.set(Math.sin(clock * 0.7) * 0.045, -heading, Math.sin(clock * 0.95) * 0.022);
+  radar.rotation.y = clock * 1.6;
+  const wash = (x, y, z, r, life, c0, c1, up, side, grow) => {
+    from(x, y, z, V);
+    puff(V.x, V.y, V.z, r, life, c0, c1, [-Math.sin(heading) * side, up, Math.cos(heading) * side], grow);
+  };
+  for (const k of [-1, 1])
+    if (Math.random() < moved * 0.95)
+      wash(37, 0.5, k * 1.5, 0.8, 1.1, '#ffffff', '#c9d6d6', 1.2 + Math.random(), k * 6, 1.2);
+  if (Math.random() < moved * 0.55)
+    wash(-34, 0.4, (Math.random() - 0.5) * 8, 1.4, 1.8, '#eef4f2', '#b9c8c8', 1, 0, 1.4);
+}
+{
+  seed(77);
+  const deck = std('#7c3f2e'),
+    glass = std('#26383d', { roughness: 0.2 });
+  const s = new T.Shape();
+  s.moveTo(-32, -6);
+  s.lineTo(18, -6);
+  s.quadraticCurveTo(32, -4.5, 40, 0);
+  s.quadraticCurveTo(32, 4.5, 18, 6);
+  s.lineTo(-32, 6);
+  s.closePath();
+  const ext = (d, m, y, k = 1) => {
+    const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false });
+    g.rotateX(-Math.PI / 2);
+    const q = mesh(g, m, ship, 0, y, 0);
+    q.scale.set(k, 1, k);
+    return q;
+  };
+  ext(1.5, std('#8c2c20'), -0.7, 0.97);
+  ext(4, hullGrey, 0.6);
+  ext(0.25, deck, 4.6, 0.985);
+  for (let i = 0; i < 5; i++) box(ship, dark, 1.1, 0.7, 0.06, -20 + i * 9, 3.3, 6.02);
+  {
+    const rust = std('#7a4a30');
+    for (const s of [-1, 1])
+      for (let i = 0; i < 9; i++)
+        box(
+          ship,
+          rust,
+          0.3 + rnd() * 0.9,
+          0.7 + rnd() * 2,
+          0.05,
+          -29 + i * 5.4 + rnd() * 2,
+          2.9 - rnd() * 1.2,
+          s * 6.01,
+        );
+  }
+  box(ship, grey, 26, 3, 7, -5, 6.2, 0);
+  box(ship, lite, 10, 3.4, 6.2, 1, 9.2, 0);
+  box(ship, glass, 1, 1.1, 5.4, 5.7, 9.9, 0);
+  box(ship, lite, 5, 1.8, 4.4, -0.5, 11.7, 0);
+  for (const z of [-1.3, 1.3])
+    for (const x of [-1.6, 1.6]) {
+      const b = cyl(ship, grey, 0.16, 0.22, 9, -4 + x, 16, z, 6);
+      b.rotation.set(-z * 0.09, 0, x * 0.08);
+    }
+  box(ship, grey, 3, 0.3, 3, -4, 18, 0);
+  box(ship, grey, 2.2, 0.3, 2.2, -4, 20.5, 0);
+  radar = box(ship, dark, 0.5, 1.4, 5.4, -4, 21.7, 0);
+  mesh(new T.SphereGeometry(1.7, 12, 8), pale, ship, -12, 10.5, 0);
+  cyl(ship, grey, 0.8, 1.1, 2, -12, 8.6, 0);
+  for (const x of [25, -26]) {
+    cyl(ship, grey, 1.9, 2.1, 1.6, x, 5.6, 0);
+    mesh(new T.SphereGeometry(1.9, 12, 7), lite, ship, x, 6.5, 0);
+    for (const z of [-0.45, 0.45]) {
+      const b = cyl(ship, dark, 0.16, 0.16, 5, x + (x > 0 ? 3 : -3), 7.3, z, 6);
+      b.rotation.z = Math.PI / 2 - (x > 0 ? 1 : -1) * -0.16;
+    }
+  }
+  box(ship, grey, 10.4, 0.9, 6, 14.6, 5.2, 0);
+  for (const h of SHIPS.boat.hatches) {
+    const hx = h.x - 1.1,
+      hz = h.z;
+    box(ship, dark, 2.1, 0.1, 2.1, hx + 1.05, 5.66, hz);
+    const g = new T.Group();
+    g.position.set(hx, 5.75, hz);
+    ship.add(g);
+    box(g, h.long ? red : lite, 2.3, 0.25, 2.3, 1.1, 0, 0);
+    lids.push(g);
+  }
+  for (const z of [-5.2, 5.2])
+    for (const x of [-17, 3]) {
+      const g = new T.Group();
+      g.position.set(x + 4, 7.2, z);
+      g.rotation.z = 0.24;
+      ship.add(g);
+      const b = cyl(g, hullGrey, 1.55, 1.55, 14, 0, 0, 0, 14);
+      b.rotation.z = Math.PI / 2;
+      for (const k of [-5, 0, 5]) {
+        const r = cyl(g, grey, 1.75, 1.75, 0.5, k, 0, 0, 14);
+        r.rotation.z = Math.PI / 2;
+      }
+      const c = cyl(g, red, 1.4, 1.4, 0.3, 7, 0, 0, 14);
+      c.rotation.z = Math.PI / 2;
+      box(g, grey, 2, 3, 1.2, -3, -2, 0);
+    }
+}
