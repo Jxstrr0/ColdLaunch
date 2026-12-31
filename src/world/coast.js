@@ -50,14 +50,14 @@ export function build(place) {
     const before = S[i - 1],
       after = S[i + 1];
     site(m, before ? (before.z + m.z) / 2 : m.z - 1300, after ? (after.z + m.z) / 2 : m.z + 1300);
+    if (m.kind !== 'ship') stand(m); // behind a ship there is only the coast
+    m.pads?.forEach(stand);
   });
 }
 function site(m, z0, z1) {
-  const v = { dish: null, guns: [] },
-    bare = m.kind === 'ship'; // only the coast behind a ship
   seed((40 + m.seed * 100) | 0);
   const x0 = 200,
-    x1 = m.L + 1100,
+    x1 = m.L + (m.back || 1100), // back: how far the hills go on behind it
     W = z1 - z0,
     g = new T.PlaneGeometry(x1 - x0, W, Math.round((x1 - x0) / 19), Math.round(W / 19));
   g.rotateX(-Math.PI / 2);
@@ -103,8 +103,12 @@ function site(m, z0, z1) {
   tr.count = c;
   tr.computeBoundingSphere();
   shore.add(tr);
-  if (bare) return;
-  const s = new T.Group();
+}
+// What stands at a site.
+function stand(m) {
+  const v = { dish: null, guns: [] },
+    [tx, , tz] = spot(m),
+    s = new T.Group();
   s.position.set(tx, 6, tz);
   shore.add(s);
   cyl(s, conD, 58, 60, 2, 0, -0.8, 0, 24);

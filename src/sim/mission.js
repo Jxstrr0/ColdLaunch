@@ -55,9 +55,9 @@ export function startRun(mission, load, { fit = [] } = {}) {
   const kit = mission.kit || SHIPS[mission.ship],
     more = { short: 0, long: 0, hull: 0, ...mission.supply }, // what the story adds or takes away
     empty = { short: Math.max(0, -more.short), long: Math.max(0, -more.long) },
-    sites = makePlace(mission.targets.map(t => ({ ...t, hp: t.tough || 1 })), mission.open),
+    sites = makePlace(mission.targets.map(t => ({ ...t, hp: t.tough || 1 })), mission.open, mission.isle),
     [a, b] = mission.route;
-  for (const m of sites) m.report = report(m);
+  for (const m of sites) m.report = { ...report(m), heading: m.heading };
   const run = {
     mission,
     kit,
@@ -93,6 +93,8 @@ export const range = (run, m) => Math.hypot(m.L - run.ship.x, spot(m)[2] - run.s
 export const ready = run => run.hatches.filter(h => h.state === 'ready');
 // Hidden targets can't be aimed at until they give themselves away.
 export const known = run => run.sites.filter(m => !m.hidden);
+// Has the radar operator heard that site's radar yet? A ship's takes until the second leg, which is how you tell a dummy.
+export const heard = (run, m) => m.kind !== 'ship' || run.leg > 1;
 // How likely a site's next shell is to hit the ship. A coast on the alert starts shooting from much further out.
 const aimOf = (run, m) => {
   if (m.dead) return 0;
@@ -125,6 +127,7 @@ export function stepRun(run, dt, watched, inp) {
   for (const m of run.sites)
     if (m.kind === 'ship') sailShip(m, dt);
     else if (m.moves && !m.dead) m.slid = (m.slid || 0) + (m.moves === true ? 7 : m.moves) * dt;
+  track(run, dt);
   sail(run, dt);
   shore(run, dt);
   for (const h of run.hatches) if (h.state === 'loading' && (h.wait -= dt) < 0) h.state = 'ready';
@@ -182,6 +185,15 @@ function sail(run, dt) {
   s.heading += Math.max(-0.07 * dt, Math.min(0.07 * dt, off));
   s.x += Math.cos(s.heading) * run.kit.speed * dt;
   s.z += Math.sin(s.heading) * run.kit.speed * dt;
+}
+
+// Your radar keeps the chart up to date with ships that move. While something is jamming it, only the jammer still shows: it is
+// shouting where it is.
+function track(run, dt) {
+  if ((run.sweep = (run.sweep ?? 0) - dt) > 0) return;
+  run.sweep = 12;
+  const noise = run.sites.some(m => m.jams && !m.dead);
+  for (const m of run.sites) if (m.kind === 'ship' && m.moves && (!noise || m.jams)) m.report = { ...report(m), heading: m.heading };
 }
 
 // Shells from the coast, and word of what is in reach.

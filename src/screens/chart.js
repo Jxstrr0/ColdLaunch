@@ -1,7 +1,8 @@
 // The chart: where you plan a stage 3 or 4 shot. Tap to add a turn, drag anything to move it, then fire.
 //   openChart(el, { run, site, build, most }, done)   done(plan, howMany), or done(null) if you back out
 // It only shows what the ship has been told: places as reported, not as they are, and dummies look like anything else.
-import { land, river, watcher } from '../sim/land.js';
+import { land, river, watcher, jamReach } from '../sim/land.js';
+import { heard } from '../sim/mission.js';
 import { reach } from '../sim/flight.js';
 import { WAYS, planFor } from '../sim/guidance.js';
 import { part, stageOf } from '../data/weapons.js';
@@ -108,8 +109,16 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       const p = told(m);
       g.strokeStyle = RED;
       g.lineWidth = 1.2;
-      if (m.radar) ring(p, m.radar.r, [7, 5]);
-      if (m.jams) ring(p, m.jams === true ? 1000 : m.jams, [2, 4], '#f0583a26');
+      if (m.radar && heard(run, m)) ring(p, m.radar.r, [7, 5]);
+      if (m.jams) {
+        g.beginPath();
+        for (let a = 0; a < 6.3; a += 0.1) g.lineTo(X({ z: p.z + Math.sin(a) * jamReach(m, a) }), Y({ x: p.x + Math.cos(a) * jamReach(m, a) }));
+        g.setLineDash([2, 4]);
+        g.fillStyle = '#f0583a26';
+        g.fill();
+        g.stroke();
+        g.setLineDash([]);
+      }
       g.strokeStyle = AMBER;
       if (m.off) ring(p, m.off, [3, 3], '#ffb44d26');
       g.fillStyle = m.friendly ? '#9fd6c4' : AMBER;
@@ -118,13 +127,16 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       else g.rect(X(p) - 5, Y(p) - 5, 10, 10);
       g.fill();
       if (m.moves) {
-        const to = { x: p.x, z: p.z + (m.moves === true ? 7 : m.moves) * 60 }; // where it will be in a minute
+        // where it will be in a minute
+        const way = p.heading ?? Math.PI / 2,
+          go = (m.moves === true ? m.hull?.speed || 7 : m.moves) * 60,
+          to = [X({ z: p.z + Math.sin(way) * go }), Y({ x: p.x + Math.cos(way) * go })],
+          barb = a => (g.moveTo(...to), g.lineTo(to[0] - 7 * Math.sin(way + a), to[1] + 7 * Math.cos(way + a)));
         g.beginPath();
-        g.moveTo(X(p) + 9, Y(p));
-        g.lineTo(X(to), Y(to));
-        g.lineTo(X(to) - 5, Y(to) - 4);
-        g.moveTo(X(to), Y(to));
-        g.lineTo(X(to) - 5, Y(to) + 4);
+        g.moveTo(X(p), Y(p));
+        g.lineTo(...to);
+        barb(0.6);
+        barb(-0.6);
         g.stroke();
       }
       // its name, unless that would land on top of another one

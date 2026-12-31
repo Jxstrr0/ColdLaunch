@@ -9,6 +9,7 @@ const KINDS = {
   bunker: { guns: 1, armour: true, shells: 0.32 },
   nest: { radar: { r: 2100 }, most: 3, guns: 0.95, shells: 0.26 },
   hut: {},
+  ship: { radar: { r: 2400 }, most: 3, guns: 1.4, tough: 2 },
 };
 const RIDGE = { x: 1780, h: 88, w: 210 };
 // A pass along the coast: in from the south, along at x = near, and away again after the last inlet at z = end.
@@ -20,6 +21,16 @@ const pass = (end, near = -200) => [
   [near - 500, end + 300],
   [-1600, end + 700],
 ];
+// Act two on: she stays off metres out to sea, well past the reach of shore guns, while her missiles do the travelling.
+const standOff = (off, from, to) => [
+  [-off - 1100, from - 1500],
+  [-off, from],
+  [-off, to],
+  [-off - 1200, to + 1300],
+];
+// answer: what they send back once you start shooting, on top of what the story sends. While your missiles are on their way,
+// this is what you do. gap: seconds between them, so the crew can't take them one by one.
+const reply = (from, kind, count, on = 'flying', target) => ({ on, target, from, kind, count, delay: 5, gap: 1.2 });
 const PLACES = {
   m1: { route: pass(1300), gannet: { z: 0, L: 1900, seed: 1 }, gannetguns: { z: 1300, L: 1950, seed: 2.7 } },
   m2: { route: pass(1300), harrow: { z: 0, L: 2050, seed: 2.7 }, mast: { z: 1300, L: 1900, seed: 5.2 } },
@@ -31,6 +42,49 @@ const PLACES = {
     corranguns: { z: 1250, L: 2350, seed: 4.4, ridge: { ...RIDGE, x: 1600 } },
     cabin: { z: 2500, L: 1900, seed: 1.9 },
   },
+  // An island. The battery sits in the mouth of the inlet, right under the straight line in.
+  m6: {
+    route: standOff(3000, -500, 1700),
+    isle: { x: 1950, z: 300, r: 1350 },
+    farrow: { z: 300, L: 2100, seed: 1.4, radar: { r: 3600 } },
+    farrowguns: { z: 300, L: 1420, beside: 'farrow' },
+  },
+  // Four at anchor. The last leg goes close enough for the short missiles.
+  m7: {
+    route: [[-4600, -2700], [-3500, -1300], [-2900, -500], [-1950, 500], [-3300, 2300]],
+    answer: [reply('marl3', 'skimmer', 3), reply('marl2', 'skimmer', 3, 'target-hit', 'marl3'), reply('marl3', 'skimmer', 3, 'target-hit', 'marl2')],
+    marl1: { L: 300, z: -1050, seed: 2.2, heading: 1.45 },
+    marl2: { L: 380, z: -350, seed: 4.1, heading: 1.62 },
+    marl3: { L: 320, z: 350, seed: 0.8, heading: 1.5 },
+    marl4: { L: 390, z: 1050, seed: 5.3, heading: 1.6 },
+  },
+  // The jammer points out to sea and is thin behind. The enemy ship steams up and down in front of it all.
+  m8: {
+    route: standOff(3000, -600, 1700),
+    answer: [reply('blueship', 'skimmer', 4), reply('pair', 'diver', 3, 'target-hit', 'tarn')],
+    tarn: { z: 0, L: 1950, seed: 3.3, back: 1900, jamr: 1500, behind: 0.2, ridge: { x: 1500, h: 70, w: 200 } },
+    pair: { z: 1250, L: 1900, seed: 5.6, back: 1900 },
+    blueship: { course: [[-150, -1300], [-350, 2200], [-900, 600]] },
+  },
+  // Another island. The shed shares the bunker's yard.
+  m9: {
+    route: standOff(3000, -400, 1900),
+    isle: { x: 1900, z: 550, r: 1450 },
+    answer: [reply('ostenguns', 'diver', 4), reply('ostenguns', 'skimmer', 3, 'miss')],
+    ostenguns: { z: 0, L: 1650, seed: 0.9 },
+    ostenbunker: { z: 1100, L: 2000, seed: 2.6 },
+    shed: { z: 1290, L: 2000, beside: 'ostenbunker' },
+  },
+  // Open sea. Three ships close in together, near enough for the short missiles by the last leg. The fourth drifts alone.
+  m10: {
+    open: true,
+    route: [[-4600, -2800], [-3400, -1000], [-2850, 1300], [-4500, 3000]],
+    answer: [reply('lead', 'skimmer', 4), reply('left', 'diver', 3, 'target-hit', 'lead'), reply('right', 'skimmer', 3, 'target-hit', 'left')],
+    lead: { jamr: 700, course: [[900, -1200], [-1500, 1300], [600, 2600]] },
+    left: { course: [[1500, -1500], [-900, 1000], [1200, 2300]] },
+    right: { course: [[1100, -400], [-1300, 2100], [800, 3400]] },
+    friend: { L: -300, z: -3300, heading: 0.7 },
+  },
 };
 // A story mission with its numbers filled in, ready for startRun().
 export function placed(mission) {
@@ -39,8 +93,12 @@ export function placed(mission) {
   return {
     ...mission,
     route: P.route,
+    open: P.open,
+    isle: P.isle,
+    threats: [...(mission.threats || []), ...(P.answer || [])],
     targets: mission.targets.map(t => {
       const s = { ...KINDS[t.kind], ...P[t.id], ...t };
+      if (t.dummy || t.friendly) delete s.radar, delete s.guns; // nothing aboard to shoot with
       if (t.extraguns) Object.assign(s, { guns: (s.guns || 0) * 1.35 || 0.4, shells: (s.shells || 0.15) * 1.3 });
       if (t.alert) s.farShells = true;
       return s;
