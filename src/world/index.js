@@ -7,7 +7,7 @@ export { scene } from './kit.js';
 export { shine, setWeather } from './sky.js';
 export { heightAt, wakes } from './sea.js';
 export { build, wreck } from './coast.js';
-export { ship, hatch, hatchAt, from } from './ship.js';
+export { ship, hatch, hatchAt, from, ready } from './ship.js';
 export { makeMissile } from './missile.js';
 export { puff, blast, splash, shootAt } from './fx.js';
 import { place } from './ship.js';

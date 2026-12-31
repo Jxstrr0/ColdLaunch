@@ -1,10 +1,13 @@
 // The ship: a small missile boat. Low grey hull, red-brown deck, four big angled tubes, a gun at each end.
+// The real model is assets/models/boat.glb, built in Blender by tools/blender/. The plain one at the bottom of this file
+// stands in until that has loaded, or for good if it can't.
 // Its bow points along +x. Anything that replaces this model needs the same exports.
 import * as T from 'three';
 import { scene, mesh, box, cyl, std, rnd, seed, dark, red, pale, hullGrey, grey, lite } from './kit.js';
 import { SHIPS } from '../data/ships.js';
 import { heightAt, ride, wake } from './sea.js';
 import { puff } from './fx.js';
+import { GLTFLoader } from '../../vendor/three/loaders/GLTFLoader.js';
 export const ship = new T.Group();
 ship.rotation.order = 'YZX';
 scene.add(ship);
@@ -164,3 +167,34 @@ export function place({ x, z, heading }, moved, clock) {
       box(g, grey, 2, 3, 1.2, -3, -2, 0);
     }
 }
+
+// Swap in the Blender model. The lids, guns and their pivots stay the same objects, so anything already holding on to
+// them keeps working: only what they are made of changes. Resolves to true once it's in, false if it couldn't load.
+export const ready = new GLTFLoader()
+  .loadAsync(new URL('../../assets/models/boat.glb', import.meta.url).href)
+  .then(({ scene: model }) => {
+    const plain = ship.children.filter(o => !lids.includes(o) && !/^gun_/.test(o.name)),
+      skin = name => {
+        const { geometry, material } = model.getObjectByName(name);
+        material.side = T.FrontSide;
+        material.map.anisotropy = 4;
+        return mesh(geometry, material, new T.Group());
+      },
+      // Empties a pivot of its plain shapes, moves it to where the model has it, and fills it again.
+      refit = (pivot, name) => {
+        for (const o of pivot.children.filter(o => o.isMesh)) pivot.remove(o), o.geometry.dispose();
+        pivot.position.copy(model.getObjectByName(name).position);
+        pivot.add(skin(name));
+      };
+    lids.forEach((lid, i) => refit(lid, `hatch_${i}`));
+    for (const gun of ['gun_bow', 'gun_stern']) {
+      for (const n of [gun, gun + '_barrels']) refit(ship.getObjectByName(n), n);
+      ship.getObjectByName(gun + '_muzzle').position.copy(model.getObjectByName(gun + '_muzzle').position);
+    }
+    for (const o of plain) ship.remove(o), o.traverse(q => q.geometry?.dispose());
+    radar = new T.Group();
+    refit(radar, 'radar');
+    ship.add(skin('hull'), radar);
+    return true;
+  })
+  .catch(e => (console.warn('The ship model did not load, so the plain one stays.', e), false));
