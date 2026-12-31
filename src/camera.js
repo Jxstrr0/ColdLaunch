@@ -41,32 +41,22 @@ const V = new T.Vector3(),
   look = new T.Vector3(),
   jog = k => (calm ? 0 : (Math.random() - 0.5) * k);
 export const mix = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
-const wide = () => innerWidth >= 900 && $('#sheet').offsetHeight > 0; // there is a card on the left
 const lens = (fov, c = cam) => {
   c.fov = fov;
   c.updateProjectionMatrix();
   c.up.set(0, 1, 0);
 };
 
-// Round the ship, looking at it from angle a (0 is dead ahead of the bow). The ship sits in the middle of whatever
-// the card below leaves free, and further off when that is only a strip.
+// Round the ship, looking at it from angle a (0 is dead ahead of the bow). Further off in a tall narrow window, so the
+// ends of the ship stay in it.
 export function aroundShip(a, dist, high) {
-  const card = $('#sheet'),
-    right = card.offsetLeft > innerWidth * 0.4, // a phone on its side
-    free = wide() || right ? 1 : 1 - card.offsetHeight / innerHeight;
-  dist *= Math.max(1, 0.5 / free);
-  high *= Math.max(1, 0.5 / free);
-  const big = (kit.long || 72) / 72, // step back for a bigger ship
-    c = Math.cos(a) * dist * big,
-    s = Math.sin(a) * dist * big;
-  high *= Math.sqrt(big);
-  from(c, high, s, cam.position);
+  const back = Math.max(1, 1.2 / cam.aspect),
+    big = (kit.long || 72) / 72, // step back for a bigger ship
+    r = dist * back * big;
+  from(Math.cos(a) * r, high * back * Math.sqrt(big), Math.sin(a) * r, cam.position);
   cam.position.y += jog(feel.quake);
   lens(58);
   cam.lookAt(from(3, 9 * Math.sqrt(big), 0, V));
-  cam.rotateX(-Math.atan((1 - free) * Math.tan((cam.fov * Math.PI) / 360)));
-  if (right) cam.translateX(dist * big * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect * 0.42);
-  else if (wide()) cam.translateX(-11);
 }
 // The launch, seen from off the bow, from the seaward side so the coast is behind the ship.
 // c: this camera, or the one behind the small monitor.
@@ -135,8 +125,11 @@ export const onTarget = f => /hit|light|flat|hurt|fooled/.test(f.end);
 export function circle(f, t, drop) {
   const [x, y, z] = onTarget(f) ? spot(f.m) : [f.x, f.y, f.z],
     a = (calm ? 0 : t * 0.12) + 2.5,
-    D = onTarget(f) ? Math.max(105, (f.m.hull?.long || 0) * 0.9) : 60; // a ship is longer than a battery
-  V.set(x + Math.cos(a) * D, y + (onTarget(f) ? 40 : 14), z + Math.sin(a) * D);
+    [tx, , tz] = spot(f.m),
+    // A miss next to the target is seen from as far off as a hit, or the camera ends up inside a tower.
+    far = onTarget(f) || Math.hypot(x - tx, z - tz) < 130,
+    D = far ? Math.max(105, (f.m.hull?.long || 0) * 0.9) : 60; // a ship is longer than a battery
+  V.set(x + Math.cos(a) * D, y + (far ? 40 : 14), z + Math.sin(a) * D);
   V.y = Math.max(V.y, floorAt(f.m, V.x, V.z) + 5);
   cam.position.copy(V);
   cam.position.x += jog(feel.quake * 2);

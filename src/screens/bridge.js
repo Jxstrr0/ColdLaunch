@@ -167,6 +167,7 @@ function setUp() {
   });
   track = trackStation(rooms.track, run, { watch });
   guide = makeGuide(over, { run, watch, screen: hud.at });
+  frame.el.querySelector('#ask').replaceChildren(over.querySelector('.gd-ask'));
 }
 // Keep a live target and a loaded hatch picked.
 function choose() {

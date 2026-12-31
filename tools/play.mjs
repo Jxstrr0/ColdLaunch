@@ -19,6 +19,15 @@ const shot = async l => {
       c.style.visibility = 'hidden';
       await new Promise(r => setTimeout(r, 60));
     });
+    // Nothing may stand in front of the view.
+    const over = await p.evaluate(() => {
+      const w = document.querySelector('#window').getBoundingClientRect();
+      return [...document.querySelectorAll('#desk, #sheet, #plan > *, body > div:not(#frame)')].filter(e => {
+        const r = e.getBoundingClientRect();
+        return r.width && r.height && r.left < w.right - 1 && r.right > w.left + 1 && r.top < w.bottom - 1 && r.bottom > w.top + 1;
+      }).map(e => e.id || e.className);
+    });
+    if (over.length) throw Error(`${over} covers the view at ${l}`);
     if (process.env.TIME) console.log(l, ((Date.now() - T0) / 1000).toFixed(1));
     await p.screenshot({ path: `${out}/${String(n++).padStart(2, '0')}-${l}.jpg`, type: 'jpeg', quality: 85 });
   },

@@ -40,20 +40,21 @@ export const loadout = {
     shown = null;
   },
   camera(dt, t) {
-    aroundShip(1.02 + (calm ? 0 : Math.sin(t * 0.22) * 0.3) + orbit.a, innerWidth >= 900 ? 60 : 76, 23);
+    aroundShip(1.02 + (calm ? 0 : Math.sin(t * 0.22) * 0.3) + orbit.a, 64, 20);
     // Hang the missile between you and the ship, side on, turning a little so you see all of it. Dragging turns it too.
     const g = shown.group,
       [size, nose] = SIZE[game.run.hatches[game.hatch].b.frame],
       side = Math.atan2(W.from(3, 9, 0, V).z - cam.position.z, V.x - cam.position.x) + Math.PI / 2;
     g.position.copy(V).sub(cam.position).setLength(24).add(cam.position);
-    g.position.y += 0.6 + Math.sin(t * 0.9) * 0.15;
+    g.position.y += 4.2 + Math.sin(t * 0.9) * 0.15;
     g.rotation.set(0, -side + (calm ? 0.35 : 0.45 * Math.sin(t * 0.4)) + orbit.a * 2, 0.14);
     g.translateX((-(shown.tail + nose) / 2) * size); // a long motor puts the middle further back
   },
 };
 // Parts worth showing: the ones you have, and the ones data alone will buy, if they go in this hatch and on this missile.
 // The research tree shows the rest.
-const goes = (s, p, h) => (s === 'frame' ? p.hatch === 'any' || h[p.hatch] : !p.fits || p.fits.includes(h.b.frame));
+const goes = (s, p, h) =>
+  s === 'frame' ? p.hatch === 'any' || h[p.hatch] : !p.fits || p.fits.includes(h.b.frame);
 const choices = (s, h) =>
   PARTS[s].filter(p => goes(s, p, h) && (save.lab.own.includes(p.id) || !canLearn(save.lab, p.id).locked));
 // A slot with only one choice isn't a choice. Short hatches only take the short motor.
@@ -120,7 +121,7 @@ function draw() {
     draw();
   });
   on('#next', () => {
-    if (!sailing) (run.fit = [...save.lab.own]), startDefence(run); // anything new for the ship is fitted before she sails
+    if (!sailing) ((run.fit = [...save.lab.own]), startDefence(run)); // anything new for the ship is fitted before she sails
     go(bridge);
   });
 }

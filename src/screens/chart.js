@@ -239,10 +239,13 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
   }
 
   const spots = () => [...plan.points, plan.dest];
+  // Where a finger is on the map, in the map's own pixels. A big screen shows the desk enlarged.
+  const under = e => {
+    const r = map.getBoundingClientRect();
+    return [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * H) / r.height];
+  };
   map.onpointerdown = e => {
-    const r = map.getBoundingClientRect(),
-      px = e.clientX - r.left,
-      py = e.clientY - r.top,
+    const [px, py] = under(e),
       hit = spots()
         .map(p => [Math.hypot(X(p) - px, Y(p) - py), p])
         .sort((a, b) => a[0] - b[0])[0];
@@ -261,8 +264,8 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
   };
   map.onpointermove = e => {
     if (!grab) return;
-    const r = map.getBoundingClientRect();
-    Object.assign(grab, back(Math.max(8, Math.min(W - 8, e.clientX - r.left)), Math.max(8, Math.min(H - 8, e.clientY - r.top))));
+    const [px, py] = under(e);
+    Object.assign(grab, back(Math.max(8, Math.min(W - 8, px)), Math.max(8, Math.min(H - 8, py))));
     draw();
   };
   map.onpointerup = map.onpointercancel = () => (grab = null);

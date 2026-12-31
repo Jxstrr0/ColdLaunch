@@ -80,8 +80,8 @@ export function dial(host, { label, unit = '', max, big = max / 4, red, quick = 
   host.innerHTML = `<svg class="con-dial${quick ? ' quick' : ''}" viewBox="0 0 120 120" role="img">
     <circle cx="60" cy="60" r="59" fill="#141c1b"/><circle cx="60" cy="60" r="56.5" fill="#8b9691"/><circle cx="60" cy="60" r="54" fill="#151412"/>
     <g fill="none" stroke="#ebe3cb">${face.replace(/<text/g, '<text fill="#ebe3cb" stroke="none" text-anchor="middle" font-family="Oswald,Arial Narrow,Arial" font-weight="600"')}<path class="zone" d="${zone ? arc(zone) : ''}" stroke="#d8452b" stroke-width="4.5"/></g>
-    <g fill="#ebe3cb" text-anchor="middle" font-family="PT Sans,Arial"><text x="60" y="48" font-size="11" font-weight="700">${label}</text></g>
-    <text class="read" x="60" y="101" font-size="18" fill="#ffb44d" text-anchor="middle" font-family="Oswald,Arial Narrow,Arial" font-weight="600"></text>
+    <g fill="#ebe3cb" text-anchor="middle" font-family="PT Sans,Arial"><text x="60" y="82" font-size="9.6" font-weight="700">${label}</text></g>
+    <text class="read" x="60" y="102" font-size="18" fill="#ffb44d" text-anchor="middle" font-family="Oswald,Arial Narrow,Arial" font-weight="600"></text>
     <g class="needle" style="transform-origin:60px 60px"><path d="M57.8 70L59 17L61 17L62.2 70Z" fill="#ff8a3a"/><circle cx="60" cy="60" r="7" fill="#2d2c29" stroke="#55534c"/></g>
     <path d="M20 38A46 46 0 0 1 84 18A60 60 0 0 0 20 38Z" fill="#fff" opacity=".09"/></svg>`;
   const svg = host.firstChild,

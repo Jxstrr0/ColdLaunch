@@ -5,21 +5,19 @@ import { makeFrame } from './ui/frame.js';
 export const $ = q => document.querySelector(q);
 export const km = d => (d / 1000).toFixed(1) + ' km';
 export const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-// The window and the desk. Ashore there is no desk, and the picture fills the screen.
 export const frame = makeFrame();
-onScreen(s => frame.bare(!s.desk));
-// Fill the card: what it says, and the keys along its bottom edge. An empty one disappears.
-export function sheet(html, keys = '') {
-  $('#sheet').innerHTML = html && `<div class="body">${html}</div><div class="keys">${keys}</div>`;
-}
-// Every button on the card that matches gets the same tap, and the click sound. fn gets the button's data-* values.
+// Voices and view keys belong to the bridge.
+onScreen(s => frame.el.classList.toggle('ashore', !s.desk));
+// Fill the card: what it says, and the keys along its bottom edge. An empty one gives the desk back.
+export const sheet = (html, keys = '') =>
+  frame.card(html && `<div class="body">${html}</div><div class="keys">${keys}</div>`);
+// Every button on the card that matches gets the same tap. fn gets the button's data-* values. audio.js adds the click.
 // Buttons anywhere else need their own root: the desk keeps its keys while a card is up, and some have the same names.
 export const on = (q, fn, root = $('#sheet')) =>
   root.querySelectorAll(q).forEach(
     e =>
       (e.onclick = () => {
         A.wake();
-        A.tick();
         fn(e.dataset);
       }),
   );
