@@ -286,11 +286,13 @@ export function setSea(o) {
   own.wind.value = o.wind;
   for (const k of ['deep', 'lit', 'foam', 'zenith', 'horizon', 'sunCol', 'sunDir']) own[k].value.copy(o[k]);
 }
-// The wake follows the ship. moved is how far it went this frame, in metres.
+// The wake follows the ship. moved is how far it went this frame, long and wide are the hull at the waterline, all in metres.
 let gone = 0,
   turned = 0,
   faced = 0;
-export function wake(x, z, heading, moved) {
+export function wake(x, z, heading, moved, long = 72, wide = 12) {
+  own.shipSize.value.x = long / 2;
+  own.shipSize.value.y = wide / 2;
   own.ship.value.set(x, z, Math.cos(heading), Math.sin(heading));
   gone = moved;
   turned = moved > 0.01 ? Math.atan2(Math.sin(heading - faced), Math.cos(heading - faced)) / moved : 0;

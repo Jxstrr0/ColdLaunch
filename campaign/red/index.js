@@ -9,14 +9,20 @@ import m7 from './7-decoy-fleet.js';
 import m8 from './8-the-long-way-round.js';
 import m9 from './9-signed-for.js';
 import m10 from './10-four-contacts.js';
+import m11 from './11-two-aboard.js';
+import m12 from './12-crowded-water.js';
+import m13 from './13-a-clear-road.js';
+import m14 from './14-the-same-night.js';
 import { everyday } from './everyday.js';
 import { endings as act1 } from './endings.js';
 import { act2 } from './endings-act2.js';
+import { act3 } from './endings-act3.js';
 import { named } from '../names.js';
 export const RED = {
   acts: [
     { title: 'Cold Water', missions: [m1, m2, m3, m4, m5], endings: act1 },
     { title: 'Long Reach', missions: [m6, m7, m8, m9, m10], endings: act2 },
+    { title: 'Cold Launch', missions: [m11, m12, m13, m14], endings: act3 },
   ],
   everyday,
 };
@@ -25,6 +31,7 @@ export const RED = {
 export const PEOPLE = named({
   captain: { name: 'Captain {captain}', on: 'ship' },
   radar: { name: '{radar}, radar', on: 'ship' },
+  watch: { name: 'Radar, second watch', on: 'ship' },
   engineer: { name: '{engineer}, the bureau', on: 'ship' },
   fonar: { name: 'Fonar, shore command', on: 'net' },
   kolodets: { name: 'Kolodets, salvage ship', on: 'net' },
