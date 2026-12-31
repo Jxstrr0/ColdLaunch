@@ -139,7 +139,7 @@ export const WHY = {
     'The wall held',
     'The walls are thick, but the roof is not. Climb first, then dive at more than 45°.',
   ],
-  ground: ['Flew into the ground', 'Low is good. That was a bit too low.'],
+  ground: ['Flew too low', 'Low is good. Leave a little more room next time.'],
   slow: ['Ran out of speed', 'Climbing, hard turns and weight all cost speed. So does running out of fuel.'],
   missed: ['Flew past it', 'Press the dive button once you are lined up.'],
   hit: ['Target destroyed', ''],

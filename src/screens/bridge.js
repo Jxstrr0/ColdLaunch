@@ -102,7 +102,7 @@ export const bridge = {
     sheet('');
     Object.assign(game, { paused: false, f: null });
     if (run !== game.run) setUp();
-    salvo = false;
+    salvo = run.launches.length > 0; // you may have left while one was still on its way out
     drawn = '';
     missiles.draw();
     if (!f) return frame.now === 'missiles' ? change() : goTo('missiles');
