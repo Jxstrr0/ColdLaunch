@@ -2,9 +2,9 @@
 import * as A from './audio.js';
 import { save, onScreen } from './game.js';
 import { makeFrame } from './ui/frame.js';
+export { calm } from './settings.js';
 export const $ = q => document.querySelector(q);
 export const km = d => (d / 1000).toFixed(1) + ' km';
-export const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const frame = makeFrame();
 frame.era = 1;
 // Voices and view keys belong to the bridge.
@@ -22,17 +22,14 @@ export const on = (q, fn, root = $('#sheet')) =>
         fn(e.dataset);
       }),
   );
-// The plates along the top of the picture, then any keys [id, label, action], then sound.
+// The plates along the top of the picture, then any keys [id, label, action], then the menu.
+let menu = null;
+export const onMenu = fn => (menu = fn);
 export function plates(html, keys = []) {
-  frame.status.innerHTML = `${html}<i class="gap"></i>${[...keys, ['sound', A.on ? 'Sound on' : 'Sound off']]
+  frame.status.innerHTML = `${html}<i class="gap"></i>${[...keys, ['pause', 'Menu']]
     .map(([id, label]) => `<button class="con-plate" id="${id}"><span>${label}</span></button>`)
     .join('')}`;
-  for (const [id, , act] of keys) on('#' + id, act, frame.status);
-  $('#sound').onclick = () => {
-    A.wake();
-    A.setOn(!A.on);
-    $('#sound span').textContent = A.on ? 'Sound on' : 'Sound off';
-  };
+  for (const [id, , act] of [...keys, ['pause', null, menu]]) on('#' + id, act, frame.status);
 }
 // The same with your data on it, for everything ashore.
 export const ashore = () => plates(`<span class="con-plate">Data ${save.lab.data}</span>`);

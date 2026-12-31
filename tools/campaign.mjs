@@ -1,9 +1,13 @@
 // Plays the story through every possible set of hits and checks nothing is broken. Run: node tools/campaign.mjs
 import * as C from '../campaign/campaign.js'; import { PEOPLE } from '../campaign/red/index.js'; import { named } from '../campaign/names.js';
-import assert from 'node:assert/strict';
+import assert from 'node:assert/strict'; import fs from 'node:fs';
 const { acts, everyday } = named(C.CAMPAIGNS.red), missions = acts.flatMap(a => a.missions), count = { chars: 0, lines: 0 }, seen = new Set(), used = new Set();
 const EVENTS = ['start', 'leg', 'inrange', 'launch', 'flying', 'seen', 'sam', 'guns', 'target-hit', 'miss', 'shiphit', 'hull-low', 'ask', 'agreed', 'incoming', 'stopped', 'struck', 'drone', 'drone-down', 'gun-hot', 'gun-empty', 'cover', 'cover-miss', 'cover-out', 'last-missile', 'turn-home', 'crippled', 'hatch-out', 'gun-out', 'radar-out', 'fixed', 'lost', 'end'];
 const REAL = /russia|soviet|ukrain|turk|nato|crimea|odes+a|sevastopol|black sea|granit|zircon|kalibr|tomahawk|harpoon|america/i;
+// No real names in the rest of the game's words either.
+for (const dir of ['src', 'css'])
+  for (const f of fs.readdirSync(dir, { recursive: true }).filter(f => /\.(js|css)$/.test(f)))
+    assert(!/\b(russian?|soviet|ukrain\w*|turk(ey|ish)|nato|crimea\w*|odes+a|sevastopol|black sea|granit|zircon|kalibr|tomahawk|harpoon|exocet|americ\w*|brit(ain|ish))\b/i.test(fs.readFileSync(`${dir}/${f}`, 'utf8')), 'real name in ' + dir + '/' + f);
 
 const text = s => { assert(!REAL.test(s), 'real name: ' + s); assert(!/[{}]/.test(s), 'name not filled in: ' + s); };
 const line = (l, max) => { count.lines++; count.chars += l.say.length; assert(PEOPLE[l.who], 'unknown speaker ' + l.who); assert(l.say.length <= max, `too long (${l.say.length}): ${l.say}`); text(l.say); };

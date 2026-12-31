@@ -125,9 +125,9 @@
 #tabs button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @keyframes frame-blink { to { opacity: 0.35; } }
 /* A card stands where the desk does, and is as tall as what it says. Paper goes over either. */
-#desk, #sheet, #plan { grid-area: 2/1; }
-#frame.carded { grid-template-rows: minmax(0, 1fr) fit-content(72%); }
-#frame.carded > #desk, #sheet:empty, #plan:empty { display: none; }
+#desk, #sheet, #plan, #menu { grid-area: 2/1; }
+#frame.carded, #frame.stopped { grid-template-rows: minmax(0, 1fr) fit-content(72%); }
+#frame.carded > #desk, #frame.stopped > :is(#desk, #sheet, #plan), #sheet:empty, #plan:empty, #menu:empty { display: none; }
 #frame.planning { grid-template-rows: minmax(0, 1fr) 76%; }
 #plan { position: relative; z-index: 6; min-height: 0; }
 #plan > .con-panel { position: absolute; padding: 11px 11px calc(11px + env(safe-area-inset-bottom, 0px)); }
@@ -138,29 +138,29 @@
 #frame.ashore #looks, body:not(.loadout) #frame.ashore #radio { display: none; }
 
 @media (min-width: 760px) and (min-aspect-ratio: 1/1) {
-  #frame, #frame.carded, #frame.planning { grid-template: 100% / minmax(0, 1fr) clamp(340px, 34vw, 430px); }
-  #desk, #sheet, #plan { grid-area: 1/2; }
+  #frame, #frame.carded, #frame.planning, #frame.stopped { grid-template: 100% / minmax(0, 1fr) clamp(340px, 34vw, 430px); }
+  #desk, #sheet, #plan, #menu { grid-area: 1/2; }
   #window::after { top: 0; inset: -20px 0 -20px -20px; border-radius: 0 26px 26px 0; }
 }
 /* A phone on its side: a narrower desk, so the window stays wide. */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  #frame, #frame.carded, #frame.planning { grid-template: 100% / minmax(0, 1fr) clamp(300px, 48vw, 400px); }
-  #desk, #sheet, #plan { grid-area: 1/2; }
-  #desk, #sheet, #plan > .con-panel { padding-right: calc(11px + env(safe-area-inset-right, 0px)); }
+  #frame, #frame.carded, #frame.planning, #frame.stopped { grid-template: 100% / minmax(0, 1fr) clamp(300px, 48vw, 400px); }
+  #desk, #sheet, #plan, #menu { grid-area: 1/2; }
+  #desk, #sheet, #menu, #plan > .con-panel { padding-right: calc(11px + env(safe-area-inset-right, 0px)); }
 }
 /* A big screen is further from your eyes, so everything you read or press grows with it. */
-#desk, #sheet, #plan, #status, #looks, #radio { zoom: var(--big, 1); }
+#desk, #sheet, #plan, #menu, #status, #looks, #radio { zoom: var(--big, 1); }
 @media (min-width: 1200px) and (min-height: 740px) {
   :root { --big: 1.15; }
-  #frame, #frame.carded, #frame.planning { grid-template-columns: minmax(0, 1fr) 460px; }
+  #frame, #frame.carded, #frame.planning, #frame.stopped { grid-template-columns: minmax(0, 1fr) 460px; }
 }
 @media (min-width: 1500px) and (min-height: 840px) {
   :root { --big: 1.3; }
-  #frame, #frame.carded, #frame.planning { grid-template-columns: minmax(0, 1fr) 530px; }
+  #frame, #frame.carded, #frame.planning, #frame.stopped { grid-template-columns: minmax(0, 1fr) 530px; }
 }
 @media (min-width: 1850px) and (min-height: 940px) {
   :root { --big: 1.5; }
-  #frame, #frame.carded, #frame.planning { grid-template-columns: minmax(0, 1fr) 620px; }
+  #frame, #frame.carded, #frame.planning, #frame.stopped { grid-template-columns: minmax(0, 1fr) 620px; }
 }
 /* With a mouse, keys light up under it and say which key on the keyboard does the same. */
 @media (hover: hover) and (pointer: fine) {

@@ -17,6 +17,7 @@ export default {
       { who: 'captain', say: 'The radio is very poor today.' },
     ],
     intel: [
+      { say: 'On the radio, the {boat} is called Ryabina.', sure: true },
       { say: 'Radar on Lantern Rock, to the north. Bunker with guns at Cutler\'s Reach, to the south.', sure: true },
       { say: 'They will shell the Kolodets first, not us.', sure: false, truth: 'They shell the ship that is shooting. That is you.' },
     ],
@@ -31,7 +32,7 @@ export default {
     { on: 'start', who: 'captain', say: 'Ryabina hears you. Take your time. Not too much of it.' },
     { on: 'leg', n: 2, who: 'fonar', say: 'Kolodets, Fonar. Stop work and return to port. That is an order.' },
     { on: 'leg', n: 2, who: 'kolodets', say: 'Say again, Fonar? The winch is very loud.' },
-    { on: 'launch', who: 'radar', say: 'She is flying herself. Look at that. Nudge her if she wanders.' },
+    { on: 'launch', self: true, who: 'radar', say: 'She is flying herself. Look at that. Nudge her if she wanders.' },
     { on: 'incoming', who: 'radar', say: 'Missile, coming at us! Low, over the swell!' },
     { on: 'incoming', who: 'captain', say: 'Autocannon, wake up!' },
     { on: 'target-hit', target: 'lantern', who: 'radar', say: 'Lantern Rock is dark.' },

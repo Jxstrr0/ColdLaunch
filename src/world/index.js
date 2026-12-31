@@ -35,11 +35,8 @@ export function build(place) {
   ships.build(place);
 }
 
-/** The sea and sky are only drawn round one camera. Move them before drawing from another, then move them back. */
-export function around(cam) {
-  sky.around(cam);
-  sea.around(cam);
-}
+/** Bring the sea and the sky to a camera far from the main one, before it takes its picture. Then bring them back. */
+export const around = cam => (sea.under(cam), sky.over(cam));
 
 // Seconds since the page opened: waves, radar dishes and the ship's roll all run off this one clock.
 export let clock = 0;

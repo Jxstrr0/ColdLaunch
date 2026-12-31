@@ -39,7 +39,7 @@ p {
 }
 
 /* The card. frame.css says where it stands. Its keys stay put at the bottom while the rest scrolls. */
-#sheet {
+:is(#sheet, #menu) {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -48,7 +48,7 @@ p {
   z-index: 5;
   border-radius: 0;
 }
-#sheet .body {
+:is(#sheet, #menu) .body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -63,27 +63,27 @@ p {
   -webkit-mask: linear-gradient(#000 calc(100% - 34px), #0000 calc(100% - 8px));
   mask: linear-gradient(#000 calc(100% - 34px), #0000 calc(100% - 8px));
 }
-#sheet .keys {
+:is(#sheet, #menu) .keys {
   display: flex;
   gap: 10px;
   padding: 0 13px;
 }
-#sheet .keys .con-key {
+:is(#sheet, #menu) .keys .con-key {
   flex: 1 1 0;
   min-height: 54px;
   padding-inline: 6px;
 }
-#sheet .keys .red {
+:is(#sheet, #menu) .keys .red {
   flex-grow: 1.7;
   font-size: 22px;
 }
-#sheet h1 {
+:is(#sheet, #menu) h1 {
   margin: 0;
   justify-self: start;
   font-size: 24px;
   padding: 3px 12px 5px;
 }
-#sheet h2 {
+:is(#sheet, #menu) h2 {
   margin: 4px 0 0;
   font: 600 18px/1.2 Oswald, 'Arial Narrow', Arial, sans-serif;
 }
@@ -95,11 +95,17 @@ p {
   margin: 5px 6px;
 }
 
-/* People talking, on the glass. */
+/* People talking, on the glass. The one whose voice you hear is brighter. */
 .talk {
   display: grid;
   gap: 10px;
   line-height: 1.4;
+}
+.talk p.on {
+  color: #ffe9c4;
+  margin-left: -9px;
+  padding-left: 6px;
+  border-left: 3px solid #ffb44d;
 }
 .talk b {
   display: block;

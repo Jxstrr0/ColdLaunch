@@ -3,16 +3,19 @@ import { radio, PEOPLE } from './story.js';
 import { game } from './game.js';
 import { frame } from './ui.js';
 import * as A from './audio.js';
+import * as voice from './voice.js';
+import { set } from './settings.js';
 let lines = [],
   left = 0,
   lit = null; // the key they are talking about
 export function hush() {
   lines = [];
   left = 0;
+  voice.hush();
   glow();
   frame.say();
 }
-// Something happened. detail: { n, target } to match lines meant for one leg or one target.
+// Something happened. detail: { n, target, self } to match lines meant for one leg, one target, or a missile that flies itself.
 export function call(event, detail) {
   const now = radio(game.run.mission, event, game.heard, detail);
   if (event !== 'launch') lines.push(...now);
@@ -35,7 +38,15 @@ export function tick(dt) {
   glow(l?.key);
   if (!l) return frame.say();
   const who = PEOPLE[l.who];
-  frame.say(who?.name || l.who, l.say);
-  left = 1.6 + l.say.length * 0.045;
-  A.squelch(who?.on === 'net', left - 0.6);
+  // With words turned off, only what nobody can hear is written out.
+  const write = () => frame.say(who?.name || l.who, l.say),
+    heard = !set.words && !l.quiet && A.on && set.voices > 0;
+  heard ? frame.say() : write();
+  const read = (left = 1.6 + l.say.length * 0.045); // long enough to read it
+  voice.say(l).then(secs => {
+    if (!secs && heard) write();
+    // the voice brings its own click. The words stay up until it has finished.
+    if (secs) left = Math.max(1.6, secs + 0.5);
+    else if (left > read - 1) A.squelch(who?.on === 'net', read - 0.6);
+  });
 }

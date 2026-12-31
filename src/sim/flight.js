@@ -258,8 +258,10 @@ export function step(f, dt, sx, sy, held, cmd) {
     return finish(f, 'hit');
   }
   if (f.y <= G + 1) return finish(f, f.stall ? 'slow' : 'ground');
-  // a missile on a planned route may swing wide and take its time
+  // A missile on a drawn route may swing as wide as you drew it: it ends when it finds nothing there, or runs dry. Once it
+  // has picked something out, flying well past that is a miss.
   const roam = f.stage > 2 && f.cmd;
+  if (roam && !f.mark) return f.t > 900 ? finish(f, 'missed') : undefined;
   if (m.kind === 'ship') {
     // a ship can be on any side, so what counts is how far off you have drifted since you were closest
     const off = Math.hypot(f.x - m.L, f.z - m.z);
