@@ -123,8 +123,12 @@ export function stepRun(run, dt, watched, inp) {
   if (run.done) return;
   run.t += dt;
   for (const m of run.sites)
-    if (m.kind === 'ship') sailShip(m, dt);
-    else if (m.moves && !m.dead) m.slid = (m.slid || 0) + (m.moves === true ? 7 : m.moves) * dt;
+    if (m.kind === 'ship') {
+      const { L, z } = m;
+      sailShip(m, dt);
+      m.report.x += m.L - L; // radar keeps up with a ship: as wrong as the first report was, but no older
+      m.report.z += m.z - z;
+    } else if (m.moves && !m.dead) m.slid = (m.slid || 0) + (m.moves === true ? 7 : m.moves) * dt;
   sail(run, dt);
   shore(run, dt);
   for (const h of run.hatches) if (h.state === 'loading' && (h.wait -= dt) < 0) h.state = 'ready';
