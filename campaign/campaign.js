@@ -29,7 +29,7 @@ export function grade(mission, hit) {
 }
 
 // Take a finished mission and move the story on. Returns the new state and the debrief to show.
-// result: { hit: ['gannet'], fooled: [ids of dummies hit], big: true if a Kochan was fired, hull: 4, ... }.
+// result: { hit: ['gannet'], fooled: [ids of dummies hit], big: true if the biggest missile was fired, hull: 4, ... }.
 // Losing never ends the campaign.
 export function record(state, result) {
   const m = open(state), all = [...result.hit, ...(result.fooled || [])], hit = m.targets.map(t => t.id).filter(id => all.includes(id)), g = grade(m, hit);
