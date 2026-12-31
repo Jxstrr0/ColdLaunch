@@ -5,8 +5,8 @@
 .ms-act { grid-row: 3; }
 .ms-targets .con-key { flex: 1 1 0; min-width: 0; padding-inline: 5px; font-size: 16px; }
 .ms-targets b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Four of them: the names wrap, or "Contact two" and "Contact three" would look the same. */
-.ms-targets:has(:nth-child(4)) b { white-space: normal; font-size: 15px; line-height: 1.1; }
+/* Three or more: the names wrap, or "Contact two" and "Contact three" would look the same. */
+.ms-targets:has(:nth-child(3)) b { white-space: normal; font-size: 15px; line-height: 1.1; padding-bottom: 2px; }
 .ms-targets:has(:nth-child(4)) small { font-size: 12px; white-space: nowrap; }
 .ms-targets:has(:nth-child(4)) .con-key { padding-inline: 2px; }
 .ms-targets .down { text-decoration: line-through; }

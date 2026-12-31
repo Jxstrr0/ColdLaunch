@@ -136,9 +136,7 @@ export function missileStation(el, run, act) {
     put(
       build,
       'textContent',
-      loaded
-        ? `${part('head', h.b.head).name} head, ${part('motor', h.b.motor).name.toLowerCase()} motor`
-        : 'Empty',
+      loaded ? `${part('head', h.b.head).name}, ${part('motor', h.b.motor).name.toLowerCase()}` : 'Empty',
     );
     $('#refit').disabled = !loaded;
     const way = $('#way');
