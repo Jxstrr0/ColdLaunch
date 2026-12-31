@@ -1,10 +1,10 @@
 // The ship's air defence missiles: the launchers that turn towards a threat, the lids, and the missiles in flight.
 import * as T from 'three';
-import { scene, mesh, box, cyl, rv, dark, red, lite } from './kit.js';
+import { scene, mesh, box, cyl, dark, red, lite } from './kit.js';
 import { ship } from './ship.js';
 import { exhaust } from './fx.js';
-import { emit, lamp } from './smoke.js';
-import { flash, spot } from './glow.js';
+import { spot } from './glow.js';
+import { eject, rise, ignite, rail } from './launch.js';
 import { makeFlame } from './flame.js';
 const V = new T.Vector3(),
   Q = new T.Quaternion(),
@@ -61,7 +61,7 @@ export function tick(dt, run) {
   for (const c of C.flights) {
     let p = pool.find(p => p.c === c) || pool.find(p => !p.c);
     if (!p) pool.push((p = model()));
-    if (p.c !== c) p.tx = undefined; // a new trail
+    if (p.c !== c) p.tx = p.up = p.lit = undefined; // a new trail
     p.c = c;
     p.g.visible = true;
     p.g.position.set(c.x, c.y, c.z);
@@ -72,14 +72,21 @@ export function tick(dt, run) {
     p.flame.set(hot);
     p.flame.glare(hot);
     if (hot) spot(c.x, c.y, c.z, 1, '#ffd9a0', 1.4, 3, 5);
-    exhaust(p, c.x - c.dir[0] * 4, c.y - c.dir[1] * 4, c.z - c.dir[2] * 4, c.lit ? 1.5 : 0.8, c.dir.map(d => -d * 12));
+    const back = c.dir.map(d => -d),
+      tail = back.map((d, i) => [c.x, c.y, c.z][i] + d * 4);
+    if (!c.lit) {
+      if (dt > 0) rise(p, ...tail, c.v, c.mouth, 0.7);
+      continue;
+    }
+    if (c.k.cold && !p.lit) (p.lit = true), ignite(...tail, back, 0.7);
+    exhaust(p, ...tail, 1.5, back.map(d => d * 12), 0.8);
   }
 }
 export function happened(e) {
   if (e.on !== 'cover') return;
   const { c } = e;
   if (c.from.node) aimed.set(c.from.node, c);
-  flash(c.x, c.y, c.z, 6, 0.18, '#ffc27a', 4);
-  lamp(c.x, c.y + 2, c.z, 5, 22, 0.35);
-  for (let i = 0; i < 13; i++) emit({ x: c.x + rv(2), y: c.y, z: c.z + rv(2), v: [rv(20) - c.dir[0] * 16, 1 + Math.random() * 8, rv(20) - c.dir[2] * 16], r: 0.9 + Math.random() * 0.6, grow: 2.6, life: 2 + Math.random() * 1.6, c: '#eceae4', to: '#c4c0b7', drag: 2.4 });
+  c.mouth = { x: c.x, y: c.y, z: c.z };
+  if (c.k.cold) eject(c.mouth, c.dir, 0.8);
+  else rail(c.x, c.y, c.z, c.dir);
 }
