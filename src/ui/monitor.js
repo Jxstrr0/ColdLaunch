@@ -8,6 +8,7 @@
 //   tv.stamp('Hit')             stop on the last picture with a word across it, then switch off
 //   tv.hide()
 import * as T from 'three';
+import * as A from '../audio.js';
 
 const W = 288,
   H = 192, // few enough lines to look old, and cheap to draw
@@ -56,6 +57,7 @@ export function makeMonitor(frame) {
   };
   frame.onsize(measure);
   function hide() {
+    if (!el.hidden) A.tube(false);
     clearTimeout(held);
     held = 0;
     el.hidden = true;
@@ -74,12 +76,14 @@ export function makeMonitor(frame) {
       if (!el.hidden) return;
       word.textContent = '';
       el.hidden = false;
+      A.tube(true);
       n = 0;
       frame.el.classList.add('watching');
       measure();
     },
     stamp(text, good = true) {
       if (el.hidden || held) return;
+      A.clunk();
       word.textContent = text;
       word.className = good ? '' : 'bad';
       held = setTimeout(hide, 2200);

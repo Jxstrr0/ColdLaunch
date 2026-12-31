@@ -6,6 +6,7 @@ import { $, sheet, on, ashore, talk } from '../ui.js';
 import { WHY, side, verdict } from '../charts.js';
 import { aroundShip } from '../camera.js';
 import { orbit } from '../input.js';
+import * as A from '../audio.js';
 import { port, actEnd } from './port.js';
 import { visitLab } from './lab.js';
 const TITLE = { won: 'Job done', part: 'Half the job', lost: 'They are still there' };
@@ -22,6 +23,8 @@ export const debrief = {
     pick = run.shots.find(f => f.end !== 'hit') || run.shots[0];
     ashore();
     draw(run);
+    A.weather('calm', run.mission.light); // alongside again
+    A.print();
   },
   camera: (dt, t) => aroundShip(2.4 + Math.sin(t * 0.12) * 0.2 + orbit.a, 84, 20),
 };

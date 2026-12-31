@@ -1,4 +1,5 @@
 // The moving parts of the consoles: paint, dials, lamps and the fire switch. The look is in css/console.css.
+import * as A from '../audio.js';
 
 // Paint the steel once: a fine hammered texture, a few scratches, and chips down to the red primer. The picture repeats.
 export function paint() {
@@ -110,6 +111,7 @@ export function fireSwitch(button, fire) {
   button.onclick = () => {
     if (button.classList.contains('open')) return;
     button.classList.add('open');
-    setTimeout(fire, 170);
+    A.guard();
+    setTimeout(() => (A.contact(), fire()), 170);
   };
 }

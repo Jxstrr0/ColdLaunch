@@ -51,6 +51,8 @@ function frame(dt, draw = true) {
     cam.position.set(run.ship.x + far * Math.cos(a), 24, run.ship.z + far * Math.sin(a));
     cam.lookAt(run.ship.x, 8, run.ship.z);
   }
+  A.hearFrom(cam);
+  A.sail(dt);
   gun.frame(dt, cam);
   const n = run.gun.fired;
   stepRun(run, dt);
@@ -59,10 +61,10 @@ function frame(dt, draw = true) {
     W.gunEvent(e);
     gun.on(e);
     if (e.on === 'incoming') A.alarm();
-    if (e.on === 'gun-hit') A.tink();
-    if (e.on === 'stopped' || e.on === 'drone-down') A.boom(0.6);
-    if (e.on === 'struck') A.boom(1);
-    if (e.on === 'cover') A.whoosh();
+    if (e.on === 'gun-hit') A.tink(e.q);
+    if (e.on === 'stopped' || e.on === 'drone-down') A.crack(0.9, e.q);
+    if (e.on === 'struck') A.hit();
+    if (e.on === 'cover') A.away(e.c);
   }
   run.ev.length = 0;
   W.shine(run.ship.x, 0, run.ship.z);
