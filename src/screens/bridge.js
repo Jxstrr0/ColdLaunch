@@ -48,6 +48,7 @@ let run = null, // the mission these stations were set up for
   wait = 0,
   watched = null, // on the monitor
   ended = 0, // seconds since that one ended
+  charting = null, // the target on the chart, while it is out
   drawn = '';
 
 const handsOff = () => {
@@ -115,6 +116,7 @@ export const bridge = {
   },
   leave() {
     game.fast = false;
+    putAway();
     tv.hide();
     hud.tags([]);
     frame.looks([]);
@@ -134,6 +136,7 @@ export const bridge = {
     if (frame.now === 'track') track.draw(watched);
     if ((wait -= dt) > 0) return;
     wait = 0.2;
+    if (charting?.dead || run.home !== null) putAway(); // nothing left to draw a route to
     choose();
     missiles.draw();
     if (frame.now !== 'track') track.draw(watched);
@@ -196,13 +199,25 @@ function shoot(i, m, plan) {
 // Draw the route first. Missiles with the same brain can share it, so several can go at once.
 function route(i, m) {
   const b = run.hatches[i].b,
-    same = run.hatches.filter(h => h.state === 'ready' && h.b.brain === b.brain && !faults(h.b, h).length),
-    all = [run.hatches[i], ...same.filter(h => h.i !== i)];
-  openChart(frame.plan(true), { run, site: m, build: b, most: all.length }, (plan, n) => {
-    frame.plan(false);
-    if (plan) for (const h of all.slice(0, n)) shoot(h.i, m, plan);
+    unlike = h => Object.keys(b).filter(k => h.b[k] !== b[k]).length,
+    // The one you picked goes first, then the ones most like it, so concrete doesn't get a light warhead by surprise.
+    // Asked again when you fire, because a hit can break a hatch while you draw.
+    ready = () =>
+      run.hatches
+        .filter(h => h.state === 'ready' && h.b.brain === b.brain && !faults(h.b, h).length)
+        .sort((p, q) => (q.i === i) - (p.i === i) || unlike(p) - unlike(q));
+  charting = m;
+  openChart(frame.plan(true), { run, site: m, build: b, most: ready().length }, (plan, n) => {
+    putAway();
+    if (plan) for (const h of ready().slice(0, n)) shoot(h.i, m, plan);
     missiles.draw();
   });
+}
+// Close the chart, whoever asks. It lies over everything, so nothing else may start while it is out.
+function putAway() {
+  if (!charting) return;
+  charting = null;
+  frame.plan(false).innerHTML = '';
 }
 // Everything that happens in the mission, for the gun and for missiles that ask something.
 export function hear(e) {

@@ -163,6 +163,10 @@ const DEFENCE = {
   'drone-down': e => A.crack(0.7, e.q),
   struck: () => A.hit(),
   lost: () => A.boom(0.8),
+  'hatch-out': () => A.broke('hatch'),
+  'gun-out': () => A.broke('gun'),
+  'radar-out': () => A.broke('radar'),
+  fixed: e => A.mended(e.o.kind),
   cover: e => A.away(e.c),
 };
 let shells = 0;
@@ -196,6 +200,7 @@ function happen(run, e) {
     }
   }
   if (e.on === 'lost') radio.hush(); // nothing else matters now
+  else if (run.damage.lost !== null) return;
   // once she is beaten, only what happens next matters
   // and when a hit knocks something out, what broke is the news
   const out = run.ev.some(e => /^(hatch|gun|radar)-out$/.test(e.on));
