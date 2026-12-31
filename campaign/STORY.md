@@ -40,7 +40,7 @@ Eleven years on, aboard the cruiser {cruiser}, with big angled tubes along her s
 
 Two choices are made with the weapons. In mission nine, the shed holds the launch papers for the night the {lost} was sunk, and the briefing is clearer about it if act one kept some evidence. In mission ten, Fonar orders the player to sink a friend. She can be heard on the radio, clearly if the jammer in mission eight was destroyed and in pieces if not.
 
-The papers (shed spared, guns down) and the Kolodets (spared or not) decide which of four endings plays. In all of them two long crates arrive, and the player learns the reels were for teaching Kochan: it flies the way the player does.
+The papers (shed spared, guns down) and the Kolodets (spared or not) decide which of four endings plays. In all of them two long crates arrive, and the player learns the reels were for teaching {big}: it flies the way the player does.
 
 The act needs these from the game: a cruiser, ships as targets, and the target words `far`, `off`, `dummy`, `moves`, `jams`, `twin` and `friendly`.
 
