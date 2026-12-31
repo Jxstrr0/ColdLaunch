@@ -8,6 +8,8 @@
   --bakelite: #1d1b18;
   --ivory: #ebe3cb;
   --cap: #cfc8b2;
+  --cap-side: #8d8672;
+  --on-paint: #ebe3cb; /* words straight on the steel */
   --ink: #1f2322;
   --amber: #ffb44d;
   --glass: #190f07;
@@ -19,7 +21,7 @@
 .con-panel {
   position: relative;
   padding: 14px;
-  color: var(--ivory);
+  color: var(--on-paint);
   background: var(--paint-tile) 0 0/330px, linear-gradient(#0000 60%, #0003), var(--paint);
   border-radius: 7px;
   box-shadow: inset 0 2px 0 var(--paint-hi), inset 0 -3px 0 var(--paint-lo), inset 2px 0 0 #ffffff14, 0 3px 10px #0009;
@@ -50,28 +52,33 @@
   box-shadow: inset 0 1px 0 #fff2, 0 1px 0 #fff3;
 }
 
-/* Chunky push keys. The lit one glows from inside and sits lower. */
+/* Chunky push keys on long stalks. Pressing one drives it down into the panel; a lit one stays down until another is pressed. */
 .con-key {
+  --tall: 5px; /* how far it stands out of the panel */
   position: relative;
   min-height: 48px;
-  padding: 5px 9px 8px;
+  padding: 5px 9px 7px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--key-round, 5px);
   font: 600 17px/1.15 Oswald, 'Arial Narrow', Arial, sans-serif;
   color: var(--ink);
-  background: linear-gradient(#fff5, #0000 30%), var(--cap);
-  box-shadow: inset 0 -4px 0 #00000038, inset 0 1px 0 #fff9, 0 0 0 2px #14201f, 0 4px 5px #0007;
+  background: linear-gradient(#fff6, #0000 34% 82%, #0002), var(--cap);
+  box-shadow: inset 0 1px 0 #fffb, inset 0 0 0 1px #ffffff26, 0 var(--tall) 0 var(--cap-side), 0 0 0 2px #14201f, 0 var(--tall) 0 2px #14201f, 0 calc(var(--tall) + 4px) 6px 1px #0007;
+  translate: 0 -2px;
+  transition: translate 0.2s cubic-bezier(0.3, 2.1, 0.5, 1), box-shadow 0.12s;
   cursor: pointer;
 }
 .con-key small { display: block; font: 400 14px/1.2 'PT Sans', Arial, sans-serif; }
 .con-key.on {
+  --tall: 1px;
+  translate: 0 2px;
   color: var(--ink);
-  background: radial-gradient(ellipse at 50% 40%, #ffe3a6, var(--amber) 75%);
-  box-shadow: inset 0 2px 3px #7a4300aa, inset 0 -1px 0 #0003, 0 0 0 2px #14201f, 0 0 13px #ffb44d80;
+  background: radial-gradient(ellipse at 50% 40%, #ffe9b8, var(--amber) 78%);
+  box-shadow: inset 0 2px 4px #7a4300bb, inset 0 0 0 1px #fff3, 0 1px 0 var(--cap-side), 0 0 0 2px #14201f, 0 1px 0 2px #14201f, 0 0 16px 1px #ffb44d90;
 }
-.con-key:active { transform: translateY(2px); box-shadow: inset 0 -1px 0 #0003, 0 0 0 2px #14201f; }
-.con-key:disabled { color: #1f2322a6; background: #87918a; box-shadow: inset 0 -2px 0 #0003, 0 0 0 2px #14201f; cursor: default; }
-.con-key.red { color: #fff; background: linear-gradient(#fff3, #0000 30%), var(--fire); }
+.con-key:active:not(:disabled) { --tall: 0px; translate: 0 3px; transition-duration: 0.04s; }
+.con-key:disabled { --tall: 2px; translate: 0 1px; color: #1f2322a6; background: #87918a; box-shadow: inset 0 1px 0 #fff3, 0 2px 0 #5d6862, 0 0 0 2px #14201f, 0 2px 0 2px #14201f; cursor: default; }
+.con-key.red { --cap-side: #6f1a0f; color: #fff; background: linear-gradient(#fff4, #0000 34% 82%, #0003), var(--fire); }
 .con-key:focus-visible, .con-fire:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* Amber glass behind a rubber rim. For words, numbers and drawings. */
@@ -89,7 +96,7 @@
 .con-screen b { color: #ffe0a8; }
 
 /* Indicator lamps: unlit, amber, or red. */
-.con-lamp { display: inline-flex; align-items: center; gap: 7px; font: 600 15px/1.2 Oswald, 'Arial Narrow', Arial, sans-serif; color: var(--ivory); }
+.con-lamp { display: inline-flex; align-items: center; gap: 7px; font: 600 15px/1.2 Oswald, 'Arial Narrow', Arial, sans-serif; color: var(--on-paint); }
 .con-lamp::before {
   content: '';
   flex: none;
@@ -104,8 +111,20 @@
 
 /* Dials */
 .con-dial { display: block; width: 100%; height: auto; }
-.con-dial .needle { transition: transform 0.6s cubic-bezier(0.3, 1.7, 0.5, 1); }
-.con-dial.quick .needle { transition: none; }
+.con-dial .lamps { display: none; }
+
+/* Number wheels. Each one turns to its digit, and the next one down looks out from under the edge. */
+.con-count { display: inline-flex; gap: 2px; font: 600 25px/1.3 Oswald, 'Arial Narrow', Arial, sans-serif; }
+.con-count i { height: 1.3em; overflow: hidden; padding: 0 4px; border-radius: 2px; color: #1a1712; font-style: normal; text-shadow: none; background: #efe6cd; position: relative; }
+.con-count i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#000c, #0000 32% 66%, #000b); }
+.con-count u::before { content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9'; white-space: pre; }
+.con-count u { display: block; text-decoration: none; transition: transform 0.16s cubic-bezier(0.3, 1.5, 0.6, 1); }
+
+/* A bat-handled switch on the left of a key. It throws over when the key's meaning changes. */
+.con-bat { position: absolute; left: 7px; top: 50%; width: 20px; height: 20px; margin-top: -10px; border-radius: 50%; background: radial-gradient(circle, #15120f 28%, #77807b 32% 58%, #3d4643 62%); box-shadow: 0 0 0 1px #14201f; }
+.con-bat::after { content: ''; position: absolute; left: 5px; top: 8px; width: 10px; height: 19px; border-radius: 4px 4px 6px 6px; background: linear-gradient(90deg, #8b9490, #f1f3ee 45%, #7b8480); box-shadow: 0 2px 3px #0009; transform-origin: 50% 2px; transform: rotateX(0); transition: transform 0.14s cubic-bezier(0.5, 0, 0.6, 1.6); }
+.con-bat.up::after { transform: rotateX(180deg); }
+.con-key:has(> .con-bat) { padding-left: 32px; }
 
 /* The fire switch: a red key under a striped guard. Pressing it throws the guard back. */
 .con-fire {
@@ -122,6 +141,7 @@
   font: 600 25px/1.05 Oswald, 'Arial Narrow', Arial, sans-serif;
 }
 .con-fire > span {
+  transition: translate 0.18s cubic-bezier(0.3, 2, 0.5, 1), filter 0.2s;
   display: grid;
   place-content: center;
   height: 100%;
@@ -142,6 +162,10 @@
   transition: transform 0.16s ease-out;
 }
 .con-fire.open::after { transform: rotateX(105deg); }
+/* Dull until pressing it would do some good, then lit from inside. */
+.con-fire > span { filter: saturate(0.72) brightness(0.82); }
+.con-fire.armed > span, .con-fire:not(#fire) > span { filter: none; background: radial-gradient(ellipse at 50% 40%, #ff8a5f, #dd3a1f 62%, #b32c16); text-shadow: 0 0 12px #ffd9a0a0; }
+.con-fire:active:not(:disabled) > span, .con-fire.open > span { translate: 0 4px; filter: brightness(1.15); box-shadow: inset 0 2px 5px #0008, 0 0 0 2px #14100e; }
 .con-fire:disabled { filter: saturate(0.25) brightness(0.8); cursor: default; }
 
 /* The sensor view: you are looking into a rubber-lined tube set in the console. Goes over the 3D picture. */
@@ -161,5 +185,5 @@
 @keyframes con-roll { to { transform: translateY(650%); } }
 @media (prefers-reduced-motion: reduce) {
   .con-tube .glass::after { display: none; }
-  .con-dial .needle, .con-fire::after { transition: none; }
+  .con-key, .con-count u, .con-bat::after, .con-fire > span, .con-fire::after { transition: none; }
 }

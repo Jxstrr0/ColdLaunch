@@ -3,7 +3,8 @@
 import * as T from 'three';
 import { scene, mesh, std, rv } from './kit.js';
 import { ride, wakes } from './sea.js';
-import { puff } from './fx.js';
+import { pyre } from './fx.js';
+import { emit } from './smoke.js';
 import { loadModel } from './ship.js';
 import { spot } from '../sim/land.js';
 import { HULLS } from '../data/targets.js';
@@ -107,14 +108,14 @@ function burn(s, dt) {
     hurt = m.dead || m.hp < (m.full ??= m.hp);
   if (!hurt || !s.fire.length || dt < 0.002) return;
   s.age = (s.age || 0) + dt;
-  const size = m.hull.long / 110;
-  for (s.puff -= dt; s.puff < 0; s.puff += m.dead ? 0.045 + Math.min(0.2, s.age * 0.002) : 0.2) {
-    const far = m.dead && Math.random() < 0.25, // the second fire is a small one
-      at = s.fire[far ? s.fire.length - 1 : 0].getWorldPosition(V),
-      up = Math.random() * (m.dead && !far ? 1 : 0.25), // how far up the column this puff starts
-      wide = 3 + up * 9;
-    puff(at.x + up * 26 + rv(wide), at.y + 2 + up * 34 * size, at.z + rv(wide), (1.5 + up * 3) * size, 3.4, '#1f1c1a', '#5d5853', [12 + rv(6), 13 + rv(6), rv(6)], 1.6);
-    if (m.dead && s.age < 60) puff(at.x + rv(9) * size, at.y + 1, at.z + rv(8) * size, 1.3 * size, 0.7, '#ffcf6a', '#d9481c', [3, 12, rv(3)], 0.9);
+  const size = m.hull.long / 110,
+    at = s.fire[0].getWorldPosition(V);
+  if (m.dead) {
+    pyre(s, dt, at.x, at.y + 1, at.z, size * 0.9, Math.max(0.05, 1 - s.age / 75));
+    if (s.fire.length > 1 && s.age < 40) s.fire.at(-1).getWorldPosition(V), pyre((s.second ||= {}), dt, V.x, V.y, V.z, size * 0.4, 0.6);
+  } else if ((s.puff -= dt) < 0) {
+    s.puff = 0.22;
+    emit({ x: at.x + rv(3), y: at.y + 2, z: at.z + rv(3), v: [0, 6, 0], r: 1.5 * size, grow: 3, life: 4 + Math.random() * 2, c: '#2a2623', to: '#6b665f', cover: 0.6, rise: 5, drag: 0.9 });
   }
 }
 function lower(s, dt, clock, x, z) {

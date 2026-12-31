@@ -9,6 +9,8 @@
 //
 // Three things take turns in the space beside the window, so nothing ever covers the view: the desk, a card (the briefing,
 // the workshop, the debrief), and paper laid over either (the route chart, research).
+import { paint } from './console.js';
+
 export function makeFrame(host = document.body) {
   const el = document.createElement('div');
   el.id = 'frame';
@@ -114,6 +116,15 @@ export function makeFrame(host = document.body) {
         )
         .join('');
       for (const b of box.children) b.onclick = () => pick(b.dataset.look);
+    },
+    // How modern the desk is: 1, 2 or 3, one for each act. The colours and shapes are in css/era.css.
+    get era() {
+      return +el.dataset.era || 1;
+    },
+    set era(n) {
+      if (+el.dataset.era === n) return;
+      el.dataset.era = n;
+      paint(n);
     },
     // Somebody talks. With no line, they are done.
     say(who, line) {

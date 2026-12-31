@@ -5,8 +5,8 @@
 .ms-act { grid-row: 3; }
 .ms-targets .con-key { flex: 1 1 0; min-width: 0; padding-inline: 5px; font-size: 16px; }
 .ms-targets b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Four of them: the names wrap, or "Contact two" and "Contact three" would look the same. */
-.ms-targets:has(:nth-child(4)) b { white-space: normal; font-size: 15px; line-height: 1.1; }
+/* Three or more: the names wrap, or "Contact two" and "Contact three" would look the same. */
+.ms-targets:has(:nth-child(3)) b { white-space: normal; font-size: 15px; line-height: 1.1; padding-bottom: 2px; }
 .ms-targets:has(:nth-child(4)) small { font-size: 12px; white-space: nowrap; }
 .ms-targets:has(:nth-child(4)) .con-key { padding-inline: 2px; }
 .ms-targets .down { text-decoration: line-through; }
@@ -22,30 +22,48 @@
 .ms-board { position: relative; height: 100%; max-height: 172px; min-height: 0; filter: drop-shadow(0 2px 2px #0007); }
 .ms-board .deck { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ms-hatches { position: absolute; inset: 9% 27% 9% 8%; display: grid; gap: 7px; }
+/* Each hatch is a hole with a lid on it. The lid has the number painted on, and lights up when it is picked. */
 .ms-hatches button {
   position: relative;
+  isolation: isolate;
   min-width: 0;
   min-height: 0;
   padding: 0;
   border: 0;
   border-radius: 4px;
-  font: 600 19px/1 Oswald, 'Arial Narrow', Arial, sans-serif;
+  font: 600 20px/1 Oswald, 'Arial Narrow', Arial, sans-serif;
   color: var(--ink);
-  background: linear-gradient(#fff5, #0000 30%), #b9c1ba;
-  box-shadow: inset 0 -4px 0 #0000003d, inset 0 1px 0 #fff9, 0 0 0 2px #14100e;
+  background: radial-gradient(ellipse at 50% 60%, #1c1814, #070605);
+  box-shadow: inset 0 6px 9px #000, 0 0 0 2px #14100e;
+  perspective: 300px;
   cursor: pointer;
 }
-.ms-hatches small { display: block; white-space: nowrap; margin-top: 2px; font: 700 12px/1 'PT Sans', Arial, sans-serif; }
-.ms-hatches .long { background: linear-gradient(#fff4, #0000 30%), #c65a42; color: #fff; }
-.ms-hatches .on { background: radial-gradient(ellipse at 50% 40%, #ffe3a6, var(--amber) 80%); color: var(--ink); box-shadow: inset 0 2px 3px #7a4300aa, 0 0 0 2px #14100e, 0 0 12px 2px #ffb44da0; }
+.ms-hatches button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 4px;
+  background: linear-gradient(#fff6, #0000 32%), var(--lid, #b9c1ba);
+  box-shadow: inset 0 -4px 0 #0000003d, inset 0 1px 0 #fff9, 0 2px 3px #0008;
+  transform-origin: 50% 0;
+  transition: transform 0.32s cubic-bezier(0.3, 1.5, 0.5, 1), translate 0.15s;
+}
+.ms-hatches button:active:not(:disabled)::before { translate: 0 2px; }
+.ms-hatches small { display: block; white-space: nowrap; margin-top: 3px; font: 700 13px/1 'PT Sans', Arial, sans-serif; letter-spacing: -0.02em; }
+.ms-hatches .long { --lid: #b84f38; color: #fff; }
+.ms-hatches .on { color: var(--ink); box-shadow: 0 0 0 2px #14100e, 0 0 14px 3px #ffb44db0; }
+.ms-hatches .on::before { background: radial-gradient(ellipse at 50% 40%, #ffe9b8, var(--amber) 80%); box-shadow: inset 0 2px 3px #7a4300aa; }
 /* A bigger ship has more hatches, so the keys run further aft and leave the range to the dial. */
 .ms-hatches.many { inset: 9% 16% 9% 1%; gap: 8px 5px; }
 .ms-mid:has(.many) { grid-template-columns: minmax(0, 1fr) 104px; }
 .ms-mid:has(.many) .range { width: 104px; height: auto; }
 .ms-hatches.many small { display: none; }
-/* An open hatch is a black hole with its lid thrown back. An empty one stays open. */
-.ms-hatches .opening, .ms-hatches .empty { color: #a99c86; background: #0d0c0b; box-shadow: inset 0 6px 9px #000, 0 -5px 0 -1px #8f9a94, 0 0 0 2px #14100e; cursor: default; }
+/* Fired: the lid is thrown right back, and stays there. */
+.ms-hatches .opening, .ms-hatches .empty { color: #b8ab94; cursor: default; }
+.ms-hatches .opening::before, .ms-hatches .empty::before { transform: rotateX(99deg); }
 .ms-hatches .opening { background: radial-gradient(ellipse at 50% 60%, #ffcf7a, #b5480f 55%, #140a05); color: #fff; }
+.ms-hatches .loading::before { filter: brightness(0.6); }
 
 .ms-act { display: flex; gap: 9px; padding: 0 2px 2px; }
 .ms-act > * { flex: 1 1 0; min-width: 0; }
@@ -99,7 +117,7 @@
 }
 
 /* Plain buttons fade when they are off. Things made of steel don't: they go dark. */
-#station .con-key:disabled { opacity: 1; color: #6f7468; background: #9aa195; box-shadow: inset 0 1px 0 #fff3, 0 0 0 2px #14201f; cursor: default; }
+#station .con-key:disabled { opacity: 1; color: #565c52; background: #9aa195; }
 #station .ms-hatches button:disabled { opacity: 1; }
 #station .con-fire:disabled { opacity: 1; filter: saturate(0.35) brightness(0.75); }
 @container (min-height: 470px) {

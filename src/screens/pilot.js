@@ -42,8 +42,12 @@ export function pilotStation(el, act) {
         key = [f.dive, down, f.uses, g.id, f.end].join();
       if (key === was) return;
       was = key;
-      dive.classList.toggle('open', !!f.dive);
-      steep.textContent = f.dive ? 'Going in. Press to pull out' : down + '° down';
+      dive.classList.toggle('open', !!f.dive && !f.end);
+      steep.textContent = f.end
+        ? 'This one is spent'
+        : f.dive
+          ? 'Going in. Press to pull out'
+          : down + '° down';
       gad.hidden = !g.uses;
       gad.innerHTML = `${g.name}<small>${f.uses ? f.uses + ' left' : 'Used'}</small>`;
       gad.disabled = !f.uses;

@@ -150,7 +150,7 @@ const load = w => {
   o.dir = new T.Vector3(...w.sunAt).normalize();
   return o;
 };
-const now = load({ ...LIGHT.overcast, ...SEA.rough });
+export const now = load({ ...LIGHT.overcast, ...SEA.rough });
 let from = null,
   to = null,
   k = 1,
@@ -172,11 +172,10 @@ const dome = new T.Mesh(
   new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
-    depthTest: false,
     fog: false,
     uniforms: S,
     vertexShader:
-      'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      'varying vec3 p; void main(){ p = position; gl_Position = (projectionMatrix * modelViewMatrix * vec4(position, 1.)).xyww; }', // as far off as can be
     fragmentShader: `
 varying vec3 p; uniform vec3 zenith, horizon, sunCol, dir; uniform float cloud, dark, sun, time; uniform sampler2D noise;
 void main(){
@@ -196,7 +195,7 @@ void main(){
   }),
 );
 dome.frustumCulled = false;
-dome.renderOrder = -10;
+dome.renderOrder = 10; // after everything solid, so only the sky you can see gets painted
 
 const sun = new T.DirectionalLight('#fff', 1),
   soft = new T.HemisphereLight('#fff', '#444', 1);

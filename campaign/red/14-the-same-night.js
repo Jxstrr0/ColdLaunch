@@ -8,10 +8,9 @@ export default {
   ],
   supply: [{ when: 'm13-lost', hull: -1 }, { when: 'lonerock', short: -1 }],   // Fonar was slow to send stores after Lone Rock
   threats: [
-    { on: 'leg', n: 2, from: 'hunter1', kind: 'fast', delay: 20, count: 4 },
-    { on: 'leg', n: 3, from: 'hunter2', kind: 'fast', delay: 16, count: 4 },
-    { on: 'flying', from: 'hunter1', kind: 'skimmer', delay: 5, count: 2 },
-    { on: 'flying', from: 'hunter2', kind: 'diver', delay: 9, count: 2 },   // small waves: the last choice needs a moment to think
+    { on: 'flying', from: 'hunter1', kind: 'skimmer', delay: 5, count: 5, gap: 1 },
+    { on: 'leg', n: 2, from: 'hunter1', kind: 'fast', delay: 20, count: 5, gap: 1 },
+    { on: 'leg', n: 3, from: 'hunter2', kind: 'fast', delay: 16, count: 6, gap: 1 },   // then quiet: the last choice needs a moment to think
   ],
   stand: { radar: 'watch' },
   brief: {

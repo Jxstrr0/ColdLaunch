@@ -57,11 +57,11 @@ p {
   display: grid;
   gap: 10px;
   align-content: start;
-  padding: 2px 13px 14px;
-  margin-bottom: -10px;
+  padding: 2px 13px 24px;
+  margin-bottom: -8px;
   scrollbar-width: none;
-  -webkit-mask: linear-gradient(#000 calc(100% - 16px), #0000);
-  mask: linear-gradient(#000 calc(100% - 16px), #0000);
+  -webkit-mask: linear-gradient(#000 calc(100% - 34px), #0000 calc(100% - 8px));
+  mask: linear-gradient(#000 calc(100% - 34px), #0000 calc(100% - 8px));
 }
 #sheet .keys {
   display: flex;
@@ -138,7 +138,7 @@ p {
   box-shadow: 0 0 0 2px #17201f;
 }
 .intel em {
-  color: #ffd9a0;
+  color: var(--warm, #ffd9a0);
 }
 
 /* Drawings on glass. */

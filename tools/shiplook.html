@@ -8,9 +8,9 @@ import * as sea from '../src/world/sea.js'; import * as sky from '../src/world/s
 const R = new T.WebGLRenderer({ canvas: c, antialias: true }); R.shadowMap.enabled = true; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
 R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); const cam = new T.PerspectiveCamera(50, innerWidth / innerHeight, .5, 6000); let clock = 0;
 window.LOOK = async ({ weather = 'clearing', t = 3, eye, at, fov = 50, lids = [], aim }) => {
-  LOOK.model = await W.ready; W.setWeather(weather); for (let i = 0; i < 6; i++) W.hatch(i, lids[i] || 0);
+  LOOK.model = await W.setShip('boat'); W.setWeather(weather); for (let i = 0; i < 6; i++) W.hatch(i, lids[i] || 0);
   if (aim) for (const n of ['gun_bow', 'gun_stern']) { W.ship.getObjectByName(n).rotation.y = aim[0]; W.ship.getObjectByName(n + '_barrels').rotation.z = aim[1]; }
-  for (const end = clock + t; clock < end;) { clock += 1 / 15; place({ x: clock * 11, z: 0, heading: 0 }, .73, clock); fx.tick(1 / 15, [], cam); }
+  for (const end = clock + t; clock < end;) { clock += 1 / 15; place({ x: clock * 11, z: 0, heading: 0 }, .73, clock); fx.tick(1 / 15, clock, [], cam); }
   const s = W.ship.position; cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(s.x + eye[0], eye[1], eye[2]); cam.lookAt(s.x + at[0], at[1], at[2]); cam.updateMatrixWorld();
   sky.tick(1 / 15, clock, cam); sea.tick(1 / 15, clock, cam, null); W.shine(s.x, 0, 0); R.render(W.scene, cam);
   const out = { model: LOOK.model, calls: R.info.render.calls, triangles: R.info.render.triangles, textures: R.info.memory.textures, hatchAt: W.hatchAt(0).sub(s).toArray().map(v => +v.toFixed(2)) }; return out;
@@ -21,7 +21,7 @@ window.SHORE = async ({ target, hit, weather = 'clearing', eye, at = [0, 6, 0], 
   const m = makePlace([{ L: 1900, seed: 1, ...target }])[0], [x, , z] = spot(m); W.build([m]); if (hit) m.dead = true, W.wreck(m);
   c.style.filter = crude ? 'grayscale(1) sepia(.35) contrast(1.25) brightness(1.05)' : '';
   cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(x + eye[0], Math.max(eye[1], land(m, x + eye[0], z + eye[2]) + 3), z + eye[2]); cam.lookAt(x + at[0], at[1], z + at[2]); cam.updateMatrixWorld();
-  for (const end = clock + t; clock < end;) { clock += 1 / 15; coast.tick(1 / 15, clock, foe ? [{ x: x + foe[0], y: foe[1], z: z + foe[2] }] : []); fx.tick(1 / 15, [], cam); }
+  for (const end = clock + t; clock < end;) { clock += 1 / 15; coast.tick(1 / 15, clock, foe ? [{ x: x + foe[0], y: foe[1], z: z + foe[2] }] : []); fx.tick(1 / 15, clock, [], cam); }
   sky.tick(1 / 15, clock, cam); sea.tick(1 / 15, clock, cam, coast.coast); W.shine(x, 0, z); R.render(W.scene, cam);
   return { model, calls: R.info.render.calls, triangles: R.info.render.triangles };
 };

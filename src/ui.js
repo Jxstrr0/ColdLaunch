@@ -6,6 +6,7 @@ export const $ = q => document.querySelector(q);
 export const km = d => (d / 1000).toFixed(1) + ' km';
 export const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const frame = makeFrame();
+frame.era = 1;
 // Voices and view keys belong to the bridge.
 onScreen(s => frame.el.classList.toggle('ashore', !s.desk));
 // Fill the card: what it says, and the keys along its bottom edge. An empty one gives the desk back.

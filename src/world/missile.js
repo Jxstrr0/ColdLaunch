@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { scene, mesh, box, cyl, std, dark, red, pale } from './kit.js';
 import { dress, loadMissile } from './missile-model.js';
+import { makeFlame } from './flame.js';
 const white = std('#e4e3d6', { flatShading: false, roughness: 0.45 }),
   steel = std('#8a9691'),
   iron = std('#4b5453'),
@@ -13,7 +14,7 @@ const white = std('#e4e3d6', { flatShading: false, roughness: 0.45 }),
   hull = std('#8f9a96', { flatShading: false, roughness: 0.5 }),
   olive = std('#5e6b4a');
 
-// Makes one missile: { group, tail, shape(build), fold(k), burn(k), point(flight, roll), remove() }.
+// Makes one missile: { group, tail, shape(build), fold(k), burn(k), glare(), point(flight, roll), remove() }.
 // It wears the Blender model. The plain shapes below stand in until that has loaded, or for good if it can't.
 export function makeMissile(build) {
   const group = new T.Group(),
@@ -23,9 +24,9 @@ export function makeMissile(build) {
     strip = () => {
       body.traverse(q => q.userData.shared || q.geometry?.dispose());
       body.clear();
+      flame?.free();
     };
   let flame,
-    flame2,
     worn,
     fins = [],
     folded = 0,
@@ -100,17 +101,9 @@ export function makeMissile(build) {
     fire(L, 1);
   };
   function fire(L, k) {
-    const add = (c, r, h) => {
-      const q = new T.Mesh(
-        new T.ConeGeometry(r, h, 10).rotateZ(Math.PI / 2),
-        new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.8, blending: 2, depthWrite: false }),
-      );
-      q.position.x = -L / 2 - 0.6 - h / 2;
-      body.add(q);
-      return q;
-    };
-    flame = add('#ff8a30', 0.75 * k, 6 * k);
-    flame2 = add('#fff0c0', 0.4 * k, 3 * k);
+    flame = makeFlame(k);
+    flame.group.position.x = -L / 2 - 0.6;
+    body.add(flame.group);
     m.tail = -L / 2 - 1;
   }
   // The two later missiles. Topolka is long and slim with folding wings. Kochan is as big as a small aircraft, with an air
@@ -179,11 +172,10 @@ export function makeMissile(build) {
   // How hard the motor burns: 0 is out.
   m.burn = k => {
     lit = k;
-    flame.visible = flame2.visible = k > 0;
-    const j = k * (0.85 + Math.random() * 0.3);
-    flame.scale.set(j, 0.8 + k * 0.25, 0.8 + k * 0.25);
-    flame2.scale.set(j, 1, 1);
+    flame.set(k);
   };
+  // Its light on everything around, once it has been put in place. Call it every frame.
+  m.glare = () => (group.updateMatrixWorld(), flame.glare(lit, group.visible));
   m.point = (f, roll) => {
     group.position.set(f.x, f.y, f.z);
     group.rotation.set(roll, -f.yaw, f.pitch);

@@ -8,9 +8,8 @@ import { inbound } from '../sim/defence.js';
 import { lineTo } from '../sim/flight.js';
 import { faults, stageOf } from '../data/weapons.js';
 import { game, go } from '../game.js';
-import { frame, plates, sheet } from '../ui.js';
+import { frame, km, plates, sheet } from '../ui.js';
 import { makeMonitor } from '../ui/monitor.js';
-import { paint } from '../ui/console.js';
 import * as A from '../audio.js';
 import * as hud from '../hud.js';
 import { cam, aroundShip, offTheBow, chase, nose, behind, follow } from '../camera.js';
@@ -31,9 +30,9 @@ const hands = f => f.stage === 1 || !!f.taken;
 // About to arrive, so worth watching.
 const close = f => lineTo(f).d < f.v * LAST;
 // Nothing needs you for now, so time can run fast. A planned missile on its long way over the sea needs nobody.
-const quiet = () => !run.launches.length && !inbound(run) && !run.flights.some(f => f.stage < 3 || f.dive || close(f));
+const quiet = () =>
+  !run.launches.length && !inbound(run) && !run.flights.some(f => f.stage < 3 || f.dive || close(f));
 
-paint();
 export const tv = makeMonitor(frame);
 let run = null, // the mission these stations were set up for
   missiles,
@@ -102,7 +101,7 @@ export const bridge = {
     sheet('');
     Object.assign(game, { paused: false, f: null });
     if (run !== game.run) setUp();
-    salvo = false;
+    salvo = run.launches.length > 0; // you may have left while one was still on its way out
     drawn = '';
     missiles.draw();
     if (!f) return frame.now === 'missiles' ? change() : goTo('missiles');
@@ -121,7 +120,7 @@ export const bridge = {
   frame(dt) {
     t += dt;
     // A hand-flown missile that ends in front of you gets its moment, and then the reason why.
-    if (frame.now === 'fly' && game.f?.end) return go(after, game.f);
+    if (frame.now === 'fly' && game.f?.end) return (pilot.tick(game.f), go(after, game.f));
     if (game.f?.end) game.f = null;
     if (salvo && !run.launches.length) landed();
     guide.tick(game.f);
@@ -223,12 +222,19 @@ function look(id) {
     gun.look(id === 'gun' ? 'gun' : 'outside');
     return change();
   }
+  if (id === 'next') return watch(another());
   if (id === 'ship') return frame.now === 'fly' ? goTo('missiles') : ((game.f = null), change());
   game.nose = id === 'sensor';
   // Pressed during a launch, it goes straight to the missile.
   const l = run.launches[0];
   if (!run.flights.length && l) return void (l.t = Math.max(l.t, LAUNCH.clear));
   watch(game.f || run.flights[0]);
+}
+// The next missile that needs your hands, after the one you are flying.
+function another() {
+  const mine = run.flights.filter(f => hands(f) && !f.end),
+    i = mine.indexOf(game.f);
+  return i < 0 || mine.length < 2 ? null : mine[(i + 1) % mine.length];
 }
 function watch(f) {
   if (!f) return;
@@ -253,6 +259,7 @@ function change() {
               ['ship', 'Ship'],
               ['missile', 'Missile'],
               ['sensor', 'Sensor'],
+              ...(another() ? [['next', 'Go to ' + another().n]] : []),
             ]
           : [];
   frame.looks(list, lit, look);
@@ -283,7 +290,8 @@ function monitor() {
   }
   if (watched && !run.flights.includes(watched)) watched = null;
   watched ||= run.flights.find(close) || null;
-  if (watched) tv.show('Missile ' + watched.n, () => watch(watched));
+  if (watched)
+    tv.show(`Missile ${watched.n}${frame.era > 1 ? ', ' + km(lineTo(watched).d) : ''}`, () => watch(watched));
   else tv.hide();
 }
 

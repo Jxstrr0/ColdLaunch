@@ -43,7 +43,7 @@ export function missileStation(el, run, act) {
       ${hatchBoard(run.hatches, () => ({ kind: '', word: '' }))}
       <div class="range"></div>
     </div>
-    <div class="ms-act"><button class="con-key" id="home">Head home<small>End the run</small></button><button class="con-key" id="way"><b></b><small></small></button><button class="con-key" id="refit">Refit<small></small></button><button id="fire">Fire<small></small></button></div>`;
+    <div class="ms-act"><button class="con-key" id="home">Head home<small>End the run</small></button><button class="con-key" id="way"><i class="con-bat"></i><b></b><small></small></button><button class="con-key" id="refit">Refit<small></small></button><button id="fire">Fire<small></small></button></div>`;
   const $ = q => el.querySelector(q);
   const hatches = [...$('.ms-hatches').children],
     fire = $('#fire');
@@ -130,19 +130,19 @@ export function missileStation(el, run, act) {
           : wrong[0] ||
             (m.dead ? 'Already destroyed' : far < d + 40 ? 'Would fall short' : `Hatch ${h.i + 1}`);
     put(fire.querySelector('small'), 'textContent', words);
+    fire.classList.toggle('armed', words === `Hatch ${h.i + 1}`); // lit once it would do some good
     fire.disabled = !loaded || !!wrong[0] || m.dead || run.home !== null;
     const build = $('#refit').lastChild;
     put(
       build,
       'textContent',
-      loaded
-        ? `${part('head', h.b.head).name} head, ${part('motor', h.b.motor).name.toLowerCase()} motor`
-        : 'Empty',
+      loaded ? `${part('head', h.b.head).name}, ${part('motor', h.b.motor).name.toLowerCase()}` : 'Empty',
     );
     $('#refit').disabled = !loaded;
     const way = $('#way');
     way.hidden = stage !== 2 || !loaded;
-    put(way.firstChild, 'textContent', WAYS[wayTo(m)].name);
+    way.firstChild.classList.toggle('up', wayTo(m) !== 'low');
+    put(way.children[1], 'textContent', WAYS[wayTo(m)].name);
     put(way.lastChild, 'textContent', wayTo(m) === 'low' ? 'Under their radar' : 'Down on the roof');
     const job = run.sites.every(q => q.dead || !q.must);
     $('#home').hidden = !way.hidden && !job && run.home === null;
