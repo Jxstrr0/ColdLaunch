@@ -50,7 +50,7 @@ const cross = (...ls) => ls.reduce((a, l) => a.flatMap(x => l.map(y => ({ ...x, 
 const of = (k, ...v) => v.map(q => ({ [k]: q }));
 export function builds(st) {
   const g = of('gadget', 'none', 'hug', 'decoy', 'kick', 'link');
-  return cross([base], of('brain', ['', '', 'auto', 'route', 'pack'][st]), st === 2 ? of('frame', 'rubanok') : st === 3 ? of('frame', 'topolka') : of('frame', 'kochan'), of('motor', ...(st === 4 ? ['long', 'ram'] : ['long'])), of('head', 'light', 'heavy', 'burst', ...(st > 2 ? ['deep'] : [])), of('eye', ...(st > 2 ? ['sharp', 'heat', 'match'] : ['old', 'sharp', 'heat'])), of('fins', 'small', 'big'), g).filter(b => !faults(b).length);
+  return cross([base], of('brain', ['', '', 'auto', 'route', 'pack'][st]), st === 2 ? of('frame', 'rubanok') : st === 3 ? of('frame', 'topolka') : of('frame', 'kochan'), of('motor', ...(st === 4 ? ['long', 'ram'] : ['std', 'long'])), of('head', 'light', 'heavy', 'burst', ...(st > 2 ? ['deep'] : [])), of('eye', ...(st > 2 ? ['sharp', 'heat', 'match'] : ['old', 'sharp', 'heat'])), of('fins', 'small', 'big'), g).filter(b => !faults(b).length);
 }
 if (!isMainThread) { const out = []; for (const j of workerData.jobs) { const m = PROVING.find(q => q.id === j.t); let w = 0; const ends = {}; for (let i = 0; i < workerData.tries; i++) { const k = sail(m, j.b, j.p); if (k.down) w++; for (const f of k.shots) ends[f.end] = (ends[f.end] || 0) + 1; } out.push({ ...j, w: w / workerData.tries, ends }); } parentPort.postMessage(out); }
 else if (process.argv[1].endsWith('tree.mjs')) {
