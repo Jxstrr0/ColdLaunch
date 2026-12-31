@@ -51,7 +51,9 @@ const lens = (fov, c = cam) => {
 // Round the ship, looking at it from angle a (0 is dead ahead of the bow). The ship sits in the middle of whatever
 // the card below leaves free, and further off when that is only a strip.
 export function aroundShip(a, dist, high) {
-  const free = wide() ? 1 : 1 - $('#sheet').offsetHeight / innerHeight;
+  const card = $('#sheet'),
+    right = card.offsetLeft > innerWidth * 0.4, // a phone on its side
+    free = wide() || right ? 1 : 1 - card.offsetHeight / innerHeight;
   dist *= Math.max(1, 0.5 / free);
   high *= Math.max(1, 0.5 / free);
   const big = (kit.long || 72) / 72, // step back for a bigger ship
@@ -63,7 +65,8 @@ export function aroundShip(a, dist, high) {
   lens(58);
   cam.lookAt(from(3, 9 * Math.sqrt(big), 0, V));
   cam.rotateX(-Math.atan((1 - free) * Math.tan((cam.fov * Math.PI) / 360)));
-  if (wide()) cam.translateX(-11);
+  if (right) cam.translateX(dist * big * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect * 0.42);
+  else if (wide()) cam.translateX(-11);
 }
 // The launch, seen from off the bow, from the seaward side so the coast is behind the ship.
 // c: this camera, or the one behind the small monitor.
