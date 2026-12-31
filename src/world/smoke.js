@@ -245,6 +245,7 @@ export function tick(dt, cam) {
       grown = p.r * (1 + p.grow * (1 - (1 - k) ** 2)) * 1.2;
     if (p.d < 0) thick += Math.min(1, ((grown * f) / Math.max(1, -p.d)) ** 2 / cam.aspect);
     C.copy(p.a).lerp(p.b, Math.min(1, k * 1.5));
+    if (p.film === 2) C.multiplyScalar(1.35); // white water throws back more light than smoke
     data[o] = p.x;
     data[o + 1] = p.y;
     data[o + 2] = p.z;
