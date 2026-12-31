@@ -7,6 +7,8 @@ export const everyday = {
   sam: [d('They have fired at it!'), d('One going up, after ours.')],
   guns: [d('Guns on it!'), v('They are throwing everything at it.')],
   'target-hit': [d('Hit. It is gone.'), v('Good. One less.')],
+  ask: [d('It sees something. It wants to know which.')],
+  agreed: [d('It has made up its mind.')],
   miss: [v('Lost it. What stopped it?'), d('No hit. Signal is gone.'), v('Then we learn, and send another.')],
   shiphit: [v('We are hit! Still floating.'), d('Hit aft. Pumps are running.'), v('She has had worse. Keep working.')],
   'hull-low': [v('She will not take much more. Finish it.')],

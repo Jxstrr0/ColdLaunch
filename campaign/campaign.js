@@ -29,10 +29,11 @@ export function grade(mission, hit) {
 }
 
 // Take a finished mission and move the story on. Returns the new state and the debrief to show.
-// result: { hit: ['gannet'], hull: 4, ... }. Losing never ends the campaign.
+// result: { hit: ['gannet'], fooled: [ids of dummies hit], big: true if a Kochan was fired, hull: 4, ... }.
+// Losing never ends the campaign.
 export function record(state, result) {
-  const m = open(state), hit = m.targets.map(t => t.id).filter(id => result.hit.includes(id)), g = grade(m, hit);
-  const facts = [...new Set([...state.facts, ...hit, m.id + '-' + g])];
+  const m = open(state), all = [...result.hit, ...(result.fooled || [])], hit = m.targets.map(t => t.id).filter(id => all.includes(id)), g = grade(m, hit);
+  const facts = [...new Set([...state.facts, ...hit, m.id + '-' + g, ...(result.big ? [m.id + '-big'] : [])])];
   for (const s of m.sets || []) if (!facts.includes(s.fact) && holds(s.when, facts)) facts.push(s.fact);
   const lines = [...m.debrief[g], ...(m.debrief.always || [])].filter(l => holds(l.when, facts));
   return { state: { ...state, at: state.at + 1, facts, log: [...state.log, { id: m.id, grade: g, ...result, hit }] }, grade: g, lines };
@@ -42,7 +43,8 @@ export function record(state, result) {
 // Within an act's list the first ending that fits wins.
 export function ending(state) {
   const m = all(state.side)[state.at - 1]; if (!m || !m.act.last) return null;
-  return named(CAMPAIGNS[state.side].acts[m.act.n - 1].endings.find(e => holds(e.when, state.facts)));
+  const e = CAMPAIGNS[state.side].acts[m.act.n - 1].endings.find(e => holds(e.when, state.facts));
+  return named({ ...e, lines: e.lines.filter(l => holds(l.when, state.facts)) });
 }
 
 // What is said when something happens. A mission's own lines come first and are each said once, as a short exchange.
@@ -52,5 +54,6 @@ export function radio(mission, event, heard, detail = {}) {
   const own = mission.radio.filter(l => l.on === event && !heard.said.includes(l) && (l.n === undefined || l.n === detail.n) && (!l.target || l.target === detail.target));
   if (own.length) { heard.said.push(...own); return own; }
   const any = CAMPAIGNS[mission.side].everyday[event]; if (!any) return [];
-  const n = heard.turn[event] = (heard.turn[event] ?? -1) + 1; return [any[n % any.length]];
+  // `stand` is who covers for someone who isn't at their post this mission.
+  const n = heard.turn[event] = (heard.turn[event] ?? -1) + 1, l = any[n % any.length]; return [{ ...l, who: mission.stand?.[l.who] || l.who }];
 }
