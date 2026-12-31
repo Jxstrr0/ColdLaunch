@@ -27,5 +27,10 @@ export const everyday = {
   'gun-empty': [v('The gun is dry. Now we are only a boat.'), d('No shells left. None.')],
   'last-missile': [d('That is the last one in the hatches.'), v('Last one. Make it a good one.')],
   'turn-home': [v('End of the run. Coming about.')],
+  'hatch-out': [v('A hatch is jammed. The crew is on it.'), d('One hatch is not answering. They are going forward to look.')],
+  'gun-out': [v('That gun is out. Use what we have left.'), d('Gun is not turning. Repair crew is on its way.')],
+  'radar-out': [d('My scope is dead. Give them a minute.'), d('I have nothing but snow. We are on our eyes now.')],
+  fixed: [v('That is working again. Good crew.'), d('Repaired. It will hold for now.')],
+  lost: [v('That is all she has. Everybody off. Rafts away, now.')],
   crippled: [v('She cannot take another. We are going home.')],
 };

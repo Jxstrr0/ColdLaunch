@@ -5,6 +5,7 @@
 // what you point out with cover(run, q). The ship needs launchers (sams or longsams in data/ships.js) and the fit for them.
 import { SAMS } from '../data/guns.js';
 import { down } from './defence.js';
+import { radarOut } from './damage.js';
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function startCover(run) {
@@ -18,7 +19,7 @@ const chased = (run, q) => run.cover.flights.some(c => c.q === q && !c.end && !c
 
 // Launch one at q now. False if nothing aboard can reach it, or one is already on its way.
 export function cover(run, q) {
-  if (!q || q.end || !q.k.hurt || chased(run, q)) return false;
+  if (!q || q.end || !q.k.hurt || chased(run, q) || radarOut(run)) return false; // they can't be guided without the radar
   for (const s of [run.cover.long, run.cover.short]) if (s.left && s.wait <= 0 && q.d > s.k.near && q.d < s.k.far && send(run, s, q)) return true;
   return false;
 }

@@ -2,6 +2,7 @@
 // coast can see. With missiles that fly themselves, this is where you follow them; the camera only shows the last seconds.
 import { spot } from '../sim/land.js';
 import { heard } from '../sim/mission.js';
+import { radarOut } from '../sim/damage.js';
 import { doing } from './guide.js';
 import { paintLand } from '../ui/glass.js';
 
@@ -125,11 +126,17 @@ export function trackStation(el, run, act) {
       g.arc(X(f), Y(f), 11, 0, 7);
       g.stroke();
     }
-    for (const q of run.threats) arrow(X(q), Y(q), Math.atan2(q.vz, q.vx), 8, RED);
+    // With the radar hit, you still hear from your own missiles, but nothing else.
+    if (radarOut(run))
+      for (let i = 0; i < 260; i++) {
+        g.fillStyle = `rgba(255,190,100,${Math.random() * 0.6})`;
+        g.fillRect(Math.random() * W, Math.random() * H, 2, 2);
+      }
+    else for (const q of run.threats) arrow(X(q), Y(q), Math.atan2(q.vz, q.vx), 8, RED);
     arrow(X(run.ship), Y(run.ship), run.ship.heading, 9, '#9fe0cf');
     map.setAttribute(
       'aria-label',
-      `Plot: ${run.flights.length} of your missiles in the air, ${run.threats.length} coming at the ship`,
+      `Plot: ${radarOut(run) ? 'the radar is out. ' : ''}${run.flights.length} of your missiles in the air, ${run.threats.length} coming at the ship`,
     );
   }
 

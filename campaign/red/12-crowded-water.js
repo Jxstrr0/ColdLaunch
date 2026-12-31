@@ -31,7 +31,7 @@ export default {
   threats: [
     { on: 'flying', from: 'harl2', kind: 'skimmer', delay: 6, count: 5, gap: 1 },
     { on: 'leg', n: 2, from: 'harl1', kind: 'fast', delay: 14, count: 5, gap: 1 },
-    { on: 'flying', from: 'harl2', kind: 'diver', delay: 95, count: 6, gap: 1 },
+    { on: 'flying', from: 'harl2', kind: 'diver', delay: 95, count: 5, gap: 1 },
     { on: 'leg', n: 3, from: 'harl1', kind: 'fast', delay: 10, count: 6, gap: 1 },
   ],
   radio: [
