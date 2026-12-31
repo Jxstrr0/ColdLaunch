@@ -9,7 +9,7 @@
 // A plan is { way, points: [{ x, z, way }], dest: { x, z }, wake }. Stage 2 only uses way. Missiles fired with the same plan
 // object fly as one pack.
 import { part } from '../data/weapons.js';
-import { spot, floorAt, river } from './land.js';
+import { spot, floorAt } from './land.js';
 import { away, guess, lineTo, finish } from './flight.js';
 
 // The ways in. high is metres up, steep is how far down the target must be (radians) before it dives, near is metres.
@@ -28,7 +28,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
 export function report(m, dice = Math.random) {
   const a = dice() * 6.283,
     r = (m.off || 0) * (0.5 + dice() * 0.5);
-  return { x: m.L + Math.cos(a) * r, z: river(m, m.L) + Math.sin(a) * r };
+  return { x: m.L + Math.cos(a) * r, z: spot(m)[2] + Math.sin(a) * r };
 }
 export const planFor = (m, way = 'low') => ({ way, points: [], dest: { ...(m.report || { x: m.L, z: spot(m)[2] }) }, wake: 1300 });
 

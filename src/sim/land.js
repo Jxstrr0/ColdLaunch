@@ -2,6 +2,7 @@
 //
 // A place is a stretch of coast with one inlet per target. The sea is on the low-x side and the coast runs along z.
 // Each target ("site") sits L metres up its own inlet, and z says how far along the coast that inlet is.
+import { commission } from './ships.js';
 const smooth = (a, b, v) => {
   v = Math.max(0, Math.min(1, (v - a) / (b - a)));
   return v * v * (3 - 2 * v);
@@ -10,16 +11,23 @@ const smooth = (a, b, v) => {
 const sitesOf = m => (Array.isArray(m) ? m : m.place || [m]);
 
 // Turn a mission's target list into live sites that share one coast. Sort order along the coast doesn't matter.
-export function makePlace(targets) {
-  const sites = targets.map(t => ({ z: 0, ...t, dead: false })).sort((a, b) => a.z - b.z);
+// open: true means no coast at all, only sea.
+export function makePlace(targets, open) {
+  const sites = targets.map(t => ({ z: 0, ...(t.kind === 'ship' ? commission(t) : t), dead: false })).sort((a, b) => a.z - b.z),
+    ashore = sites.filter(s => s.kind !== 'ship');
+  // Ships don't make a coast. If there is nothing else, the coast behind them is drawn from a copy of the first one, which stays put.
+  sites.shore = open ? [] : ashore.length ? ashore : sites.slice(0, 1).map(s => ({ ...s, place: null }));
   for (const s of sites) s.place = sites;
   return sites;
 }
+// The sites that shape the land.
+const shoreOf = m => (Array.isArray(m) ? m.shore || m : m.place?.shore || [m]);
+const afloat = m => m.kind === 'ship';
 
 // The middle of a site's inlet at x, and the target itself.
 export const river = (m, x) => (m.z || 0) + 75 * Math.sin(x / 430 + m.seed);
-// A site that moves (moves: metres a second along the coast) has slid along by m.slid since the mission began.
-export const spot = m => [m.L, 7, river(m, m.L) + (m.slid || 0)];
+// Ships are where they are: see ships.js. Anything else that moves has slid along the coast by m.slid since the mission began.
+export const spot = m => [m.L, 7, afloat(m) ? m.z : river(m, m.L) + (m.slid || 0)];
 
 // The land one inlet would make on its own.
 function inlet(m, x, z) {
@@ -30,14 +38,15 @@ function inlet(m, x, z) {
     -9 +
     shore * (4 + smooth(34, 74, d) * 11 + smooth(120, 520, d) * (150 + 55 * n) + smooth(60, 200, d) * 6 * n);
   if (m.ridge) h += m.ridge.h * Math.exp(-((((x - m.ridge.x) / m.ridge.w) * 1.9) ** 2)) * (1 + 0.12 * n);
-  if (m.kind === 'ship') return h; // afloat: no level ground around it
+  if (afloat(m)) return h; // afloat: no level ground around it
   const t = Math.hypot(x - m.L, z - river(m, m.L)),
     k = 1 - smooth(70, 170, t);
   return h + (6 - h) * k;
 }
 // The height of the land here. Between two inlets it blends from one to the other.
 export function land(m, x, z) {
-  const S = sitesOf(m);
+  const S = shoreOf(m);
+  if (!S.length) return -40; // open sea
   let i = 0;
   while (i < S.length - 1 && z > S[i + 1].z) i++;
   const a = S[i],
@@ -52,7 +61,7 @@ export function seenAbove(m, x, z) {
   if (!m.radar) return Infinity;
   const [tx, , tz] = spot(m),
     d = Math.hypot(tx - x, tz - z);
-  if (d > m.radar.r || x > tx + 60) return Infinity;
+  if (d > m.radar.r || (x > tx + 60 && !afloat(m))) return Infinity; // a radar ashore looks out to sea, a ship's looks all round
   let y = floorAt(m, x, z) + 16 + d * 0.034;
   const ry = 20;
   for (let i = 1; i < 16; i++) {

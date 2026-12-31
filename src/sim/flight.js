@@ -1,6 +1,7 @@
 // How a missile flies and what the shore does about it. No drawing here. Every number is invented for play.
 import { BASIC, part, power, stageOf, LINK } from '../data/weapons.js';
 import { spot, floorAt, watcher, gunners, jammed } from './land.js';
+import { touches } from './ships.js';
 // How far a build flies, flat and level, before it is too slow to hold itself up.
 export function reach(b) {
   const d = part('fins', b.fins).drag,
@@ -177,7 +178,8 @@ export function step(f, dt, sx, sy, held, cmd) {
   f.wait -= dt;
   if (by && f.lock >= 1 && f.wait <= 0 && f.fired < (by.most || 6) && (!by.twin || !busy(by, f)) && (by === m ? T : away(f, by)).d > 260) {
     const [x, y, z] = spot(by);
-    f.inc.push({ x: x - 24, y: y + 4, z: z + 30, dx: -0.55, dy: 0.83, dz: 0, t: 0, by });
+    const deck = by.kind === 'ship'; // a launcher ashore stands a little way off, a ship's is on board
+    f.inc.push({ x: deck ? x : x - 24, y: y + 4 + (deck ? 8 : 0), z: deck ? z : z + 30, dx: -0.55, dy: 0.83, dz: 0, t: 0, by });
     f.fired++;
     f.wait = 3.4;
     f.ev.push('sam');
@@ -225,7 +227,7 @@ export function step(f, dt, sx, sy, held, cmd) {
   for (const g of gunners(m)) {
     const [gx, , gz] = spot(g),
       A = g === m ? T : away(f, g);
-    if (A.d >= 440 || f.x >= gx + 30) continue;
+    if (A.d >= 440 || (f.x >= gx + 30 && g.kind !== 'ship')) continue;
     let clear = true;
     for (let i = 1; i < 6; i++) {
       const t = i / 6;
@@ -240,7 +242,7 @@ export function step(f, dt, sx, sy, held, cmd) {
   const W = part('head', f.b.head),
     armour = +(m.armour || 0), // true counts as 1; 2 is buried deep
     near = armour ? 13 : W.near || 13;
-  if (T.d < near || (T.flat < near + 2 && f.y < 15)) {
+  if (m.kind === 'ship' ? touches(m, f.x, f.y, f.z, near - 13) : T.d < near || (T.flat < near + 2 && f.y < 15)) {
     const steep = -f.pitch;
     f.angle = steep * 57.3;
     if (armour > (W.breaks || 0)) return finish(f, 'light');

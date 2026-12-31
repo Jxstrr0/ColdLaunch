@@ -3,6 +3,7 @@
 import { SHIPS } from '../data/ships.js';
 import { makePlace, spot } from './land.js';
 import { launch, reach, step } from './flight.js';
+import { sail as sailShip } from './ships.js';
 import { part } from '../data/weapons.js';
 import { brief, report, settle, steer, thinkAll } from './guidance.js';
 import { startDefence, stepDefence, inbound } from './defence.js';
@@ -47,7 +48,7 @@ const GAP = 1.6, // seconds between two hatches
 // load: one build per hatch.
 export function startRun(mission, load) {
   const kit = mission.kit || SHIPS[mission.ship],
-    sites = makePlace(mission.targets.map(t => ({ ...t, hp: t.tough || 1 }))),
+    sites = makePlace(mission.targets.map(t => ({ ...t, hp: t.tough || 1 })), mission.open),
     [a, b] = mission.route;
   for (const m of sites) m.report = report(m);
   const run = {
@@ -98,7 +99,9 @@ export function turnHome(run) {
 export function stepRun(run, dt, watched, inp) {
   if (run.done) return;
   run.t += dt;
-  for (const m of run.sites) if (m.moves && !m.dead) m.slid = (m.slid || 0) + (m.moves === true ? 7 : m.moves) * dt;
+  for (const m of run.sites)
+    if (m.kind === 'ship') sailShip(m, dt);
+    else if (m.moves && !m.dead) m.slid = (m.slid || 0) + (m.moves === true ? 7 : m.moves) * dt;
   sail(run, dt);
   shore(run, dt);
   for (const l of run.launches) {
@@ -196,7 +199,7 @@ function fly(run, f, dt, inp) {
 // Time to go home? When nothing is left to fire or to fire at, once the last missile is down.
 function wrapUp(run, dt) {
   if (run.flights.length || run.launches.length || inbound(run)) return;
-  if (run.home === null && (!ready(run).length || run.sites.every(m => m.dead || m.dummy))) turnHome(run);
+  if (run.home === null && (!ready(run).length || run.sites.every(m => m.dead || m.dummy || m.friendly))) turnHome(run);
   if (run.home === null || (run.home += dt) < HOME) return;
   run.done = true;
   run.ev.push({ on: 'end' });
