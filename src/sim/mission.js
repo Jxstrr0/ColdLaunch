@@ -3,7 +3,8 @@
 import { SHIPS } from '../data/ships.js';
 import { makePlace, spot } from './land.js';
 import { launch, reach, step } from './flight.js';
-import { pilot } from './guidance.js';
+import { part } from '../data/weapons.js';
+import { brief, report, settle, steer, thinkAll } from './guidance.js';
 
 // Things that happen, in the order a mission meets them. Each lands in run.ev as { on, ... } for the radio, the sound and
 // the screen to pick up. target is a site, f a missile in flight, n a number.
@@ -16,7 +17,12 @@ export const EVENTS = [
   'seen', // { f } radar has noticed a missile
   'sam', // { f, target } a site sends one up at it
   'guns', // { f, target } a site's guns open up on it
+  'locked', // { f, target } a missile has picked what it is going for
+  'lookout', // { f } one of a pack climbs to look
+  'ask', // { f, pack } a pack can see something: pack.seen lists what, and tell(pack, site) points at one
+  'agreed', // { pack, target } a pack has made up its mind
   'target-hit', // { f, target }
+  'hurt', // { f, target } hit, but it takes more than that
   'miss', // { f, target } any other end: see f.end
   'splash', // { target } a shell from shore lands near the ship
   'shiphit', // { target }
@@ -34,9 +40,10 @@ const GAP = 1.6, // seconds between two hatches
 
 // load: one build per hatch.
 export function startRun(mission, load) {
-  const kit = SHIPS[mission.ship],
-    sites = makePlace(mission.targets),
+  const kit = mission.kit || SHIPS[mission.ship],
+    sites = makePlace(mission.targets.map(t => ({ ...t, hp: t.tough || 1 }))),
     [a, b] = mission.route;
+  for (const m of sites) m.report = report(m);
   return {
     mission,
     kit,
@@ -50,6 +57,7 @@ export function startRun(mission, load) {
     flights: [],
     shots: [], // every missile fired, in order, for the debrief
     shell: SHELLS,
+    routes: [], // every route you drew, for the campaign to remember
     near: new Set(),
     home: null,
     done: false,
@@ -63,13 +71,13 @@ export const ready = run => run.hatches.filter(h => h.state === 'ready');
 export const danger = run =>
   Math.max(0, ...run.sites.map(m => (m.dead ? 0 : (m.shells || 0) * Math.max(0, Math.min(1, (FAR - range(run, m)) / 1000)))));
 
-// Fire hatch i at a site. If another hatch is still at it, this one waits its turn.
-export function fire(run, i, m) {
+// Fire hatch i at a site. plan says how to get there (see guidance.js), and missiles that share a plan can work together. If another hatch is still at it, this one waits its turn.
+export function fire(run, i, m, plan) {
   const h = run.hatches[i];
   if (h.state !== 'ready' || run.home !== null || run.done || m.dead) return false;
   h.state = 'opening';
   const last = run.launches.at(-1);
-  run.launches.push({ h, m, t: Math.min(0, last ? last.t - GAP : 0), from: null });
+  run.launches.push({ h, m, plan, t: Math.min(0, last ? last.t - GAP : 0), from: null });
   return true;
 }
 export function turnHome(run) {
@@ -82,6 +90,7 @@ export function turnHome(run) {
 export function stepRun(run, dt, watched, inp) {
   if (run.done) return;
   run.t += dt;
+  for (const m of run.sites) if (m.moves && !m.dead) m.slid = (m.slid || 0) + (m.moves === true ? 7 : m.moves) * dt;
   sail(run, dt);
   shore(run, dt);
   for (const l of run.launches) {
@@ -99,13 +108,17 @@ export function stepRun(run, dt, watched, inp) {
       const f = launch(l.m, l.h.b, { x: l.from.x + 62 * Math.cos(l.bear), z: l.from.z + 62 * Math.sin(l.bear), yaw: l.bear });
       f.n = run.shots.push(f);
       f.hatch = l.h.i;
+      f.air = run.flights;
+      brief(f, l.plan);
+      if (l.plan && f.stage > 2 && !run.routes.includes(l.plan)) run.routes.push(l.plan);
       run.flights.push(f);
       run.ev.push({ on: 'flying', f });
     }
   }
   run.launches = run.launches.filter(l => l.t < LAUNCH.clear);
-  for (const f of run.flights) fly(run, f, dt, f === watched ? inp : pilot(f, run));
-  run.flights = run.flights.filter(f => !f.end);
+  thinkAll(run, dt);
+  for (const f of run.flights) fly(run, f, dt, steer(f, run, dt, f === watched ? inp : null));
+  for (let i = run.flights.length; i--; ) if (run.flights[i].end) run.flights.splice(i, 1); // same list: every missile holds on to it
   wrapUp(run, dt);
 }
 
@@ -150,19 +163,26 @@ function shore(run, dt) {
 
 function fly(run, f, dt, inp) {
   const guns = f.guns;
-  step(f, dt, inp.x, inp.y, inp.held);
+  if (!f.end) step(f, dt, inp.x, inp.y, inp.held, inp.cmd);
   if (f.lock > 0.5 && !f.wasSeen) (f.wasSeen = true), run.ev.push({ on: 'seen', f });
   if (f.ev.includes('sam')) run.ev.push({ on: 'sam', f });
   if (f.guns && !guns) run.ev.push({ on: 'guns', f, target: f.guns });
   if (!f.end) return;
-  if (f.end === 'hit') f.m.dead = true;
+  settle(f);
+  if (f.end === 'fooled') f.m.dead = true;
+  if (f.end === 'hit' && !f.m.dead) {
+    f.m.hp -= part('head', f.b.head).punch;
+    if (f.m.hp > 0) f.end = 'hurt';
+    else f.m.dead = true;
+  }
+  if (f.end === 'hurt') return run.ev.push({ on: 'hurt', f, target: f.m });
   run.ev.push({ on: f.end === 'hit' ? 'target-hit' : 'miss', f, target: f.m });
 }
 
 // Time to go home? When nothing is left to fire or to fire at, once the last missile is down.
 function wrapUp(run, dt) {
   if (run.flights.length || run.launches.length) return;
-  if (run.home === null && (!ready(run).length || run.sites.every(m => m.dead))) turnHome(run);
+  if (run.home === null && (!ready(run).length || run.sites.every(m => m.dead || m.dummy))) turnHome(run);
   if (run.home === null || (run.home += dt) < HOME) return;
   run.done = true;
   run.ev.push({ on: 'end' });
@@ -175,10 +195,11 @@ export function result(run) {
   return {
     id: run.mission.id,
     won: must.every(m => m.dead) && run.hull > 0,
-    hit: run.sites.filter(m => m.dead).map(m => m.id),
-    missed: run.sites.filter(m => !m.dead).map(m => m.id),
+    hit: run.sites.filter(m => m.dead && !m.dummy).map(m => m.id),
+    missed: run.sites.filter(m => !m.dead && !m.dummy).map(m => m.id),
     hull: Math.max(0, run.hull),
     fired: run.shots.length,
+    routes: run.routes.map(({ way, points, dest }) => ({ way, points, dest })),
     left: { long: left.filter(h => h.long).length, short: left.filter(h => !h.long).length },
   };
 }
