@@ -34,5 +34,5 @@ if (process.argv[1]?.endsWith('voice-lines.mjs')) {
     spare = [...files].filter(f => !lines.some(l => l.clip === f));
   if (silent.length) console.log('Shown but not recorded:'), silent.forEach(show);
   if (spare.length) console.log('Recordings nobody uses any more: ' + spare.join(', '));
-  console.log(`${lines.length} lines, ${lines.length - silent.length} recorded`);
+  console.log(`${lines.length} lines, ${lines.filter(l => files.has(l.clip)).length} recorded`);
 }

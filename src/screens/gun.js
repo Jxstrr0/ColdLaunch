@@ -12,6 +12,7 @@
 import * as T from 'three';
 import { counter, dial } from '../ui/console.js';
 import { cover, covers } from '../sim/cover.js';
+import { radarOut } from '../sim/damage.js';
 import { gunAt, sway, nearest, leadOn, swing, inbound } from '../sim/defence.js';
 const P = new T.Vector3(),
   calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
@@ -182,7 +183,7 @@ export function makeGunStation(el, { view }) {
   }
   const at = (node, x, y) => (node.style.transform = `translate(${(((x + 1) / 2) * size.w).toFixed(1)}px,${(((1 - y) / 2) * size.h).toFixed(1)}px)`);
   function draw(dt, G, q, lead, g, cam, outside) {
-    if ((said -= dt) < 0) say(G.rounds <= 0 ? 'Out of shells' : G.hot ? 'Too hot. Let it cool.' : '', 0);
+    if ((said -= dt) < 0) say(G.mute ? 'This gun is out. The crew is on it.' : G.rounds <= 0 ? 'Out of shells' : G.hot ? 'Too hot. Let it cool.' : '', 0);
     put('hot', G.hot, () => (shown.heat = null));
     put('heat', Math.round(Math.min(1, G.heat) * 50), v => heat(v * 2, G.hot ? 'TOO HOT' : ''));
     put('rounds', G.rounds, count);
@@ -190,12 +191,12 @@ export function makeGunStation(el, { view }) {
     put('alarm', inbound(run), v => $('.incoming').classList.toggle('red', v));
     const C = run.cover,
       left = covers(run);
-    put('cover', (C.short.from.length + C.long.from.length ? 1 : 0) && (left || shown.had) ? `${C.free ? 'Crew free' : 'On hold'}|${left}` : '', v => {
+    put('cover', (C.short.from.length + C.long.from.length ? 1 : 0) && (left || shown.had) ? `${radarOut(run) ? 'No radar' : C.free ? 'Crew free' : 'On hold'}|${left}` : '', v => {
       const b = $('.cover'),
         [word, n] = v.split('|');
       shown.had = !!v;
       b.hidden = !v;
-      b.classList.toggle('on', C.free && +n > 0);
+      b.classList.toggle('on', C.free && +n > 0 && !radarOut(run));
       b.setAttribute('aria-pressed', C.free);
       b.innerHTML = `${n > 0 ? word : 'None left'}<small>${n} air defence</small>`;
     });
@@ -220,7 +221,7 @@ export function makeGunStation(el, { view }) {
     put('see', see, v => ($('.mark').hidden = !v));
     put('off', !!q && !see && !outside, v => ($('.turn').hidden = !v));
     let pip = false;
-    if (q && !outside && G.sight.lead && q.d < G.kind.speed * G.kind.life) {
+    if (q && !outside && G.sight.lead && !radarOut(run) && q.d < G.kind.speed * G.kind.life) {
       const c = Math.cos(lead.pitch);
       P.set(cam.position.x + c * Math.cos(lead.yaw) * 100, cam.position.y + Math.sin(lead.pitch) * 100, cam.position.z + c * Math.sin(lead.yaw) * 100).project(cam);
       if ((pip = P.z < 1)) at($('.lead'), P.x, P.y);
@@ -270,7 +271,16 @@ export function makeGunStation(el, { view }) {
     c.fill();
     const era = +el.closest('[data-era]')?.dataset.era || 1,
       dot = (x, y, col, big = 4) => ((c.fillStyle = col), c.beginPath(), c.arc(x, y, big, 0, 7), c.fill()),
-      hot = t => (t.k.hurt ? '#ff5a3a' : '#ffd89a');
+      hot = t => (t.k.hurt ? '#ff5a3a' : '#ffd89a'),
+      snow = (n, bright, big) => {
+        for (let i = 0; i < n; i++) {
+          c.fillStyle = `rgba(255,190,100,${Math.random() * bright})`;
+          const a = Math.random() * 6.3,
+            d = Math.sqrt(Math.random()) * r;
+          c.fillRect(Math.cos(a) * d, Math.sin(a) * d, big, big);
+        }
+      };
+    if (radarOut(run)) return snow(300, 0.7, 2); // hit: nothing on it until the crew has mended it
     if (era === 1) {
       // An old scope: a beam goes round, and lights up what it passes. The spots fade until it comes by again.
       const was = beam;
@@ -282,12 +292,7 @@ export function makeGunStation(el, { view }) {
         c.arc(0, 0, r, up + beam - (i + 1) * 0.07, up + beam);
         c.fill();
       }
-      for (let i = 0; i < 26; i++) {
-        c.fillStyle = `rgba(255,190,100,${Math.random() * 0.35})`;
-        const n = Math.random() * 6.3,
-          d = Math.sqrt(Math.random()) * r;
-        c.fillRect(Math.cos(n) * d, Math.sin(n) * d, 1.5, 1.5);
-      }
+      snow(26, 0.35, 1.5);
       for (const t of run.threats) {
         const [x, y] = blip(t, r),
           way = (Math.atan2(x, -y) + Math.PI * 2) % (Math.PI * 2),
@@ -330,6 +335,9 @@ export function makeGunStation(el, { view }) {
     if (e.on === 'drone') say('Practice drone up. Hold to fire, drag to aim.', 3);
     if (e.on === 'stopped' || e.on === 'drone-down') say('Got it');
     if (e.on === 'struck') say('It got through');
+    if (e.on === 'gun-out') say(`${e.o.name} is out`);
+    if (e.on === 'radar-out') say('Radar is out. Aim by eye.', 2.5);
+    if (e.on === 'fixed') say(`${e.o.name} is working again`);
     if (e.on === 'gun-empty') say('Out of shells');
     if (e.on === 'cover') say('Missile away');
     if (e.on === 'cover-miss') say('It missed');

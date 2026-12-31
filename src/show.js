@@ -36,7 +36,7 @@ export function frame(run, dt) {
   A.sail(dt);
   for (const h of run.hatches) if (h.state === 'loading') loading.add(h);
     else if (loading.delete(h)) A.load();
-  for (const h of run.hatches) if (h.state !== 'opening') W.hatch(h.i, h.state === 'empty' ? 1 : 0);
+  for (const h of run.hatches) if (h.state !== 'opening') W.hatch(h.i, h.state === 'empty' ? 1 : h.state === 'out' ? 0.12 : 0);
   for (const l of run.launches) if (l.t > 0) lift(run, l, dt);
   for (const f of run.flights) air(f, dt);
   if (!game.f || game.f.end) A.air(0, 0.1);
@@ -163,6 +163,7 @@ const DEFENCE = {
   stopped: e => A.crack(0.9, e.q),
   'drone-down': e => A.crack(0.7, e.q),
   struck: () => A.hit(),
+  lost: () => A.boom(0.8),
   cover: e => A.away(e.c),
 };
 let shells = 0;
@@ -180,23 +181,26 @@ function happen(run, e) {
   }
   if (e.on === 'target-hit' || e.on === 'miss' || e.on === 'hurt') ended(e.f);
   if (e.on === 'splash' || e.on === 'shiphit') {
-    const s = run.ship,
-      near = e.on === 'shiphit' ? 14 : 90;
+    const s = run.ship;
     A.far(e.target && { x: e.target.L, z: spot(e.target)[2] });
     if (e.on === 'splash') {
-      const at = { x: s.x + 30 + rnd(near), z: s.z + rnd(near * 1.6) };
+      const at = { x: s.x + 30 + rnd(90), z: s.z + rnd(144) };
       W.splash(at.x, at.z, 1.5);
       A.splash(0.9, at);
     } else {
-      W.blast(s.x + rnd(near), 7, s.z + rnd(near), 0.5, ['#7f8f90', '#7c3f2e']);
+      const at = W.woundAt(e.at);
+      W.blast(at.x, at.y, at.z, 0.5, ['#7f8f90', '#7c3f2e']);
       feel.quake = 1.4;
       game.struck = 1.6;
       A.hit(0.75);
       if (navigator.vibrate) navigator.vibrate(120);
     }
   }
-  // once the hull is gone, only the order to go home matters
-  if (run.hull > 0 || (e.on !== 'shiphit' && e.on !== 'struck')) {
+  if (e.on === 'lost') radio.hush(); // nothing else matters now
+  // once she is beaten, only what happens next matters
+  // and when a hit knocks something out, what broke is the news
+  const out = run.ev.some(e => /^(hatch|gun|radar)-out$/.test(e.on));
+  if ((!run.beaten && run.damage.lost === null && !out) || (e.on !== 'shiphit' && e.on !== 'struck')) {
     // some lines only suit a missile that flies itself
     const self = e.on === 'launch' ? stageOf(run.hatches[e.hatch].b) > 1 : e.on === 'seen' ? e.f.stage > 1 : undefined;
     radio.call(e.on, { n: e.n, target: e.target?.id, self });

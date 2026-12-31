@@ -18,10 +18,12 @@ export const debrief = {
   enter() {
     const run = game.run;
     Object.assign(game, { paused: true, f: null });
+    run.damage.home = true; // fires out, everybody back aboard
     end = record(save.story, result(run));
     save.story = end.state;
     keep();
-    pick = run.shots.find(f => f.end !== 'hit') || run.shots[0];
+    const S = ended(run);
+    pick = S.find(f => f.end !== 'hit') || S[0];
     ashore();
     draw(run);
     voice.read(end.lines);
@@ -30,16 +32,18 @@ export const debrief = {
   },
   camera: (dt, t) => aroundShip(2.4 + Math.sin(t * 0.12) * 0.2 + orbit.a, 84, 20),
 };
+// If she was lost, some may still have been on their way.
+const ended = run => run.shots.filter(f => f.end);
 function draw(run) {
-  const S = run.shots,
+  const S = ended(run),
     data = S.reduce((a, f) => a + (f.taught?.got || 0), 0),
     lost = run.sites.filter(m => m.must && !m.dead).map(m => m.name);
   const down = run.sites.filter(m => m.dead).map(m => m.name);
   sheet(
-    `<h1 class="con-plate">${TITLE[end.grade]}</h1>${talk(end.lines, PEOPLE)}
-    <div class="con-screen facts"><span>Destroyed</span><b>${down.join(', ') || 'Nothing'}</b>
-      ${lost.length ? `<span>Still standing</span><b class="bad">${lost.join(', ')}</b>` : ''}
-      <span>Hull</span><b class="${run.hull < 3 ? 'bad' : ''}">${Math.max(0, run.hull)} of ${run.kit.hull}${run.hull > 0 ? '' : ', forced home'}</b>
+    `<h1 class="con-plate">${run.sunk ? 'Towed home' : TITLE[end.grade]}</h1>${talk(end.lines, PEOPLE)}
+    <div class="con-screen facts"><span>Destroyed</span><b>${run.sunk ? 'Nothing that counts' : down.join(', ') || 'Nothing'}</b>
+      ${lost.length && !run.sunk ? `<span>Still standing</span><b class="bad">${lost.join(', ')}</b>` : ''}
+      <span>Hull</span><b class="${run.hull < 3 ? 'bad' : ''}">${run.hull} of ${run.kit.hull}${run.beaten ? ', forced home' : ''}</b>
       <span>Learned from ${S.length} ${S.length === 1 ? 'missile' : 'missiles'}</span><b>${data} data</b></div>
     ${
       S.length
@@ -53,7 +57,7 @@ function draw(run) {
   if (S.length) side($('#chart'), pick);
   on('[data-n]', d => {
     const at = $('#sheet .body').scrollTop;
-    pick = S[d.n - 1];
+    pick = S.find(f => f.n === +d.n);
     draw(run);
     $('#sheet .body').scrollTop = at;
   });

@@ -6,6 +6,8 @@ const v = (say, only) => ({ who: 'captain', say, ...only }), d = (say, only) => 
 const near = { near: true }, far = { far: true }, regular = { regular: true };
 // hand, self: about a missile you are flying by hand, or one that flies itself, whatever the mission.
 const hand = { hand: true }, self = { self: true };
+// quiet: not recorded, so it is only shown.
+const quiet = { quiet: true };
 export const everyday = {
   inrange: [d('Target is in reach.'), d('We can reach it from here.', regular)],
   launch: [v('Hatch open. Away.'), d('Clean launch.'), v('Next one. Go.'), d('She is lit. Flying well.', regular), v('It knows the way. You watch our own sky.', far)],
@@ -30,5 +32,10 @@ export const everyday = {
   'gun-empty': [v('The gun is dry. Now we are only a boat.'), d('No shells left. None.')],
   'last-missile': [d('That is the last one in the hatches.', regular), v('Last one. Make it a good one.')],
   'turn-home': [v('End of the run. Coming about.')],
+  'hatch-out': [v('A hatch is jammed. The crew is on it.', quiet), d('One hatch is not answering. They are going forward to look.', quiet)],
+  'gun-out': [v('That gun is out. Use what we have left.', quiet), d('Gun is not turning. Repair crew is on its way.', quiet)],
+  'radar-out': [d('My scope is dead. Give them a minute.', quiet), d('I have nothing but snow. We are on our eyes now.', quiet)],
+  fixed: [v('That is working again. Good crew.', quiet), d('Repaired. It will hold for now.', quiet)],
+  lost: [v('That is all she has. Everybody off. Rafts away, now.', quiet)],
   crippled: [v('She cannot take more. We go home.')],
 };
