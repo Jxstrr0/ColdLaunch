@@ -21,6 +21,101 @@
       { "imports": { "three": "./vendor/three/three.module.min.js" } }
     </script>
     <link rel="modulepreload" href="./vendor/three/three.module.min.js" />
+    <script>
+      // Send for your ship at once, before the scripts that will ask for her.
+      try {
+        const l = document.createElement('link');
+        Object.assign(l, { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href: './assets/models/' + (localStorage.getItem('cold-launch-ship') || 'boat') + '.glb' });
+        document.head.append(l);
+      } catch {}
+    </script>
+    <!-- Every other script, written by tools/preload.mjs. -->
+    <!-- scripts -->
+    <link rel="modulepreload" href="./src/main.js" />
+    <link rel="modulepreload" href="./src/world/index.js" />
+    <link rel="modulepreload" href="./src/world/sky.js" />
+    <link rel="modulepreload" href="./src/world/kit.js" />
+    <link rel="modulepreload" href="./src/world/sea.js" />
+    <link rel="modulepreload" href="./src/sim/land.js" />
+    <link rel="modulepreload" href="./src/sim/ships.js" />
+    <link rel="modulepreload" href="./src/data/targets.js" />
+    <link rel="modulepreload" href="./src/world/coast.js" />
+    <link rel="modulepreload" href="./src/world/fx.js" />
+    <link rel="modulepreload" href="./src/world/smoke.js" />
+    <link rel="modulepreload" href="./src/world/models.js" />
+    <link rel="modulepreload" href="./vendor/three/loaders/GLTFLoader.js" />
+    <link rel="modulepreload" href="./vendor/three/utils/BufferGeometryUtils.js" />
+    <link rel="modulepreload" href="./src/quality.js" />
+    <link rel="modulepreload" href="./src/world/glow.js" />
+    <link rel="modulepreload" href="./src/world/flame.js" />
+    <link rel="modulepreload" href="./src/world/ship.js" />
+    <link rel="modulepreload" href="./src/data/ships.js" />
+    <link rel="modulepreload" href="./src/world/missile.js" />
+    <link rel="modulepreload" href="./src/world/missile-model.js" />
+    <link rel="modulepreload" href="./src/data/weapons.js" />
+    <link rel="modulepreload" href="./src/world/launch.js" />
+    <link rel="modulepreload" href="./src/world/ships.js" />
+    <link rel="modulepreload" href="./src/world/defence.js" />
+    <link rel="modulepreload" href="./src/sim/defence.js" />
+    <link rel="modulepreload" href="./src/data/guns.js" />
+    <link rel="modulepreload" href="./src/data/threats.js" />
+    <link rel="modulepreload" href="./src/sim/cover.js" />
+    <link rel="modulepreload" href="./src/world/cover.js" />
+    <link rel="modulepreload" href="./src/sim/flight.js" />
+    <link rel="modulepreload" href="./src/sim/mission.js" />
+    <link rel="modulepreload" href="./src/sim/guidance.js" />
+    <link rel="modulepreload" href="./src/game.js" />
+    <link rel="modulepreload" href="./src/sim/research.js" />
+    <link rel="modulepreload" href="./campaign/campaign.js" />
+    <link rel="modulepreload" href="./campaign/red/index.js" />
+    <link rel="modulepreload" href="./campaign/red/1-open-the-door.js" />
+    <link rel="modulepreload" href="./campaign/red/2-thick-walls.js" />
+    <link rel="modulepreload" href="./campaign/red/3-past-the-ridge.js" />
+    <link rel="modulepreload" href="./campaign/red/4-slow-lift.js" />
+    <link rel="modulepreload" href="./campaign/red/5-what-the-tape-says.js" />
+    <link rel="modulepreload" href="./campaign/red/6-new-paint.js" />
+    <link rel="modulepreload" href="./campaign/red/7-decoy-fleet.js" />
+    <link rel="modulepreload" href="./campaign/red/8-the-long-way-round.js" />
+    <link rel="modulepreload" href="./campaign/red/9-signed-for.js" />
+    <link rel="modulepreload" href="./campaign/red/10-four-contacts.js" />
+    <link rel="modulepreload" href="./campaign/red/11-two-aboard.js" />
+    <link rel="modulepreload" href="./campaign/red/12-crowded-water.js" />
+    <link rel="modulepreload" href="./campaign/red/13-a-clear-road.js" />
+    <link rel="modulepreload" href="./campaign/red/14-the-same-night.js" />
+    <link rel="modulepreload" href="./campaign/red/everyday.js" />
+    <link rel="modulepreload" href="./campaign/red/endings.js" />
+    <link rel="modulepreload" href="./campaign/red/endings-act2.js" />
+    <link rel="modulepreload" href="./campaign/red/endings-act3.js" />
+    <link rel="modulepreload" href="./campaign/names.js" />
+    <link rel="modulepreload" href="./src/camera.js" />
+    <link rel="modulepreload" href="./src/ui.js" />
+    <link rel="modulepreload" href="./src/audio.js" />
+    <link rel="modulepreload" href="./src/ui/frame.js" />
+    <link rel="modulepreload" href="./src/ui/console.js" />
+    <link rel="modulepreload" href="./src/input.js" />
+    <link rel="modulepreload" href="./src/show.js" />
+    <link rel="modulepreload" href="./src/radio.js" />
+    <link rel="modulepreload" href="./src/story.js" />
+    <link rel="modulepreload" href="./src/screens/bridge.js" />
+    <link rel="modulepreload" href="./src/ui/monitor.js" />
+    <link rel="modulepreload" href="./src/hud.js" />
+    <link rel="modulepreload" href="./src/screens/gun.js" />
+    <link rel="modulepreload" href="./src/screens/missiles.js" />
+    <link rel="modulepreload" href="./src/screens/pilot.js" />
+    <link rel="modulepreload" href="./src/screens/track.js" />
+    <link rel="modulepreload" href="./src/screens/guide.js" />
+    <link rel="modulepreload" href="./src/ui/glass.js" />
+    <link rel="modulepreload" href="./src/screens/chart.js" />
+    <link rel="modulepreload" href="./src/screens/loadout.js" />
+    <link rel="modulepreload" href="./src/screens/lab.js" />
+    <link rel="modulepreload" href="./src/screens/research.js" />
+    <link rel="modulepreload" href="./src/screens/after.js" />
+    <link rel="modulepreload" href="./src/charts.js" />
+    <link rel="modulepreload" href="./src/screens/port.js" />
+    <link rel="modulepreload" href="./src/data/places.js" />
+    <link rel="modulepreload" href="./src/screens/debrief.js" />
+    <link rel="modulepreload" href="./src/keys.js" />
+    <!-- /scripts -->
   </head>
   <body>
     <div id="boot">

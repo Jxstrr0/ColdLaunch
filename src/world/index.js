@@ -8,21 +8,22 @@ export { shine, setWeather } from './sky.js';
 export { heightAt } from './sea.js';
 export { wreck, ready as shoreReady } from './coast.js';
 export { ship, kit, setShip, hatch, hatchAt, hatchTube, from } from './ship.js';
+export { onModel } from './models.js';
 export { makeMissile } from './missile.js';
 export { loadMissile } from './missile-model.js';
 export { puff, blast, splash, shootAt, exhaust, skim, sparks, flak, flare } from './fx.js';
 export * as launch from './launch.js';
 import { emit, bright } from './smoke.js';
 export { emit };
-import { place, ready as shipReady } from './ship.js';
+import { place } from './ship.js';
 import * as ships from './ships.js';
 import * as defence from './defence.js';
 import * as damage from './damage.js';
 export { woundAt } from './damage.js';
 export { happened as gunEvent } from './defence.js';
 
-/** The ship's model and the smoke are in. */
-export const ready = Promise.all([shipReady, fx.ready]).then(([ship]) => ship);
+/** The smoke is in. The ship is in once setShip() says so. */
+export const { ready } = fx;
 /** Draw a mission's coast and the ships lying off it. */
 export function build(place) {
   coast.build(place);

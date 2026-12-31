@@ -3,12 +3,14 @@ import * as W from './world/index.js';
 import * as S from './sim/flight.js';
 import { stepRun } from './sim/mission.js';
 import { game, save, screen, go } from './game.js';
-import { R, cam, easeOff, feel, onTarget, settle } from './camera.js';
+import { R, cam, feel, onTarget, settle } from './camera.js';
+import { watch } from './quality.js';
 import { turnNeedles } from './ui/console.js';
 import { inp, thumb, dive, extra } from './input.js';
 import * as show from './show.js';
 import * as radio from './radio.js';
 import { calm, frame } from './ui.js';
+import { open } from './story.js';
 import { spot } from './sim/land.js';
 import { port } from './screens/port.js';
 import { debrief } from './screens/debrief.js';
@@ -67,7 +69,7 @@ function loop(n) {
   if (document.hidden) return void (last = n);
   const raw = (n - last) / 1000;
   last = n;
-  easeOff(raw);
+  watch(raw);
   if (!GAME.hold) tick(Math.min(0.05, raw || 0.016));
 }
 // For tools/play.mjs, which steps the clock by hand.
@@ -87,7 +89,7 @@ const GAME = (window.GAME = {
     return screen.name;
   },
 });
-await Promise.all([W.ready, W.loadMissile()]); // the ship and the first missile, or the plain ones if they can't load
+await W.setShip(open(save.story)?.ship || 'boat'); // or a plain one, if she can't load. The rest arrives while you read
 go(port);
 document.querySelector('#boot').remove();
 requestAnimationFrame(n => {
