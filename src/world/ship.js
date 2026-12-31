@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { scene, mesh, box, cyl, std, rnd, seed, dark, red, pale, hullGrey, grey, lite } from './kit.js';
 import { SHIPS } from '../data/ships.js';
-import { heightAt } from './sea.js';
+import { heightAt, ride, wake } from './sea.js';
 import { puff } from './fx.js';
 export const ship = new T.Group();
 ship.rotation.order = 'YZX';
@@ -20,14 +20,34 @@ export const from = (x, y, z, out = new T.Vector3()) => {
   return out.set(ship.position.x + x * c + z * s, y, ship.position.z - x * s + z * c);
 };
 // Put the ship where the captain has it. moved is how far it went this frame, for the wake.
-const V = new T.Vector3();
+const V = new T.Vector3(),
+  sit = { y: 0, pitch: 0, roll: 0 };
+let last = 0;
 export function place({ x, z, heading }, moved, clock) {
-  ship.position.set(x, heightAt(x, z, clock) + Math.sin(clock * 0.9) * 0.5, z);
-  ship.rotation.set(Math.sin(clock * 0.7) * 0.045, -heading, Math.sin(clock * 0.95) * 0.022);
+  // She heaves and rolls on the waves under her, but heavily: a hull this long doesn't follow every bump.
+  const r = ride(x, z, heading, clock),
+    k = 1 - Math.exp(-2.5 * Math.min(0.1, clock - last));
+  last = clock;
+  sit.y += (r.y * 0.8 - sit.y) * k;
+  sit.pitch += (r.pitch * 0.75 - sit.pitch) * k;
+  sit.roll += (r.roll * 0.6 - sit.roll) * k;
+  ship.position.set(x, sit.y, z);
+  ship.rotation.set(sit.roll, -heading, sit.pitch);
+  wake(x, z, heading, moved);
   radar.rotation.y = clock * 1.6;
   const wash = (x, y, z, r, life, c0, c1, up, side, grow) => {
     from(x, y, z, V);
-    puff(V.x, V.y, V.z, r, life, c0, c1, [-Math.sin(heading) * side, up, Math.cos(heading) * side], grow);
+    puff(
+      V.x,
+      V.y + heightAt(V.x, V.z, clock),
+      V.z,
+      r,
+      life,
+      c0,
+      c1,
+      [-Math.sin(heading) * side, up, Math.cos(heading) * side],
+      grow,
+    );
   };
   for (const k of [-1, 1])
     if (Math.random() < moved * 0.95)

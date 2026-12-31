@@ -81,6 +81,7 @@ export function makeMissile(build) {
     flame = add('#ff8a30', 0.75, 6);
     flame2 = add('#fff0c0', 0.4, 3);
     m.tail = -L / 2 - 1;
+  };
   // How hard the motor burns: 0 is out.
   m.burn = k => {
     flame.visible = flame2.visible = k > 0;
