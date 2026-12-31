@@ -34,7 +34,7 @@ export const planFor = (m, way = 'low') => ({ way, points: [], dest: { ...(m.rep
 
 // Called once, as a missile leaves the ship.
 export function brief(f, plan) {
-  f.plan = plan || planFor(f.m);
+  f.plan = plan || planFor(f.m, f.m.armour ? 'top' : 'low'); // concrete only gives way from above
   f.leg = 0;
   if (f.stage === 2) {
     // An autopilot is always a bit off to one side. Seeing that and correcting it is your job.
