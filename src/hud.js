@@ -84,6 +84,7 @@ export function tags(sites, target) {
     [left, under] = tv.hidden ? [w, 0] : [tv.offsetLeft, tv.offsetTop + tv.offsetHeight];
   while (box.children.length < sites.length)
     box.append(Object.assign(document.createElement('div'), { className: 'tag' }));
+  const up = []; // names already up, so that the next one can go above them: from far out they all sit close together
   [...box.children].forEach((e, i) => {
     const m = sites[i];
     if (!m || m.dead) return void (e.style.display = 'none');
@@ -95,6 +96,11 @@ export function tags(sites, target) {
       below = py < top + 44; // no room above the place, so its name hangs under it
     e.style.display = V.z < 1 && Math.abs(V.x) < 0.8 && py > top && py < h * 0.7 ? '' : 'none';
     put(e, m.name);
+    const wide = (m.name || '').length * 4;
+    let step = 0;
+    while (up.some(u => u.step === step && Math.abs(u.x - px) < u.wide + wide)) step++;
+    if (!e.style.display) up.push({ x: px, wide, step });
+    e.style.setProperty('--stem', 20 + step * 21 + 'px');
     e.className = `tag${m === target ? ' on' : ''}${below ? ' below' : ''}`;
     e.style.transform = `translate(${px}px, ${py}px) translate(-50%, ${below ? 0 : -100}%)`;
   });

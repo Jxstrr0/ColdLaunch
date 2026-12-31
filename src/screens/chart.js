@@ -1,9 +1,10 @@
 // The chart: where you plan a stage 3 or 4 shot. Tap to add a turn, drag anything to move it, then fire.
 //   openChart(el, { run, site, build, most }, done)   done(plan, howMany), or done(null) if you back out
 // It only shows what the ship has been told: places as reported, not as they are, and dummies look like anything else.
-import { land, river, watcher } from '../sim/land.js';
+import { land, river, watcher, jamReach } from '../sim/land.js';
+import { heard } from '../sim/mission.js';
 import { reach } from '../sim/flight.js';
-import { WAYS, planFor } from '../sim/guidance.js';
+import { WAYS, PACE, planFor } from '../sim/guidance.js';
 import { part, stageOf } from '../data/weapons.js';
 import { paintLand } from '../ui/glass.js';
 
@@ -34,12 +35,13 @@ export function along(from, plan, step = 90) {
 }
 
 export function openChart(el, { run, site, build, most = 1 }, done) {
-  const plan = planFor(site, 'low'),
-    ship = { x: run.ship.x, z: run.ship.z },
+  const ship = { x: run.ship.x, z: run.ship.z },
+    plan = planFor(site, site.armour ? 'top' : 'low', ship),
     far = reach(build),
     see = part('eye', build.eye).see,
     pack = stageOf(build) === 4,
     shown = run.sites.filter(m => !m.dead && !m.hidden);
+  const added = [...plan.points]; // turns in the order they were put down, for taking them back
   let n = Math.min(most, pack ? 2 : 1),
     grab = null;
   el.innerHTML = `<section class="con-panel ch" aria-label="Chart">
@@ -78,7 +80,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       mid = plan.dest.z;
     } else {
       x0 = Math.min(...all.map(p => p.x)) - 350;
-      const top = Math.max(...all.map(p => p.x)) + 650;
+      const top = Math.max(...all.map(p => p.x)) + 1200;
       mid = (Math.min(...all.map(p => p.z)) + Math.max(...all.map(p => p.z))) / 2;
       k = Math.min(H / (top - x0), W / Math.max(1600, ...all.map(p => Math.abs(p.z - mid) * 2 + 700)));
     }
@@ -110,24 +112,33 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       const p = told(m);
       g.strokeStyle = RED;
       g.lineWidth = 1.2;
-      if (m.radar) ring(p, m.radar.r, [7, 5]);
-      if (m.jams) ring(p, m.jams === true ? 1000 : m.jams, [2, 4], '#f0583a26');
+      if (m.radar && heard(run, m)) ring(p, m.radar.r, [7, 5]);
+      if (m.jams) {
+        g.beginPath();
+        for (let a = 0; a < 6.3; a += 0.1) g.lineTo(X({ z: p.z + Math.sin(a) * jamReach(m, a) }), Y({ x: p.x + Math.cos(a) * jamReach(m, a) }));
+        g.setLineDash([2, 4]);
+        g.fillStyle = '#f0583a26';
+        g.fill();
+        g.stroke();
+        g.setLineDash([]);
+      }
       g.strokeStyle = AMBER;
       if (m.off) ring(p, m.off, [3, 3], '#ffb44d26');
-      g.fillStyle = m.friendly ? '#9fd6c4' : AMBER;
+      // one you were ordered to sink looks like all the others
+      g.fillStyle = m.friendly && !m.ordered ? '#9fd6c4' : AMBER;
       g.beginPath();
       if (m.kind === 'ship') g.ellipse(X(p), Y(p), 8, 3.5, turned(m.heading), 0, 7);
       else g.rect(X(p) - 5, Y(p) - 5, 10, 10);
       g.fill();
       if (m.moves && !(m.kind === 'ship' && !m.way)) {
-        // an arrow to where it will be in a minute
+        // an arrow to where it will be when your missile gets there
         const [h, v] = m.kind === 'ship' ? [m.heading, m.way] : [Math.PI / 2, m.moves === true ? 7 : m.moves],
-          L = v * 60 * k;
+          L = ((v * length(ship, plan)) / PACE) * k;
         g.save();
         g.translate(X(p), Y(p));
         g.rotate(turned(h));
         g.beginPath();
-        g.moveTo(9, 0);
+        g.moveTo(Math.min(9, L), 0);
         g.lineTo(L, 0);
         g.lineTo(L - 5, -4);
         g.moveTo(L, 0);
@@ -256,6 +267,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       const pts = [ship, ...spots()],
         extra = pts.slice(1).map((b, i) => gap(pts[i], grab) + gap(grab, b) - gap(pts[i], b));
       plan.points.splice(extra.indexOf(Math.min(...extra)), 0, grab);
+      added.push(grab);
     }
     try {
       map.setPointerCapture(e.pointerId);
@@ -272,7 +284,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
   for (const b of el.querySelectorAll('[data-way]')) b.onclick = () => ((plan.way = b.dataset.way), draw());
   q('input').oninput = e => ((plan.wake = +e.target.value), draw());
   q('#ch-zoom').onclick = () => (look(!near), draw());
-  q('#ch-undo').onclick = () => (plan.points.pop(), draw());
+  q('#ch-undo').onclick = () => (plan.points.splice(plan.points.indexOf(added.pop()), 1), draw());
   if (q('#ch-n')) q('#ch-n').onclick = () => ((n = (n % most) + 1), draw());
   const close = (...a) => ((el.innerHTML = ''), done(...a));
   q('#ch-back').onclick = () => close(null);

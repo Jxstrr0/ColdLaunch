@@ -2,6 +2,7 @@
 import { BASIC } from './data/weapons.js';
 import { SHIPS } from './data/ships.js';
 import { newLab } from './sim/research.js';
+import { reach } from './sim/flight.js';
 import { fresh } from '../campaign/campaign.js';
 
 const KEY = 'cold-launch-1';
@@ -13,7 +14,9 @@ export const save = {
   flown: 0, // missiles flown, ever
 };
 try {
-  Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}'));
+  const was = JSON.parse(localStorage.getItem(KEY) || '{}');
+  // An older save may lack something added since.
+  Object.assign(save, was, { story: { ...save.story, ...was.story }, lab: { ...save.lab, ...was.lab } });
 } catch {}
 export const keep = () => {
   try {
@@ -21,8 +24,18 @@ export const keep = () => {
   } catch {}
 };
 // The build in each hatch, with the motor that fits it.
-export const loadFor = ship =>
-  SHIPS[ship].hatches.map((h, i) => ({ ...BASIC, ...save.load[i], motor: h.long ? save.load[i]?.motor || 'long' : 'std' }));
+// A ship you have not loaded before gets the best missile you have in her long hatches. far is how close she gets to what must
+// go, in metres: a big tube that can't throw that far gets the biggest missile, if you have it. The rest of the build is yours.
+export const loadFor = (ship, far = 0) => {
+  const all = SHIPS[ship].hatches,
+    was = save.load.length === all.length ? save.load : [],
+    own = save.lab.own,
+    best = own.includes('route') ? { frame: 'topolka', brain: 'route' } : {};
+  return all.map((h, i) => {
+    const b = { ...BASIC, ...(h.long ? best : {}), ...was[i], motor: h.long ? was[i]?.motor || 'long' : 'std' };
+    return h.tube && own.includes('pack') && reach(b) < far ? { ...b, frame: 'kochan', brain: 'pack', motor: 'long' } : b;
+  });
+};
 
 export const game = {
   run: null, // the mission being sailed, from startRun()

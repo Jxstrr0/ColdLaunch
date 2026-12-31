@@ -27,4 +27,5 @@ export const everyday = {
   'gun-empty': [v('The gun is dry. Now we are only a boat.'), d('No shells left. None.')],
   'last-missile': [d('That is the last one in the hatches.'), v('Last one. Make it a good one.')],
   'turn-home': [v('End of the run. Coming about.')],
+  crippled: [v('She cannot take another. We are going home.')],
 };
