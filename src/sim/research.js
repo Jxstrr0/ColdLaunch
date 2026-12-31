@@ -20,10 +20,10 @@ export const LESSONS = {
 };
 // What to say about each new way a flight can end: [title, what to think about].
 export const WHY = {
-  wide: ['Landed wide', 'An autopilot is always a little off. Watch it, and nudge the marker onto the target.'],
+  wide: ['Landed wide', 'An autopilot is always a little off. Watch it, and nudge the amber cross onto the target.'],
   jammed: ['Lost the link', 'Their jamming cut your picture and your hands. A clean link gets through, and so does a missile with its own eyes.'],
-  fooled: ['Hit a dummy', 'It was a fake. Only a picture matcher can always tell.'],
-  empty: ['Found nothing there', 'The report was off, or the target had moved. Aim where it will be, and open the eye earlier.'],
+  fooled: ['Hit a decoy', 'It was a fake. Only a picture matcher can always tell.'],
+  empty: ['Found nothing there', 'The report was off, or the target had moved. Aim where it will be, and have it start looking earlier.'],
   hurt: ['Hit, but still standing', 'That one takes more than one hit. Send several, or something heavier.'],
 };
 export function cost(lab, id) {

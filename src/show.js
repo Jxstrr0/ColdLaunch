@@ -166,12 +166,16 @@ const DEFENCE = {
   'drone-down': e => A.crack(0.7, e.q),
   struck: () => A.hit(),
   lost: () => A.boom(0.8),
+  'hatch-out': () => A.broke('hatch'),
+  'gun-out': () => A.broke('gun'),
+  'radar-out': () => A.broke('radar'),
+  fixed: e => A.mended(e.o.kind),
   cover: e => A.away(e.c),
 };
 let shells = 0;
 function happen(run, e) {
   W.gunEvent(e);
-  hear(e);
+  if (!run.demo) hear(e);
   DEFENCE[e.on]?.(e);
   if (e.on === 'flying') {
     // hand the missile over from its launch to its flight
@@ -179,7 +183,7 @@ function happen(run, e) {
     const go = seenBy.get(l)?.go; // its smoke carries on from where the launch left it
     if (l) seenBy.set(e.f, { m: seenBy.get(l).m, roll: 0, gun: 0, tx: go?.tx, ty: go?.ty, tz: go?.tz }), seenBy.delete(l);
     e.f.eyes = run.sites.filter(m => m.radar && !m.dead); // for the side view afterwards
-    save.flown++;
+    if (!run.demo) save.flown++;
   }
   if (e.on === 'target-hit' || e.on === 'miss' || e.on === 'hurt') ended(e.f);
   if (e.on === 'splash' || e.on === 'shiphit') {
@@ -198,7 +202,9 @@ function happen(run, e) {
       if (navigator.vibrate) navigator.vibrate(120);
     }
   }
+  if (run.demo) return;
   if (e.on === 'lost') radio.hush(); // nothing else matters now
+  else if (run.damage.lost !== null) return;
   // once she is beaten, only what happens next matters
   // and when a hit knocks something out, what broke is the news
   const out = run.ev.some(e => /^(hatch|gun|radar)-out$/.test(e.on));

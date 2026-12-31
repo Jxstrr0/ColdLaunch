@@ -12,6 +12,7 @@ import { port, actEnd } from './port.js';
 import { visitLab } from './lab.js';
 import { NODES, canLearn } from '../sim/research.js';
 import { lesson } from '../teach.js';
+import { title } from './title.js';
 const TITLE = { won: 'Job done', part: 'Half the job', lost: 'They are still there' };
 let pick = null,
   end = null,
@@ -22,8 +23,8 @@ export const debrief = {
     const run = game.run;
     Object.assign(game, { paused: true, f: null });
     run.damage.home = true; // fires out, everybody back aboard
-    end = record(save.story, result(run));
-    save.story = end.state;
+    end = record(game.replay || save.story, result(run));
+    if (!game.replay) save.story = end.state;
     keep();
     const S = ended(run);
     pick = S.find(f => f.end !== 'hit') || S[0];
@@ -56,7 +57,7 @@ function draw(run) {
       <div class="con-screen chart"><canvas id="chart" role="img" aria-label="Side view of this missile's flight"></canvas></div>`
         : '<p>No missiles were fired.</p>'
     }`,
-    `<button class="con-key${told ? ' teach' : ''}" id="research">Research<small>${save.lab.data} data</small></button><button class="con-key red" id="next">Next patrol</button>`,
+    `<button class="con-key${told ? ' teach' : ''}" id="research">Research<small>${save.lab.data} data</small></button><button class="con-key red" id="next">${game.replay ? 'Title screen' : 'Next patrol'}</button>`,
   );
   if (S.length) side($('#chart'), pick);
   on('[data-n]', d => {
@@ -66,5 +67,5 @@ function draw(run) {
     $('#sheet .body').scrollTop = at;
   });
   on('#research', () => visitLab(() => (ashore(), draw(run))));
-  on('#next', () => go(ending(save.story) ? actEnd : port));
+  on('#next', () => go(game.replay ? title : ending(save.story) ? actEnd : port));
 }

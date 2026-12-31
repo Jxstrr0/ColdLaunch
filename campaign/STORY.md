@@ -88,5 +88,5 @@ Lines inside each ending change with what was kept from acts one and two.
 - `red/`: one file per mission, plus everyday radio lines and each act's endings.
 - `when` on a radio line can only ask about earlier missions, because the lines are picked when the mission opens.
 - `node tools/campaign.mjs` plays every way through the story and checks the lines.
-- Every line has a recording in `assets/voices`, named by `clip()` in `campaign.js` from who speaks and the exact words. Change a single letter and the line is shown but no longer heard, until it is recorded again (that costs credits, so ask Kelbo first). `node tools/voice-lines.mjs` lists the ones that are silent. A line meant to have no voice is marked `quiet: true`.
-- The boat's radio call sign is Ryabina, and the crew keep it on the {cruiser}.
+- Every line has a recording in `assets/voices`, named by `clip()` in `campaign.js` from who speaks and the exact words. Change a single letter and the line is shown but no longer heard, until it is recorded again (that costs credits, so ask Kelbo first). `node tools/voice-lines.mjs` lists the ones that are silent. The recordings are packed one file to a mission: save a new one as `assets/voices/<clip name>.mp3` and run `node tools/voice-pack.mjs`. A line meant to have no voice is marked `quiet: true`.
+- The boat's radio callsign is Ryabina, and the crew keep it on the {cruiser}.

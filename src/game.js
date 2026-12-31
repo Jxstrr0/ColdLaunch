@@ -19,6 +19,11 @@ try {
   // An older save may lack something added since.
   Object.assign(save, was, { story: { ...save.story, ...was.story }, lab: { ...save.lab, ...was.lab } });
 } catch {}
+// Sailing an old mission again. The story isn't touched, and your hatches go back to how they were.
+export const endReplay = () => {
+  game.replay = null;
+  if (save.stash) ((save.load = save.stash), delete save.stash);
+};
 export const keep = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(save));
@@ -40,6 +45,8 @@ export const loadFor = (ship, far = 0) => {
 
 export const game = {
   run: null, // the mission being sailed, from startRun()
+  replay: null, // the story as it stood then, while you sail an old mission again
+  held: false, // the menu is up, so everything stands still
   heard: {}, // radio lines already used this mission
   paused: true, // stops the ship, the shells and the missiles
   fast: false, // the captain gets on with it
@@ -48,6 +55,8 @@ export const game = {
   target: null, // the site picked on the ship screen
   hatch: 0, // and the hatch
 };
+
+if (save.stash) endReplay(); // the page was closed in the middle of one
 
 // Screens. Each is { name, enter(arg), leave(), frame(dt), camera(dt) }, all optional but name. go() switches.
 // desk: true keeps the ship's desk under the picture.

@@ -1,6 +1,6 @@
 // The gun's station on the ship's console: the live view above, the gun's controls below.
 // Hold a finger down to fire and drag to aim, on the thumb pad or on the view itself. Lift it, and the crew swings the gun
-// roughly towards whatever comes next. Ships with air defence missiles also get a key to hold them or let the crew launch,
+// roughly towards whatever comes next. Ships with interceptors also get a key to hold them or let the crew launch,
 // and tapping a threat on the scope spends one on it.
 //
 //   const gun = makeGunStation(el, { view })   once. el: where the controls go. view: the element over the 3D picture.
@@ -89,7 +89,7 @@ export function makeGunStation(el, { view }) {
   });
   addEventListener('keyup', e => keys.delete(e.key));
   addEventListener('blur', () => keys.clear());
-  // The crew's air defence missiles: let them launch, or save them.
+  // The crew's interceptors: let them launch, or save them.
   $('.cover').onclick = () => run && (run.cover.free = !run.cover.free);
   // Tap near a blip to pick it, and spend one of those on it if there are any.
   scope.onclick = e => {
@@ -149,9 +149,16 @@ export function makeGunStation(el, { view }) {
     G.want.pitch -= thumb.dy * k + (-ky * 0.35 + py * 0.5) * dt;
     thumb.dx = thumb.dy = 0;
     thumb.t += dt;
+    if (held || kx || ky || keys.has(' ')) (thumb.up = 0), (G.manned = true);
+    else thumb.up += dt;
+    // Looking on with your hands off? The crew keeps shooting until you take hold.
+    const near = nearest(run),
+      theirs = thumb.up > 2 && !!near?.k.hurt && near.d < 900;
+    if (theirs && G.manned) say('Crew firing. Hold to take over.', 2.5);
+    G.manned = !theirs;
+    if (theirs) return;
     G.trigger = (held && thumb.t > 0.1) || keys.has(' ');
-    if (held || kx || ky || keys.has(' ')) thumb.up = 0;
-    else if ((thumb.up += dt) > 0.7) swing(run);
+    if (thumb.up > 0.7) swing(run);
   }
 
   function frame(dt, cam) {
@@ -198,7 +205,7 @@ export function makeGunStation(el, { view }) {
       b.hidden = !v;
       b.classList.toggle('on', C.free && +n > 0 && !radarOut(run));
       b.setAttribute('aria-pressed', C.free);
-      b.innerHTML = `${n > 0 ? word : 'None left'}<small>${n} air defence</small>`;
+      b.innerHTML = `${n > 0 ? word : 'None left'}<small>${n} interceptor${n === 1 ? '' : 's'}</small>`;
     });
     let see = false;
     if (q) {

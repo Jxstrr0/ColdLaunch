@@ -109,7 +109,7 @@ function listen(run, dt) {
 }
 function send(run, w) {
   const site = run.sites.find(m => m.id === w.from);
-  if (w.from && (!site || site.dead)) return;
+  if ((w.from && (!site || site.dead)) || run.damage.lost !== null) return;
   const k = THREATS[w.kind],
     s = run.ship;
   let x, y, z;

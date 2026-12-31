@@ -12,7 +12,7 @@ export const fresh = (side = 'red') => ({ side, at: 0, facts: [], log: [] });
 export const holds = (when, facts) => !when || when.split(' ').every(w => w[0] === '!' ? !facts.includes(w.slice(1)) : facts.includes(w));
 
 // Every mission in order, each knowing which act it is in and whether it closes that act.
-const all = side => CAMPAIGNS[side].acts.flatMap((a, i) => a.missions.map((m, j) => ({ ...m, act: { n: i + 1, title: a.title, first: j === 0, last: j === a.missions.length - 1 } })));
+const all = side => CAMPAIGNS[side].acts.flatMap((a, i) => a.missions.map((m, j) => ({ ...m, act: { n: i + 1, title: a.title, later: a.later, opens: a.opens, first: j === 0, last: j === a.missions.length - 1 } })));
 
 // The next mission with its story changes already made, or null when there is no more story.
 export function open(state) {
@@ -40,6 +40,10 @@ export function record(state, result) {
   const lines = [...m.debrief[g], ...(m.debrief.always || [])].filter(l => holds(l.when, facts));
   return { state: { ...state, at: state.at + 1, facts, log: [...state.log, { id: m.id, grade: g, ...result, hit }] }, grade: g, lines };
 }
+
+// The story as it stood just before mission n (0 is the first), told again from its log.
+export const before = (state, n) => (state.log.length < n ? { ...state, at: n } : state.log.slice(0, n).reduce((s, r) => record(s, r).state, fresh(state.side)));
+export const acts = side => CAMPAIGNS[side].acts;
 
 // The closing scene, if the mission just recorded was the last of its act. Otherwise null.
 // Within an act's list the first ending that fits wins.

@@ -34,7 +34,7 @@ export const EVENTS = [
   'struck', // { q, n } it got through and cost n of the hull
   'drone', // { q } a practice drone is up, and drone-down when it is shot
   'gun-hit', // { q } a shell has hit it, but it is still coming; also gun-hot and gun-empty
-  'cover', // { c, q } the crew launches an air defence missile (c) at q
+  'cover', // { c, q } the crew launches an interceptor (c) at q
   'cover-miss', // { c, q } it went past
   'cover-out', // { } the last one is gone
   'hull-low', // { }
