@@ -91,6 +91,8 @@
   z-index: 5;
 }
 #tabs { display: flex; gap: 7px; }
+/* She has been hit too often: the lights are out. */
+#desk[inert] { filter: brightness(.42) saturate(.6); }
 /* A missile that asks something asks it here, above the station. A phone's desk grows to make room. */
 #ask { display: grid; }
 #ask:not(:has(> :not([hidden]))) { display: none; }
@@ -211,6 +213,7 @@
 
 /* Names of places on the coast. */
 .tag { position: absolute; left: 0; top: 0; color: #fff; text-align: center; font: 600 calc(15px * var(--big, 1))/1.15 Oswald, 'Arial Narrow', Arial, sans-serif; text-shadow: 0 1px 3px #000c; white-space: nowrap; }
+.tag b { display: block; font-weight: inherit; }
 .tag::after { content: ''; display: block; width: 2px; height: var(--stem, 20px); margin: 3px auto 0; background: #fff; }
 .tag.below { display: flex; flex-direction: column-reverse; align-items: center; }
 .tag.on { color: #ffd45c; }

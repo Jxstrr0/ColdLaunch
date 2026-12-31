@@ -117,6 +117,7 @@
 .con-count { display: inline-flex; gap: 2px; font: 600 25px/1.3 Oswald, 'Arial Narrow', Arial, sans-serif; }
 .con-count i { height: 1.3em; overflow: hidden; padding: 0 4px; border-radius: 2px; color: #1a1712; font-style: normal; text-shadow: none; background: #efe6cd; position: relative; }
 .con-count i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#000c, #0000 32% 66%, #000b); }
+.con-count u::before { content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9'; white-space: pre; }
 .con-count u { display: block; text-decoration: none; transition: transform 0.16s cubic-bezier(0.3, 1.5, 0.6, 1); }
 
 /* A bat-handled switch on the left of a key. It throws over when the key's meaning changes. */

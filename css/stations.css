@@ -5,8 +5,8 @@
 .ms-act { grid-row: 3; }
 .ms-targets .con-key { flex: 1 1 0; min-width: 0; padding-inline: 5px; font-size: 16px; }
 .ms-targets b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Four of them: the names wrap, or "Contact two" and "Contact three" would look the same. */
-.ms-targets:has(:nth-child(4)) b { white-space: normal; font-size: 15px; line-height: 1.1; }
+/* Three or more: the names wrap, or "Contact two" and "Contact three" would look the same. */
+.ms-targets:has(:nth-child(3)) b { white-space: normal; font-size: 15px; line-height: 1.1; padding-bottom: 2px; }
 .ms-targets:has(:nth-child(4)) small { font-size: 12px; white-space: nowrap; }
 .ms-targets:has(:nth-child(4)) .con-key { padding-inline: 2px; }
 .ms-targets .down { text-decoration: line-through; }
@@ -64,6 +64,11 @@
 .ms-hatches .opening::before, .ms-hatches .empty::before { transform: rotateX(99deg); }
 .ms-hatches .opening { background: radial-gradient(ellipse at 50% 60%, #ffcf7a, #b5480f 55%, #140a05); color: #fff; }
 .ms-hatches .loading::before { filter: brightness(0.6); }
+
+/* Hit: the lid is scorched, crossed out and stuck. An amber edge means the repair crew is at it. */
+.ms-hatches .out { --lid: #37302b; color: #fff1d8; }
+.ms-hatches .out::after { content: ''; position: absolute; z-index: -1; inset: 3px; opacity: .75; background: linear-gradient(to top right, #0000 46%, #c8321c 47% 53%, #0000 54%), linear-gradient(to bottom right, #0000 46%, #c8321c 47% 53%, #0000 54%); }
+.ms-hatches .crew { box-shadow: 0 0 0 2px #14100e, 0 0 0 4px var(--amber); }
 
 .ms-act { display: flex; gap: 9px; padding: 0 2px 2px; }
 .ms-act > * { flex: 1 1 0; min-width: 0; }

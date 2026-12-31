@@ -11,10 +11,16 @@ const VIEWS = {
   group: [1000, 560, { ships: group, of: 'lead', eye: [-170, 34, 190], at: [50, 4, 0], fov: 50, t: 5 }],
   hit: [1000, 560, { ships: [{ id: 'd', model: 'destroyer', L: 300, z: 0, heading: 1.2 }], dead: ['d'], of: 'd', eye: [-120, 32, 60], at: [0, 10, 0], fov: 55, t: 22 }],
   disguise: [1000, 560, { ships: [{ id: 'b', model: 'barge', dummy: true, L: 300, z: 0, heading: 1.3 }], of: 'b', eye: [-110, 22, 50], at: [0, 6, 0], fov: 50, t: 3 }],
+  hurt: [1000, 560, { eye: [44, 15, 40], at: [0, 5, 0], fov: 50, t: 9, hits: [{ x: 14, z: 6, y: 4, big: true, at: 1 }, { x: -12, z: 2, at: 5 }, { x: -24, z: 4, at: 7.5 }] }],
+  hurtlate: [1000, 560, { eye: [38, 13, 34], at: [2, 5, 0], fov: 50, t: 50, hits: [{ x: 14, z: 6, y: 4, big: true, at: 1 }, { x: -12, z: 2, at: 5 }, { x: 4, z: 4, at: 7.5 }] }],
+  hurtcruiser: [1000, 560, { own: 'cruiser', eye: [110, 24, 90], at: [6, 9, 0], fov: 50, t: 9, hits: [{ x: 40, z: 10, y: 6, big: true, at: 1 }, { x: -12, z: 3, at: 4 }, { x: 0, z: 10, y: 5, big: true, at: 6 }, { x: 24, z: 4, at: 7 }] }],
+  scar: [900, 560, { eye: [22, 9, 24], at: [6, 4, 0], fov: 45, t: 60, hits: [{ x: 14, z: 6, y: 4, big: true, at: 1 }, { x: 2, z: 2, at: 5 }, { x: 24, z: 2, at: 7.5 }] }],
+  lost: [1000, 560, { eye: [60, 18, 66], at: [0, 4, 0], fov: 50, t: 16, hull: 2, hits: [{ x: 6, z: 6, y: 4, big: true, at: 1 }] }],
+  lostcruiser: [1000, 560, { own: 'cruiser', eye: [150, 34, 130], at: [0, 8, 0], fov: 50, t: 26, hull: 4, hits: [{ x: 30, z: 10, y: 6, big: true, at: 1 }, { x: -30, z: 10, y: 6, big: true, at: 2 }] }],
   bared: [1000, 560, { ships: [{ id: 'b', model: 'barge', dummy: true, L: 300, z: 0, heading: 1.3 }], dead: ['b'], of: 'b', eye: [-110, 22, 50], at: [0, 6, 0], fov: 50, t: 4 }],
 };
 for (const [n, [w, h, o]] of Object.entries(VIEWS)) {
-  if (only && n !== only) continue;
+  if (only && !only.split(',').includes(n)) continue;
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +scale }); p.on('console', m => !/GPU stall|GL Driver/.test(m.text()) && console.log(m.type(), m.text().slice(0, 300))); p.on('pageerror', e => console.log('ERR', e.message));
   await p.goto(`http://localhost:${srv.address().port}/tools/fleetlook.html`); await p.waitForFunction(() => document.title === 'ready' && window.LOOK, null, { timeout: 30000 });
   console.log(n, JSON.stringify(await p.evaluate(o => LOOK(o), o))); await p.screenshot({ path: `${out}/${n}.png` }); await p.close();
