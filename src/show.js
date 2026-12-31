@@ -74,8 +74,18 @@ function lift(l, dt) {
     x = p.x + bx * far,
     z = p.z + bz * far,
     y = y0 + 1 + (30 - y0) * (1 - (1 - up) ** 2) - (up === 1 && !go ? (t - 1.8) * 2 : 0);
-  s.m.group.position.set(x, y, z);
-  s.m.group.rotation.set(0, -l.bear, Math.PI / 2 - tip * tip * (3 - 2 * tip) * (Math.PI / 2 - 0.12));
+  const ease = tip * tip * (3 - 2 * tip);
+  if (W.hatchTube(i)) {
+    // out of a side tube: thrown ahead of the ship, nose a little up, then round to the target
+    const h = (s.h ??= -W.ship.rotation.y),
+      out = 26 * (1 - (1 - up) ** 2) * (1 - Math.min(1, go)),
+      turn = Math.atan2(Math.sin(l.bear - h), Math.cos(l.bear - h));
+    s.m.group.position.set(x + Math.cos(h) * out, y, z + Math.sin(h) * out);
+    s.m.group.rotation.set(0, -(h + turn * ease), (Math.PI / 12 + Math.sin(up * Math.PI) * 0.35) * (1 - ease) + 0.12 * ease);
+  } else {
+    s.m.group.position.set(x, y, z);
+    s.m.group.rotation.set(0, -l.bear, Math.PI / 2 - ease * (Math.PI / 2 - 0.12));
+  }
   s.m.burn(go > 0 ? 1.7 : 0);
   if (up < 1 && Math.random() < dt * 40) W.puff(p.x, y - 5, p.z, 0.9, 1.4, '#ffffff', '#cfcbc0', [0, -3, 0], 1.8);
   if (go > 0)
@@ -175,7 +185,8 @@ function ended(f) {
   const loud = mine ? 1 : 0.4;
   if (f.end === 'hit' || f.end === 'hurt' || f.end === 'fooled') {
     if (f.m.dead) W.wreck(f.m);
-    W.blast(x, y + 6, z, 1.9);
+    if (f.m.kind === 'ship') W.blast(f.x, Math.max(4, f.y), f.z, 1.5, ['#8d999b', '#5c6668', '#2b3130']);
+    else W.blast(x, y + 6, z, 1.9);
     A.boom(loud);
     if (mine) feel.quake = 1.6;
   } else if (f.end === 'light' || f.end === 'flat') {

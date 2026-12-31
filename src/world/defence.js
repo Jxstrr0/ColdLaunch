@@ -1,7 +1,7 @@
 // What comes at the ship, the ship's own guns turning and firing, and their tracer.
 import * as T from 'three';
 import { scene, mesh, box, cyl, std, rv, dark, pale } from './kit.js';
-import { ship, mounts } from './ship.js';
+import { ship, mounts, refits } from './ship.js';
 import { sway } from '../sim/defence.js';
 import { puff, blast, splash, chunk } from './fx.js';
 const O = new T.Object3D(),
@@ -54,11 +54,12 @@ let fired = 0,
   lit = 0,
   guns = [],
   kit = null,
+  fitted = -1,
   wet = null;
 
 export function tick(dt, run, cam) {
   const G = run.gun;
-  if (kit !== run.kit) (kit = run.kit), (guns = mounts(kit.mounts)); // another ship, other guns
+  if (kit !== run.kit || fitted !== refits) (kit = run.kit), (fitted = refits), (guns = mounts(kit.mounts).filter(g => g.turn)); // another ship, other guns
   G.mounts.forEach((m, i) => {
     const o = guns[i];
     if (!o?.turn) return;

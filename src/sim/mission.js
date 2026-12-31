@@ -217,7 +217,7 @@ function fly(run, f, dt, inp) {
     else f.m.dead = true;
   }
   if (f.end === 'hurt') return run.ev.push({ on: 'hurt', f, target: f.m });
-  run.ev.push({ on: f.end === 'hit' ? 'target-hit' : 'miss', f, target: f.m });
+  run.ev.push({ on: f.end === 'hit' || (f.end === 'fooled' && f.m.dead) ? 'target-hit' : 'miss', f, target: f.m });
 }
 
 // Time to go home? When nothing is left to fire or to fire at, once the last missile is down.

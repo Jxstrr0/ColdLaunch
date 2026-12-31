@@ -45,14 +45,16 @@ export function build(place) {
   shore.traverse(q => q.geometry?.dispose());
   shore.clear();
   views.clear();
-  place.forEach((m, i) => {
-    const before = place[i - 1],
-      after = place[i + 1];
+  const S = place.shore || place; // ships are drawn by ships.js
+  S.forEach((m, i) => {
+    const before = S[i - 1],
+      after = S[i + 1];
     site(m, before ? (before.z + m.z) / 2 : m.z - 1300, after ? (after.z + m.z) / 2 : m.z + 1300);
   });
 }
 function site(m, z0, z1) {
-  const v = { dish: null, guns: [] };
+  const v = { dish: null, guns: [] },
+    bare = m.kind === 'ship'; // only the coast behind a ship
   seed((40 + m.seed * 100) | 0);
   const x0 = 200,
     x1 = m.L + 1100,
@@ -101,6 +103,7 @@ function site(m, z0, z1) {
   tr.count = c;
   tr.computeBoundingSphere();
   shore.add(tr);
+  if (bare) return;
   const s = new T.Group();
   s.position.set(tx, 6, tz);
   shore.add(s);
@@ -160,12 +163,13 @@ function site(m, z0, z1) {
 // Swap a target for its rubble.
 export function wreck(m) {
   const v = views.get(m);
+  if (!v) return; // a ship settles by itself
   v.main.visible = false;
   v.rub.visible = true;
 }
 // Where a site's guns fire from, picked at random.
 export function muzzle(m, out) {
-  const g = views.get(m)?.guns;
+  const g = views.get(m)?.guns || m.guns3d;
   return g?.length ? g[(Math.random() * g.length) | 0].getWorldPosition(out) : null;
 }
 // Dishes and guns follow the nearest missile.

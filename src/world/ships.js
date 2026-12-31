@@ -1,0 +1,132 @@
+// The ships a missile can be sent at, and the friendly ones it must not hit. Where they are and how they move is in
+// sim/ships.js; this only draws them. Models are assets/models/<model>.glb, built by tools/blender/fleet.py.
+import * as T from 'three';
+import { scene, mesh, std, rv } from './kit.js';
+import { ride, wakes } from './sea.js';
+import { puff } from './fx.js';
+import { loadModel } from './ship.js';
+import { spot } from '../sim/land.js';
+import { HULLS } from '../data/targets.js';
+
+const models = {}; // model name -> a promise of its scene, loaded once and copied for each ship
+const V = new T.Vector3();
+let afloat = []; // what is on show: { m, g, parts... }
+
+/** Put a mission's ships on the water. The last mission's are taken away. */
+export function build(place) {
+  for (const s of afloat) scene.remove(s.g, ...(s.boats || []));
+  wakes([]);
+  afloat = place.filter(m => m.kind === 'ship').map(m => {
+    const s = { m, g: new T.Group(), sit: { y: 0, pitch: 0, roll: 0 }, radars: [], guns: [], sheets: [], smoke: [], fire: [], down: 0, lean: m.seed % 2 ? 1 : -1, puff: 0, boats: null };
+    s.g.rotation.order = 'YXZ';
+    scene.add(s.g);
+    (models[m.model] ||= loadModel(m.model)).then(model => dress(s, model)).catch(e => {
+      console.warn(`The ${m.model} did not load, so she is a plain hull.`, e);
+      const { long, wide } = HULLS[m.model];
+      mesh(new T.BoxGeometry(long * 0.9, 9, wide), std('#8d999b'), s.g, 0, 2, 0);
+    });
+    return s;
+  });
+}
+function dress(s, model) {
+  const g = model.clone(); // shares the shapes and the paint
+  g.traverse(o => {
+    const list = /^radar/.test(o.name) ? s.radars : /^gun_\d$/.test(o.name) ? s.guns : /^sheet/.test(o.name) ? s.sheets : /^smoke/.test(o.name) ? s.smoke : /^fire/.test(o.name) ? s.fire : null;
+    list?.push(o);
+  });
+  s.g.add(g);
+  s.m.guns3d = s.guns; // where fx.js starts the tracer
+}
+
+// Hit: everyone gets away in good time. A few rafts and a boat with an orange cover lie off her side.
+const orange = std('#d8702a'),
+  black = std('#23282a'),
+  raft = new T.TorusGeometry(1.7, 0.6, 6, 12).rotateX(Math.PI / 2),
+  tent = new T.ConeGeometry(1.6, 1.5, 8),
+  boat = new T.CapsuleGeometry(1.1, 4.5, 3, 8).rotateZ(Math.PI / 2);
+function boatsAway(s) {
+  s.boats = [0, 1, 2, 3, 4].map(i => {
+    const g = new T.Group();
+    if (i) mesh(raft, black, g, 0, 0.3, 0), mesh(tent, orange, g, 0, 1.2, 0);
+    else mesh(boat, orange, g, 0, 0.6, 0);
+    g.userData = { along: (i - 2) * 11 + rv(5), off: 0, far: 26 + rv(14) + (i % 2) * 9 };
+    scene.add(g);
+    return g;
+  });
+}
+
+export function tick(dt, clock, flights) {
+  for (const s of afloat) {
+    const { m, g, sit } = s,
+      { long, wide } = m.hull,
+      [x, , z] = spot(m),
+      r = ride(x, z, m.heading, clock, long, wide),
+      k = 1 - Math.exp(-2.5 * Math.min(0.1, dt));
+    sit.y += (r.y * 0.8 - sit.y) * k;
+    sit.pitch += (r.pitch * 0.7 - sit.pitch) * k;
+    sit.roll += (r.roll * 0.6 - sit.roll) * k;
+    if (m.dead) s.down = Math.min(1, s.down + dt / 25); // settles, leans over and stays there
+    const low = m.dummy ? 0 : s.down;
+    g.visible = !m.hidden;
+    g.position.set(x, sit.y - low * m.hull.high * 0.14, z);
+    g.rotation.set(sit.roll + low * 0.17 * s.lean, -m.heading, sit.pitch - low * 0.02);
+    if (!m.dead && !m.dummy) s.radars.forEach((q, i) => (q.rotation.y = clock * (i ? -0.7 : 1.1) + m.seed));
+    if (!m.dead && s.guns.length) aim(s, x, z, flights);
+    // the painted sheets of a barge in disguise fall outwards, one after another
+    if (m.dead)
+      s.sheets.forEach((q, i) => {
+        const t = Math.min(1, Math.max(0, s.down * 25 - i * 0.35) / 1.6),
+          out = t * t * 1.9;
+        if (q.name === 'sheet_5') q.rotation.z = -out;
+        else q.rotation.x = q.name.endsWith('p') ? -out : out;
+      });
+    burn(s, dt);
+    if (m.dead && !m.dummy) lower(s, dt, clock, x, z);
+  }
+  // the nearest three under way get a wake
+  wakes(
+    afloat
+      .filter(s => s.m.way > 0.3 && !s.m.hidden)
+      .slice(0, 3)
+      .map(({ m }) => ({ x: m.L, z: spot(m)[2], heading: m.heading, speed: m.way, long: m.hull.long, wide: m.hull.wide })),
+  );
+}
+// Guns follow the nearest missile.
+function aim(s, x, z, flights) {
+  let f = null,
+    near = 2500;
+  for (const q of flights) {
+    const d = Math.hypot(q.x - x, q.z - z);
+    if (d < near) [f, near] = [q, d];
+  }
+  for (const q of s.guns) q.rotation.y = f ? Math.atan2(z - f.z, f.x - x) + s.m.heading : q.position.x < 0 ? Math.PI : 0;
+}
+// Smoke once she is hurt, fire and thick smoke once she is finished, thinning out after a while.
+function burn(s, dt) {
+  const { m } = s,
+    hurt = m.dead || m.hp < (m.full ??= m.hp);
+  if (!hurt || !s.fire.length || dt < 0.002) return;
+  s.age = (s.age || 0) + dt;
+  if ((s.puff -= dt) > 0) return;
+  s.puff = m.dead ? 0.09 + Math.min(0.25, s.age * 0.003) : 0.3;
+  const at = s.fire[(Math.random() * (m.dead ? s.fire.length : 1)) | 0].getWorldPosition(V),
+    size = m.hull.long / 80;
+  puff(at.x + rv(4), at.y + 1, at.z + rv(4), 1.6 * size, 5.5, '#38332f', '#8f8a82', [4 + rv(3), 9 + rv(3), rv(3)], 3.4);
+  if (m.dead && s.age < 60) puff(at.x + rv(5), at.y, at.z + rv(4), 1.1 * size, 0.7, '#ffcf6a', '#d9481c', [2, 7, rv(3)], 0.8);
+}
+function lower(s, dt, clock, x, z) {
+  if (s.down < 0.12) return;
+  if (!s.boats) boatsAway(s);
+  const c = Math.cos(s.m.heading),
+    n = Math.sin(s.m.heading);
+  for (const b of s.boats) {
+    const u = b.userData,
+      side = -s.lean * (s.m.hull.wide / 2 + 3 + u.off); // away from the side she leans to
+    u.off += (u.far - u.off) * (1 - Math.exp(-0.08 * dt));
+    const bx = x + c * u.along - n * side,
+      bz = z + n * u.along + c * side,
+      r = ride(bx, bz, s.m.heading, clock, 5, 3);
+    b.position.set(bx, r.y, bz);
+    b.rotation.set(r.roll * 0.7, -s.m.heading, r.pitch * 0.7, 'YXZ');
+  }
+}
