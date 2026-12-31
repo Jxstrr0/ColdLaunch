@@ -16,7 +16,7 @@ export { ship, kit, setShip, hatch, hatchAt, hatchTube, from } from './ship.js';
 export { onModel } from './models.js';
 export { makeMissile } from './missile.js';
 export { loadMissile } from './missile-model.js';
-export { puff, blast, strike, splash, shootAt, exhaust, skim, sparks, flak, flare } from './fx.js';
+export { puff, blast, strike, shock, splash, shootAt, exhaust, skim, sparks, flak, flare } from './fx.js';
 export * as launch from './launch.js';
 import { emit, bright } from './smoke.js';
 export { emit };
@@ -33,6 +33,12 @@ export const { ready } = fx;
 export function build(place) {
   coast.build(place);
   ships.build(place);
+}
+
+/** The sea and sky are only drawn round one camera. Move them before drawing from another, then move them back. */
+export function around(cam) {
+  sky.around(cam);
+  sea.around(cam);
 }
 
 // Seconds since the page opened: waves, radar dishes and the ship's roll all run off this one clock.

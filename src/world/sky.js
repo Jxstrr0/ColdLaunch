@@ -302,12 +302,14 @@ export function shine(x, y, z) {
   sun.position.y = Math.max(0.32, sun.position.y);
   sun.position.normalize().multiplyScalar(200).add(sun.target.position);
 }
+/** Put the sky round this camera. */
+export const around = cam => dome.position.copy(cam.position);
 const last = new T.Vector3(),
   move = new T.Vector3();
 let seen = false;
 export function tick(dt, clock, cam) {
   S.time.value = clock;
-  dome.position.copy(cam.position);
+  around(cam);
   if (k < 1) blend(Math.min(1, k + dt / took));
   if (rain.visible && dt > 0) {
     move.subVectors(cam.position, last).divideScalar(dt);

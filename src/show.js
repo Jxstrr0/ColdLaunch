@@ -163,7 +163,11 @@ const DEFENCE = {
   'gun-hit': e => A.tink(e.q),
   stopped: e => A.crack(0.9, e.q),
   'drone-down': e => A.crack(0.7, e.q),
-  struck: () => A.hit(),
+  struck(e, run) {
+    A.hit();
+    feel.quake = Math.max(feel.quake, 1);
+    if (run.gun.sighting) W.shock(W.woundAt(e.q.at), cam);
+  },
   lost: () => A.boom(0.8),
   cover: e => A.away(e.c),
 };
@@ -171,7 +175,7 @@ let shells = 0;
 function happen(run, e) {
   W.gunEvent(e);
   hear(e);
-  DEFENCE[e.on]?.(e);
+  DEFENCE[e.on]?.(e, run);
   if (e.on === 'flying') {
     // hand the missile over from its launch to its flight
     const l = [...seenBy.keys()].find(q => q.h?.i === e.f.hatch && q.from);
@@ -201,8 +205,9 @@ function happen(run, e) {
   // once she is beaten, only what happens next matters
   // and when a hit knocks something out, what broke is the news
   const out = run.ev.some(e => /^(hatch|gun|radar)-out$/.test(e.on));
-  if ((!run.beaten && run.damage.lost === null && !out) || (e.on !== 'shiphit' && e.on !== 'struck')) radio.call(e.on, { n: e.n, target: e.target?.id });
-  if (!run.beaten && run.damage.lost === null) teach.hear(e, run);
+  if (run.damage.lost !== null && e.on !== 'lost') return; // the crew is leaving her: no more reports from the guns
+  if ((!run.beaten && !out) || (e.on !== 'shiphit' && e.on !== 'struck')) radio.call(e.on, { n: e.n, target: e.target?.id });
+  if (!run.beaten) teach.hear(e, run);
 }
 
 // A missile's last moment, wherever you are looking.

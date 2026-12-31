@@ -67,7 +67,8 @@ export function place({ x, z, heading }, moved, clock) {
   ship.rotation.set(sit.roll + hurt.lean, -heading, sit.pitch + hurt.nose);
   wake(x, z, heading, moved, long, wide);
   aboard.radars.forEach((r, i) => (r.rotation.y += hurt.blind && !i ? 0 : spin * [1.6, -0.9, 0.35, 0.5][i]));
-  // Spray: low and steady at the bow, white water astern, and a burst thrown up when she puts her nose into a wave.
+  // Spray: low and steady at the bow, white water astern, and a burst thrown up when she puts her nose into a wave
+  // under way. One that is stopped and settling only wallows.
   const wash = (x, y, z, r, life, up, side, grow, cover) => {
     from(x, 0, z, V);
     const h = heightAt(V.x, V.z, clock);
@@ -90,7 +91,7 @@ export function place({ x, z, heading }, moved, clock) {
   if (any() < moved * 0.4) wash(2 - long / 2, 0.2, (any() - 0.5) * wide * 0.7, 1, 1.5, 1, 0, 1.6, 0.4);
   from(bow, 0, 0, V);
   const dip = heightAt(V.x, V.z, clock) - (sit.y + Math.sin(sit.pitch) * bow);
-  if (dip > 1.1 && dipped <= 1.1 && moved > 0) {
+  if (dip > 1.1 && dipped <= 1.1 && moved > 0 && hurt.down < 0.4) {
     // the harder she falls into it, the higher it goes
     const hard = Math.min(1.5, 0.75 + (dip - dipped) / Math.max(0.02, moved) / 5) * Math.sqrt(big);
     for (let i = 0; i < 8; i++) sheet(bow + 1 - (i >> 1) * 3.2 * big, i % 2 ? 1 : -1, (4.4 - (i >> 1) * 0.6) * hard, 1.2 + any() * 0.5, 0.95);
