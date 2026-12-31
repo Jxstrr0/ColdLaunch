@@ -14,6 +14,7 @@ export default {
       { who: 'captain', say: 'With Farrow Island dark, they do not know we are here.', when: 'farrow' },
       { who: 'captain', say: 'Farrow Island still sees us. Somebody over there is already making coffee.', when: '!farrow' },
       { who: 'captain', say: 'Four big ships, at anchor, in a row, in the open. I was given a bicycle like that once. It was also not real.' },
+      { who: 'captain', say: 'We stay out here, past their guns. Our missiles will find the way in. You find whatever comes back.' },
     ],
     intel: [
       { say: 'Four contacts at anchor in Marl Roads.', sure: true },
