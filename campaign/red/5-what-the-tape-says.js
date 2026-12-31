@@ -1,6 +1,6 @@
 // The choice is made with the weapons: Fonar orders the listening cabin destroyed, and you can simply not do it.
 export default {
-  id: 'm5', title: 'What the Tape Says', side: 'red', ship: 'missileboat', light: 'storm', sea: 'heavy', stage: 2,
+  id: 'm5', title: 'What the Tape Says', side: 'red', ship: 'boat', light: 'storm', sea: 'heavy', stage: 2,
   port: [
     { who: 'fonar', say: 'You will hand over the casing when you return. You will not photograph it.', when: 'casing' },
     { who: 'radar', say: 'I have photographed it.', when: 'casing' },
@@ -27,9 +27,9 @@ export default {
   ],
   radio: [
     { on: 'start', who: 'captain', say: 'Storm is coming up behind us. It may be the only friend we have today.' },
-    { on: 'leg', leg: 2, who: 'blue', say: 'Eastern boat, {blue} again. You are about to destroy the only thing that proves I told you the truth.' },
-    { on: 'leg', leg: 2, who: 'fonar', say: 'Ryabina, do not listen to the open channel. Fire on the cabin.' },
-    { on: 'leg', leg: 2, who: 'captain', say: 'I sail. You shoot. I said it on the first day.' },
+    { on: 'leg', n: 2, who: 'blue', say: 'Eastern boat, {blue} again. You are about to destroy the only thing that proves I told you the truth.' },
+    { on: 'leg', n: 2, who: 'fonar', say: 'Ryabina, do not listen to the open channel. Fire on the cabin.' },
+    { on: 'leg', n: 2, who: 'captain', say: 'I sail. You shoot. I said it on the first day.' },
     { on: 'incoming', who: 'radar', say: 'Two coming in! One high, one low!' },
     { on: 'target-hit', target: 'corran', who: 'radar', say: 'Their radar is down. We are a ghost again.' },
     { on: 'target-hit', target: 'corranguns', who: 'captain', say: 'Ridge is quiet. That is our way home.' },
@@ -37,7 +37,7 @@ export default {
     { on: 'target-hit', target: 'cabin', who: 'radar', say: 'The open channel has gone silent, Captain.' },
     { on: 'turn-home', who: 'captain', say: 'Coming about, into the weather. Hold on.' },
   ],
-  sets: [{ fact: 'tape', when: '!cabin' }],
+  sets: [{ fact: 'tape', when: '!cabin' }, { fact: 'evidence', when: '!cabin' }, { fact: 'evidence', when: 'casing' }],
   debrief: {
     won: [{ who: 'captain', say: 'Radar down, guns down, and we are still a boat. Well done, Weapons.' }],
     part: [{ who: 'captain', say: 'Half the job, and a hard run home. I have had worse days. Not many.' }],
