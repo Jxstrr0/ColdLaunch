@@ -43,8 +43,13 @@ const passage = off => [
 ];
 const PLACES = {
   m1: { route: pass(1300), gannet: { z: 0, L: 1900, seed: 1 }, gannetguns: { z: 1300, L: 1950, seed: 2.7 } },
-  m2: { route: pass(1300), harrow: { z: 0, L: 2050, seed: 2.7 }, mast: { z: 1300, L: 1900, seed: 5.2 } },
-  m3: { route: pass(400, -50), sallow: { z: 0, L: 2600, seed: 4.4, ridge: RIDGE } },
+  // North is the smaller z. She comes to the mast first, which is good practice for the bunker.
+  m2: { route: pass(1300), harrow: { z: 1300, L: 2050, seed: 2.7 }, mast: { z: 0, L: 1900, seed: 5.2 } },
+  // One target, a long way in, so she stays in front of the inlet long enough for three or four tries.
+  m3: {
+    route: [[-1500, -1300], [-450, -650], [-50, -350], [-50, 600], [-550, 950], [-1600, 1500]],
+    sallow: { z: 0, L: 2600, seed: 4.4, ridge: RIDGE },
+  },
   m4: { route: pass(1350), lantern: { z: 0, L: 1950, seed: 6.1 }, cutler: { z: 1350, L: 2100, seed: 3.6 } },
   m5: {
     route: pass(2500, -50), // close in: the ridge guns are a long way up their inlet

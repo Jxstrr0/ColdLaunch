@@ -1,7 +1,8 @@
 // Sky, light, fog and rain. Each kind of weather is a row of data, so a mission only has to name one.
 import * as T from 'three';
 import { scene } from './kit.js';
-import { noise, setSea } from './sea.js';
+import { setSea } from './sea.js';
+import { AIR as S, GLSL } from './air.js';
 
 // zenith, horizon: sky colours (fog takes the horizon's). cloud: 0 clear to 1 solid. dark: how heavy the cloud looks.
 // sun: strength of the low sun, sunAt: its direction. sky, ground, fill: soft light from above and below.
@@ -57,14 +58,14 @@ export const LIGHT = {
     near: 90,
     far: 2300,
     rain: 1,
-    deep: '#101d20',
-    lit: '#41585a',
+    deep: '#17282b',
+    lit: '#4c6666',
     foam: '#c3ccca',
   },
   fog: {
     zenith: '#8d9696',
     horizon: '#b3b8b4',
-    cloud: 0.3,
+    cloud: 0.1,
     dark: 0.1,
     sunCol: '#fff3dd',
     sun: 0.7,
@@ -156,17 +157,6 @@ let from = null,
   k = 1,
   took = 0;
 
-const S = {
-  zenith: { value: now.zenith },
-  horizon: { value: now.horizon },
-  sunCol: { value: now.sunCol },
-  dir: { value: now.dir },
-  cloud: { value: 0 },
-  dark: { value: 0 },
-  sun: { value: 0 },
-  time: { value: 0 },
-  noise: { value: noise },
-};
 const dome = new T.Mesh(
   new T.SphereGeometry(4600, 32, 20),
   new T.ShaderMaterial({
@@ -176,20 +166,11 @@ const dome = new T.Mesh(
     uniforms: S,
     vertexShader:
       'varying vec3 p; void main(){ p = position; gl_Position = (projectionMatrix * modelViewMatrix * vec4(position, 1.)).xyww; }', // as far off as can be
-    fragmentShader: `
-varying vec3 p; uniform vec3 zenith, horizon, sunCol, dir; uniform float cloud, dark, sun, time; uniform sampler2D noise;
+    defines: { FINE: 1 },
+    fragmentShader: `varying vec3 p;
+${GLSL}
 void main(){
-  vec3 d = normalize(p); float h = max(d.y, 0.), glow = max(dot(d, dir), 0.);
-  vec3 c = mix(horizon, zenith, pow(h, .45));
-  // Clouds are a flat sheet overhead, so they bunch up towards the horizon like real ones.
-  vec2 q = d.xz / (h + .16) * .11 + time * vec2(-.0016, -.0011);
-  float a = texture2D(noise, q).b, b = texture2D(noise, q * 2.7 + time * .0009).b, e = texture2D(noise, q * 7.1).b, n = a * .56 + b * .3 + e * .14;
-  float sheet = smoothstep(.78 - cloud * .62, .98 - cloud * .42, n), belly = smoothstep(.3, .75, a * .5 + b * .5);
-  vec3 bright = mix(horizon * 1.08, sunCol, .12 * min(1., sun)) , heavy = mix(horizon, zenith, .75) * (1. - dark * .55);
-  float show = smoothstep(.015, .2, h);
-  c += sunCol * sun * (pow(glow, 7.) * .11 + pow(glow, 1400.) * 5. * (1. - sheet));
-  c = mix(c, mix(heavy, bright, belly) + sunCol * sun * pow(glow, 10.) * .12 * (1. - dark * .5), sheet * show);
-  gl_FragColor = vec4(c, 1.); // no tone mapping, because fog isn't mapped either and the two have to meet at the horizon
+  gl_FragColor = vec4(skyAt(normalize(p), 0.), 1.); // no tone mapping, because fog isn't mapped either and the two have to meet at the horizon
   #include <colorspace_fragment>
 }`,
   }),
@@ -232,9 +213,9 @@ const rain = (() => {
       transparent: true,
       depthWrite: false,
       uniforms: U,
-      vertexShader: `attribute float end; uniform vec3 fall, slide; varying float a; void main(){ vec3 p = (fract(position + slide) - .5) * ${BOX}.; a = 1. - smoothstep(6., ${BOX / 2}., length(p)); p -= fall * end * .045; gl_Position = projectionMatrix * viewMatrix * vec4(p + cameraPosition, 1.); }`,
+      vertexShader: `attribute float end; uniform vec3 fall, slide; varying float a; void main(){ vec3 p = (fract(position + slide) - .5) * ${BOX}.; a = 1. - smoothstep(6., ${BOX / 2}., length(p)); p -= fall * end * .032; gl_Position = projectionMatrix * viewMatrix * vec4(p + cameraPosition, 1.); }`,
       fragmentShader:
-        'uniform vec3 col; uniform float amount; varying float a; void main(){ gl_FragColor = vec4(col, a * amount * .5);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
+        'uniform vec3 col; uniform float amount; varying float a; void main(){ gl_FragColor = vec4(col, a * amount * .42);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
     }),
   );
   m.frustumCulled = false;
@@ -247,6 +228,10 @@ function apply() {
   scene.fog.color.copy(now.horizon);
   scene.fog.near = now.near;
   scene.fog.far = now.far;
+  S.zenith.value.copy(now.zenith);
+  S.horizon.value.copy(now.horizon);
+  S.sunCol.value.copy(now.sunCol);
+  S.dir.value.copy(now.dir);
   S.cloud.value = now.cloud;
   S.dark.value = now.dark;
   S.sun.value = now.sun;
@@ -261,13 +246,11 @@ function apply() {
   setSea({
     rough: now.rough,
     wind: now.wind,
+    rain: now.rain,
     deep: now.deep,
     lit: now.lit,
     foam: now.foam,
-    zenith: now.zenith,
-    horizon: now.horizon,
-    sunCol: new T.Color().copy(now.sunCol).multiplyScalar(now.sun * 0.35 * (1 - now.cloud * 0.6)),
-    sunDir: now.dir,
+    glare: new T.Color().copy(now.sunCol).multiplyScalar(now.sun * 0.85 * Math.max(0, 1 - now.cloud) ** 1.5 * Math.min(1, now.far / 3000) ** 2),
   });
 }
 scene.fog = new T.Fog('#aaa', 300, 3000);
@@ -308,7 +291,7 @@ let seen = false;
 /** Put the sky over a camera, as under() in sea.js does with the water. */
 export const over = cam => dome.position.copy(cam.position);
 export function tick(dt, clock, cam) {
-  S.time.value = clock;
+  S.blown.value.set(-0.0013 * clock, -0.0009 * clock);
   over(cam);
   if (k < 1) blend(Math.min(1, k + dt / took));
   if (rain.visible && dt > 0) {

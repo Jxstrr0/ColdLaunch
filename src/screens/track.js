@@ -4,7 +4,7 @@ import { spot } from '../sim/land.js';
 import { heard } from '../sim/mission.js';
 import { radarOut } from '../sim/damage.js';
 import { doing } from './guide.js';
-import { paintLand } from '../ui/glass.js';
+import { paintLand, squares } from '../ui/glass.js';
 
 const AMBER = '#ffb44d',
   RED = '#ff6a45',
@@ -63,6 +63,7 @@ export function trackStation(el, run, act) {
       R = map.width / W;
     g.setTransform(R, 0, 0, R, 0, 0);
     g.drawImage(paper, 0, 0, W, H);
+    squares(g, W, H, k, x0, mid - W / 2 / k);
     g.lineJoin = g.lineCap = 'round';
     const ring = (p, r, dash) => {
       g.setLineDash(dash);

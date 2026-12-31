@@ -81,7 +81,7 @@ export function tick(f) {
     f.t > 9 || f.end
       ? ''
       : f.stage === 2 && !f.taken && !f.mark
-        ? 'Drag the amber cross onto the target.'
+        ? 'Put the cross on the target.'
         : save.flown < 3 && f.stage === 1
           ? 'Drag to steer. Let go to hold your height.'
           : '',
@@ -122,17 +122,23 @@ export function tags(sites, target) {
       tall = e.firstChild.offsetHeight + 3,
       top = roof(px + half);
     if (py < top) return void (e.style.display = 'none');
-    let below = py < top + tall + 20, // no room above the place, so its name hangs under it
-      stem = 20;
+    // On a phone the names would lie on each other and on our own mast. The keys below have them all, so the picture only
+    // names the one you picked, and only while there is sky for it. The rest get a mark.
+    const small = w < 500,
+      room = py - top - tall;
+    e.firstChild.hidden = small && (m !== target || room < 5);
+    let below = !small && room < 20, // no room above the place, so its name hangs under it
+      stem = small ? Math.max(5, Math.min(20, room)) : 20;
     const y0 = () => (below ? py + stem : py - stem - tall), // where the name starts, down the window
       hit = () =>
         up.find(u => Math.abs(u.x - px) < u.half + half && u.y < y0() + tall && u.y + u.tall > y0());
-    for (let u; (u = hit());) {
+    for (let u; !small && (u = hit());) {
       stem = below ? u.y + u.tall - py + 1 : py - u.y + 1;
       if (y0() < top) ((below = true), (stem = 20));
     }
     up.push({ x: px, y: y0(), half, tall });
     e.style.setProperty('--stem', stem + 'px');
+    e.firstChild.style.translate = `${Math.max(half, Math.min(w - half, px)) - px}px`; // all of it stays in the picture
     e.className = `tag${m === target ? ' on' : ''}${below ? ' below' : ''}`;
     e.style.transform = `translate(${px}px, ${py}px) translate(-50%, ${below ? 0 : -100}%)`;
   });

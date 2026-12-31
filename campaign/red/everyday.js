@@ -39,3 +39,9 @@ export const everyday = {
   lost: [v('That is all she has. Everybody off. Rafts away, now.', quiet)],
   crippled: [v('She cannot take more. We go home.')],
 };
+// Home under tow, after losing her. Said instead of the mission's own "lost" lines, which know nothing of what was hit on
+// the way. The missions take these two in turn.
+export const sunk = [
+  [v('They towed her in with the pumps still running. Everybody walked off. I counted twice.', quiet), d('I counted too, Captain. Same number.', { ...quiet, ...regular }), v('Whatever we broke out there, they will mend it before the yard mends us.', quiet)],
+  [v('The yard says she can be saved. The yard says that about everything.', quiet), d('The report says the patrol failed. It has no box for anything else.', { ...quiet, ...regular })],
+];

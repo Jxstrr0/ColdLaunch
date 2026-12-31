@@ -31,6 +31,9 @@ for (const a of acts) {
   known(a.endings, a.title); a.endings.forEach(e => e.lines.forEach(l => line(l, 170)));
 }
 for (const [on, ls] of Object.entries(everyday)) { assert(EVENTS.includes(on)); ls.forEach(l => line(l, 60)); }
+C.CAMPAIGNS.red.sunk.flat().forEach(l => line(l, 170));
+// Losing her is a loss with its own words, whatever was hit on the way.
+missions.forEach((m, i) => { const r = C.record({ ...C.fresh(), at: i }, { hit: [], sunk: true, hull: 0 }); assert(r.grade === 'lost' && r.lines.length && !m.debrief.lost.some(l => r.lines.includes(l) || r.lines.some(x => x.say === l.say))); });
 missions.forEach((m, i) => { const act = acts.findIndex(a => a.missions.includes(m)); after.set(i, new Set(words([missions.slice(i), acts.slice(act).map(a => a.endings)]))); });
 
 // Walk every combination of targets hit or missed. Paths that no later line can tell apart are walked once and counted.

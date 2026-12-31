@@ -20,6 +20,7 @@ import { bridge, tv } from './screens/bridge.js';
 import { title } from './screens/title.js';
 import { leap } from './screens/leap.js';
 import './screens/menu.js';
+import { turnGauges } from './ui/gauges.js';
 import './keys.js';
 
 const STEP = 1 / 60;
@@ -39,7 +40,8 @@ export function tick(dt) {
     }
     show.frame(run, dt);
     radio.tick(dt);
-    if (run.damage.lost > 0.8 && screen !== lost) go(lost); // whatever you were doing
+    if (run.damage.lost > 0.8 && screen !== lost)
+      go(lost); // whatever you were doing
     else if (run.done && screen === bridge) go(debrief);
   }
   if (!game.held) screen.frame?.(dt);
@@ -48,9 +50,17 @@ export function tick(dt) {
   const f = game.f,
     end = f?.end && onTarget(f) ? spot(f.m) : f && [f.x, f.y, f.z];
   W.shine(...(f ? end : [at.x, 0, at.z]));
-  W.tick(dt * (screen.name === 'after' ? game.slow || 1 : 1), at, run?.flights || [], cam, run, R.domElement.height);
+  W.tick(
+    dt * (screen.name === 'after' ? game.slow || 1 : 1),
+    at,
+    run?.flights || [],
+    cam,
+    run,
+    R.domElement.height,
+  );
   screen.camera?.(dt, t);
   rattle(dt);
+  turnGauges(W.ship.rotation.x, -W.ship.rotation.y, run?.mission.ship || 'boat');
   if (!GAME.blind) draw();
 }
 // A bang shakes the desk too, and every needle on it jumps.
@@ -64,6 +74,7 @@ function rattle(dt) {
   frame.el.querySelector('#station').style.transform = k ? `translate(${by()}px, ${by()}px)` : '';
 }
 function draw() {
+  W.prepare(R);
   R.render(W.scene, cam);
   tv.draw(R, W.scene, () => (W.around(tv.cam), () => W.around(cam)));
 }
@@ -87,7 +98,7 @@ const GAME = (window.GAME = {
   dive,
   extra,
   go,
-  screens: { title, port, leap, bridge, debrief },
+  screens: { title, port, leap, bridge, debrief, lost },
   hold: false,
   blind: false,
   get view() {

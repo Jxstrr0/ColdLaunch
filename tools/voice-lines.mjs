@@ -10,6 +10,7 @@ export function allLines() {
     out = new Map();
   const add = where => l => out.has(C.clip(l)) || out.set(C.clip(l), { clip: C.clip(l), who: l.who, say: l.say, quiet: l.quiet, where });
   for (const [event, lines] of Object.entries(R.everyday)) lines.forEach(add('everyday ' + event));
+  R.sunk.flat().forEach(add('everyday sunk'));
   let n = 0;
   for (const a of R.acts) {
     for (const m of a.missions) {

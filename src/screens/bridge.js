@@ -179,11 +179,12 @@ function setUp() {
   guide = makeGuide(over, { run, watch, screen: hud.at });
   frame.el.querySelector('#ask').replaceChildren(over.querySelector('.gd-ask'));
 }
-// Keep a live target and a loaded hatch picked.
+// Keep a live target and a loaded hatch picked. It only moves on to something you were sent to destroy: anything else is for
+// you to pick, because it may be a friend.
 function choose() {
   const sites = known(run);
   if (!game.target || game.target.dead || !sites.includes(game.target))
-    game.target = sites.find(m => m.must && !m.dead) || sites.find(m => !m.dead) || sites[0];
+    game.target = sites.find(m => m.must && !m.dead) || (sites.includes(game.target) ? game.target : sites.find(m => m.must) || sites[0]);
   if (run.hatches[game.hatch].state !== 'ready') {
     const was = run.hatches[game.hatch].b.frame,
       left = run.hatches.filter(h => h.state === 'ready'),

@@ -1,5 +1,5 @@
 // The first thing you see: her at sea, rolling along, and every so often a hatch pops and a missile goes.
-import { fresh, open, before, acts } from '../story.js';
+import { fresh, open, before, acts, closing } from '../story.js';
 import { placed } from '../data/places.js';
 import { fire } from '../sim/mission.js';
 import { newLab } from '../sim/research.js';
@@ -68,11 +68,14 @@ const then = n => before(n < save.story.at ? save.story : save.old, n);
 
 function front() {
   const m = open(save.story),
-    more = m && placed(m),
+    due = closing(save.story),
+    more = due || (m && placed(m)),
     begun = reached() > 0;
   sheet(
     `<div class="con-screen facts now">${
-      more
+      due
+        ? `<span>The act is over</span><b>${due.title}</b>`
+        : more
         ? `<span>Act ${m.act.n}</span><b>${m.act.title}</b><span>${begun ? 'Next patrol' : 'First patrol'}</span><b>${m.title}</b>`
         : `<span>The story</span><b>Told to the end</b>`
     }</div>
@@ -140,7 +143,7 @@ function one(n) {
   const m = open(then(n));
   sheet(
     `<h1 class="con-plate">${m.title}</h1><p class="where">${m.brief.place}</p><div class="con-screen">${m.brief.lines[0].say}</div>
-    <p>Sail it again with the parts you have now. Your story stays as it is.</p>
+    <p class="slip">Sail it again with the parts you have now. Your story stays as it is.</p>
     <div class="row"><button class="con-key" id="t-back">Back</button><button class="con-key" id="t-turn">Turn the story back<small>Go on from here</small></button></div>`,
     red('Sail it again'),
   );
@@ -148,7 +151,7 @@ function one(n) {
   sure($('#t-turn'), '<b>Forget what came after?</b><small>Press again</small>', () => {
     const to = then(n);
     if (save.story.at >= (save.old?.at || 0)) save.old = save.story;
-    save.story = to;
+    save.story = { ...to, closed: n }; // you have been past the act's ending already
     keep();
     go(port);
   });

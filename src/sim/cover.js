@@ -85,7 +85,7 @@ function fly(run, c, dt) {
   c.y += v[1] * dt;
   c.z += v[2] * dt;
   if (!q.end && !c.past && d < 14) {
-    if (Math.random() < k.sure) return (c.end = 'hit'), down(run, q);
+    if (Math.random() < (run.fit.includes('guides') ? (2 + k.sure) / 3 : k.sure)) return (c.end = 'hit'), down(run, q);
     c.past = true;
     run.ev.push({ on: 'cover-miss', c, q });
   }
