@@ -11,7 +11,9 @@ import { HULLS } from '../data/targets.js';
 
 const models = {}; // model name -> a promise of its scene, loaded once and copied for each ship
 const V = new T.Vector3();
-let afloat = []; // what is on show: { m, g, parts... }
+let afloat = [], // what is on show: { m, g, parts... }
+  away = false; // true while ours is in port, where none of them can be seen
+export const hide = yes => (away = yes);
 
 /** Put a mission's ships on the water. The last mission's are taken away. */
 export function build(place) {
@@ -68,7 +70,7 @@ export function tick(dt, clock, flights) {
     sit.roll += (r.roll * 0.6 - sit.roll) * k;
     if (m.dead) s.down = Math.min(1, s.down + dt / 25); // settles, leans over and stays there
     const low = m.dummy ? 0 : s.down;
-    g.visible = !m.hidden;
+    g.visible = !m.hidden && !away;
     g.position.set(x, sit.y - low * m.hull.high * 0.17, z);
     g.rotation.set(sit.roll + low * 0.17 * s.lean, -m.heading, sit.pitch + low * 0.022);
     if (!m.dead && !m.dummy) s.radars.forEach((q, i) => (q.rotation.y = clock * (i ? -0.7 : 1.1) + m.seed));

@@ -5,21 +5,23 @@ import * as T from 'three';
 import { scene, mesh, box, cyl, std, rnd, seed, con, conD, army, dark, red, pale } from './kit.js';
 import { land, river, spot } from '../sim/land.js';
 import { pyre } from './fx.js';
-import { loader } from './models.js';
+import { sheet, rows } from './ground.js';
+import { grow, clear } from './plants.js';
+import { loader, unpack, forget } from './models.js';
 import { mergeGeometries } from '../../vendor/three/utils/BufferGeometryUtils.js';
 const O = new T.Object3D(),
-  C = new T.Color(),
   V = new T.Vector3(),
   shore = new T.Group(),
+  woods = [], // the trees on show, one lot per target
   views = new Map(); // site -> { dish, guns, main, rub, scorch, burning }
 scene.add(shore);
 export let coast = null; // the place on show: a list of sites from makePlace()
 
 // The model, once it is here: every piece by name, and the pictures for the ground.
-let kit = null;
+export let kit = null;
 export const ready = Promise.all([
   loader.loadAsync(new URL('../../assets/models/shore.glb', import.meta.url).href),
-  ...['ground', 'scorch'].map(n => new T.TextureLoader().loadAsync(new URL(`../../assets/models/${n}.webp`, import.meta.url).href)),
+  ...['ground', 'scorch'].map(n => loader.turn().then(() => new T.TextureLoader().loadAsync(new URL(`../../assets/models/${n}.webp`, import.meta.url).href))),
 ])
   .then(([{ scene: model }, ...pics]) => {
     const [ground, scorch] = pics.map(map => {
@@ -37,8 +39,7 @@ export const ready = Promise.all([
         polygonOffsetUnits: -8,
       });
     });
-    const pieces = {};
-    model.traverse(q => q.isMesh && (pieces[q.name] = q));
+    const pieces = unpack(model);
     const paint = pieces.bunker.material;
     paint.side = T.FrontSide;
     paint.map.anisotropy = 4;
@@ -141,9 +142,16 @@ function dish(p, x, z) {
   return g;
 }
 
+/** The coast is out of sight from the home port, so its pictures' memory goes back too. They are sent again at sea. */
+export function show(yes) {
+  if (shore.visible === yes) return;
+  shore.visible = yes;
+  if (!yes && kit) forget(kit.paint, kit.ground, kit.scorch);
+}
 // Draw a whole coast. Each site gets its own strip, so strips out of view cost nothing.
 export function build(place) {
   coast = place;
+  for (const g of woods.splice(0)) clear(g);
   const keep = new Set(kit && Object.values(kit.pieces).map(q => q.geometry));
   shore.traverse(q => q.geometry && !keep.has(q.geometry) && q.geometry.dispose());
   shore.clear();
@@ -159,56 +167,61 @@ export function build(place) {
     }
   });
 }
+// The land the flights are judged by, carried on past the last target into mountains, so the world doesn't stop there.
+const BACK = 900;
+function countryside(m, z0, z1) {
+  const S = coast.shore || coast,
+    x1 = Math.max(...S.map(q => q.L + (q.back || 1100))), // back: how far the hills go on behind it
+    yards = [m, ...(m.pads || [])].map(spot),
+    yard = (x, z) => Math.min(...yards.map(([a, , b]) => Math.hypot(x - a, z - b))), // metres to the nearest target
+    one = S[0].seed, // the same for every strip, so they meet at their edges
+    high = (x, z) => {
+      const y = land(coast, x, z),
+        k = S.isle ? 0 : Math.min(1, Math.max(0, (x - x1) / BACK)); // nothing but sea behind an island
+      return k ? y + k * k * (3 - 2 * k) * (190 + 80 * Math.sin(z * 0.0041 + one) + 50 * Math.sin(z * 0.011 + x * 0.006)) : y;
+    },
+    // Forest grows in patches, not on the beach, the tops or the yard of a target.
+    wood = (x, z, y) => {
+      const n = Math.sin(x * 0.0083 + one * 2) * Math.cos(z * 0.0069 - one) + 0.6 * Math.sin(x * 0.021 - z * 0.017) + 0.35 * Math.sin(z * 0.047 + x * 0.031);
+      return Math.max(0, Math.min(1, 0.5 + n * 0.95)) * Math.min(1, Math.max(0, (y - 5) / 6)) * Math.min(1, Math.max(0, (170 - y) / 50)) * Math.min(1, Math.max(0, (yard(x, z) - 95) / 50));
+    },
+    many = Math.max(1, Math.min(1.5, S.length / 3)), // a coast with many targets is drawn a little coarser
+    first = m === S[0],
+    last = m === S[S.length - 1],
+    zs = rows(first ? z0 - 1500 : z0, last ? z1 + 1500 : z1, m.z || 0, 14 * many, 150, 120),
+    xs = [];
+  for (let x = 196; x <= x1; x += 17 * many) xs.push(x);
+  for (let x = xs.at(-1), d = 30; x < x1 + BACK + 700; d *= 1.3) xs.push((x += d));
+  shore.add(sheet(xs, zs, high, wood));
+  const trees = [],
+    rocks = [];
+  for (let t = 0; trees.length < 4200 && t < 30000; t++) {
+    const x = 480 + rnd() * (m.L + 700),
+      z = river(m, x) + (rnd() < 0.5 ? -1 : 1) * (50 + Math.pow(rnd(), 1.25) * 620);
+    if (z < z0 || z > z1) continue;
+    const y = land(coast, x, z),
+      k = wood(x, z, y);
+    if (rnd() > k ** 3 + (k > 0.05 ? 0.012 : 0)) continue;
+    // Broad trees low down, firs higher, but each patch leans one way or the other.
+    const r = rnd(),
+      kind = y + 22 * Math.sin(x * 0.013 + z * 0.009) < 28 ? (r < 0.4 ? 2 : r < 0.65 ? 3 : r < 0.85 ? 1 : 0) : r < 0.66 ? 0 : r < 0.8 ? 1 : r < 0.92 ? 3 : 2;
+    trees.push({ x, y: y - 0.3, z, kind, high: kind === 3 ? 1.8 + rnd() * 2.6 : (kind === 0 ? 10 : 8) + rnd() * 8, turn: rnd() * 6.3, tint: 1.05 + rnd() * 0.65 });
+  }
+  // Boulders lie along the waterline, and some have rolled down from the cliffs.
+  for (let t = 0; rocks.length < 260 && t < 9000; t++) {
+    const x = 300 + rnd() * (m.L + 200),
+      z = river(m, x) + (rnd() - 0.5) * (t % 3 ? 190 : 1200);
+    if (z < z0 || z > z1 || yard(x, z) < 75) continue;
+    const y = land(coast, x, z);
+    if (y < -2.2 || y > 3 && rnd() > 0.02) continue;
+    const size = 0.6 + Math.pow(rnd(), 3) * 4.2;
+    rocks.push({ x, y: y - size * 0.15, z, size, tall: 0.7 + rnd() * 0.5, turn: rnd() * 6.3 });
+  }
+  woods.push(grow(shore, trees, rocks));
+}
 function site(m, z0, z1) {
   seed((40 + m.seed * 100) | 0);
-  const x0 = 200,
-    x1 = m.L + (m.back || 1100), // back: how far the hills go on behind it
-    W = z1 - z0,
-    g = new T.PlaneGeometry(x1 - x0, W, Math.round((x1 - x0) / 19), Math.round(W / 19));
-  g.rotateX(-Math.PI / 2);
-  g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setY(i, land(m, p.getX(i), p.getZ(i)));
-  const n = g.toNonIndexed(),
-    q = n.attributes.position,
-    col = new Float32Array(q.count * 3);
-  g.dispose();
-  for (let i = 0; i < q.count; i += 3) {
-    const y = (q.getY(i) + q.getY(i + 1) + q.getY(i + 2)) / 3,
-      a =
-        Math.max(q.getY(i), q.getY(i + 1), q.getY(i + 2)) - Math.min(q.getY(i), q.getY(i + 1), q.getY(i + 2));
-    C.set(
-      y < 3 ? '#c9b98f' : a > 13 ? '#8d8674' : y > 135 ? '#b3ab95' : y > 60 ? '#a07c3e' : '#8d8a42',
-    ).offsetHSL(0, 0, (rnd() - 0.5) * 0.05);
-    for (let k = 0; k < 3; k++) C.toArray(col, (i + k) * 3);
-  }
-  n.setAttribute('color', new T.BufferAttribute(col, 3));
-  n.computeVertexNormals();
-  const L = new T.Mesh(n, std('#fff', { vertexColors: true, roughness: 1 }));
-  L.receiveShadow = true;
-  L.renderOrder = -3;
-  shore.add(L);
-  const cone = new T.ConeGeometry(1, 1, 6).translate(0, 0.5, 0),
-    N = 1700,
-    tr = new T.InstancedMesh(cone, std('#fff', { roughness: 1 }), N),
-    [tx, , tz] = spot(m);
-  let c = 0;
-  for (let t = 0; c < N && t < 14000; t++) {
-    const x = 480 + rnd() * (m.L - 100),
-      z = river(m, x) + (rnd() < 0.5 ? -1 : 1) * (55 + Math.pow(rnd(), 1.5) * 380),
-      y = land(m, x, z);
-    if (y < 5 || y > 125 || Math.hypot(x - tx, z - tz) < 120 || m.pads?.some(q => Math.hypot(x - q.L, z - q.z) < 90)) continue;
-    const h = 7 + rnd() * 9;
-    O.position.set(x, y - 0.5, z);
-    O.rotation.set(0, 0, 0);
-    O.scale.set(h * 0.3, h, h * 0.3);
-    O.updateMatrix();
-    tr.setMatrixAt(c, O.matrix);
-    tr.setColorAt(c++, C.setHSL(rnd() < 0.3 ? 0.09 : 0.27 + rnd() * 0.06, 0.38, 0.2 + rnd() * 0.1));
-  }
-  tr.count = c;
-  tr.computeBoundingSphere();
-  shore.add(tr);
+  countryside(m, z0, z1);
 }
 // What stands at a site.
 function stand(m) {
