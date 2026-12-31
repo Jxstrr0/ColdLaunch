@@ -100,6 +100,7 @@ export function choose(f, seen, dest) {
 }
 function lock(f, m, run) {
   f.mark = f.m = m; // from here on this is what it was fired at
+  f.near = undefined; // and how close it has come starts again
   run.ev.push({ on: 'locked', f, target: m });
 }
 const live = run => run.sites.filter(m => !m.dead);
