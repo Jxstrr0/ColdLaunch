@@ -24,7 +24,8 @@ export function map(c, run) {
     z0 = Math.min(...zs) - 250,
     z1 = Math.max(...zs) + 250,
     x0 = Math.min(-1900, ...R.map(p => p[0] - 200)),
-    x1 = Math.max(...run.sites.map(m => m.L)) + 420,
+    far = Math.max(...run.sites.map(m => m.L)),
+    x1 = far + Math.max(420, (far - x0) * 0.06),
     X = z => ((z - z0) / (z1 - z0)) * w,
     Y = x => h - ((x - x0) / (x1 - x0)) * h,
     sea = document.createElement('canvas'),
@@ -50,18 +51,24 @@ export function map(c, run) {
   g.fill();
   g.font = '600 13px Oswald,Arial';
   g.textAlign = 'center';
+  const names = []; // where each name went, so the next one can drop below it
   for (const m of known(run)) {
     const [x, , z] = spot(m),
       px = X(z),
-      py = Y(x);
+      py = Y(x),
+      half = g.measureText(m.name).width / 2 + 5,
+      nx = Math.max(half, Math.min(w - half, px));
+    let ny = py + 22;
+    while (names.some(q => Math.abs(q.x - nx) < q.half + half && Math.abs(q.y - ny) < 16)) ny += 4;
+    names.push({ x: nx, y: ny, half });
     g.strokeStyle = m.must ? RED : '#ffb44d';
     g.lineWidth = 3;
     g.strokeRect(px - 6, py - 6, 12, 12);
     g.fillStyle = m.must ? '#ffc2ae' : '#ffd9a0';
     g.strokeStyle = '#190f07';
     g.lineWidth = 4;
-    g.strokeText(m.name, Math.max(50, Math.min(w - 50, px)), py + 22);
-    g.fillText(m.name, Math.max(50, Math.min(w - 50, px)), py + 22);
+    g.strokeText(m.name, nx, ny);
+    g.fillText(m.name, nx, ny);
   }
 }
 
@@ -139,7 +146,7 @@ export const WHY = {
     'The wall held',
     'The walls are thick, but the roof is not. Climb first, then dive at more than 45°.',
   ],
-  ground: ['Flew into the ground', 'Low is good. That was a bit too low.'],
+  ground: ['Flew too low', 'Low is good. Leave a little more room next time.'],
   slow: ['Ran out of speed', 'Climbing, hard turns and weight all cost speed. So does running out of fuel.'],
   missed: ['Flew past it', 'Press the dive button once you are lined up.'],
   hit: ['Target destroyed', ''],

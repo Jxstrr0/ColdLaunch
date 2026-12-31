@@ -45,6 +45,13 @@ export const PROVING = [
   },
   { id: 'vault', stage: 3, wants: { head: ['deep'], way: ['top'] }, name: 'Buried depot', from: -4400, sites: [{ id: 'a', kind: 'bunker', L: 2400, seed: 2.2, armour: 2, guns: 1, off: 40 }] },
   {
+    id: 'hush',
+    stage: 3, wants: { gadget: ['link'], way: ['low', 'top'] },
+    name: 'Far jammer',
+    from: -4400,
+    sites: [{ id: 'a', kind: 'radar', L: 2300, seed: 3.1, jams: 2200, guns: 0.9, off: 90 }],
+  },
+  {
     id: 'fort',
     stage: 4, wants: { eye: ['match'], head: ['heavy', 'deep'], way: ['low', 'top'] },
     name: 'Harbour fortress',

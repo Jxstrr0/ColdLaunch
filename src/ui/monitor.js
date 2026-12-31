@@ -10,8 +10,12 @@
 import * as T from 'three';
 import * as A from '../audio.js';
 
-const W = 288,
-  H = 192, // few enough lines to look old, and cheap to draw
+// Lines across and down, and how much hiss, for each act's set. The first has few enough lines to look old.
+const SETS = [
+    [216, 144, 0.17],
+    [336, 224, 0.06],
+    [480, 320, 0.015],
+  ],
   EVERY = 2; // it only takes a new picture every second frame
 
 export function makeMonitor(frame) {
@@ -21,21 +25,28 @@ export function makeMonitor(frame) {
   el.innerHTML = '<span></span><b></b>';
   frame.el.querySelector('#window').append(el);
   const [name, word] = el.children,
-    film = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType }),
+    film = new T.WebGLRenderTarget(...SETS[0].slice(0, 2), { type: T.HalfFloatType }),
     glass = new T.ShaderMaterial({
       depthTest: false,
       depthWrite: false,
-      uniforms: { film: { value: film.texture }, t: { value: 0 }, bad: { value: 0 } },
+      uniforms: {
+        film: { value: film.texture },
+        t: { value: 0 },
+        bad: { value: 0 },
+        hiss: { value: 0 },
+        lines: { value: 0 },
+      },
       vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-      fragmentShader: `uniform sampler2D film; uniform float t, bad; varying vec2 v;
+      fragmentShader: `uniform sampler2D film; uniform float t, bad, hiss, lines; varying vec2 v;
         float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }
         void main(){
-          vec2 c = v - .5, p = .5 + c * (1. + dot(c, c) * .22);
-          p.x += (rnd(vec2(floor(v.y * 96.), floor(t * 24.))) - .5) * (.004 + bad * .09);
+          vec2 c = v - .5, p = .5 + c * (1. + dot(c, c) * hiss * 1.6);
+          p.x += (rnd(vec2(floor(v.y * lines * .5), floor(t * 24.))) - .5) * (hiss * .04 + bad * .09);
           float g = dot(texture2D(film, p).rgb, vec3(.3, .56, .14));
           g = pow(smoothstep(.0, .95, g / (.55 + g)) , .9);
-          g += (rnd(v * 311. + fract(t) * 7.) - .5) * (.13 + bad * .7);
-          g *= .88 + .12 * sin(v.y * ${(H * Math.PI).toFixed(1)});
+          g += (rnd(v * 311. + fract(t) * 7.) - .5) * (hiss + bad * .7);
+          g *= 1. - (.04 + hiss) * (1. - sin(v.y * lines * 3.1416));
+          g += hiss * .5 * smoothstep(.12, .0, abs(fract(v.y + t * .17) - .5)); // a pale band rolls down a badly tuned set
           g *= 1. - dot(c, c) * 1.1;
           gl_FragColor = vec4(mix(vec3(.07, .035, .01), vec3(1., .74, .4), clamp(g, 0., 1.)), 1.);
           #include <colorspace_fragment>
@@ -43,7 +54,7 @@ export function makeMonitor(frame) {
     }),
     room = new T.Scene(),
     flat = new T.Camera(),
-    cam = new T.PerspectiveCamera(42, W / H, 1, 6000);
+    cam = new T.PerspectiveCamera(42, 1.5, 1, 6000);
   room.add(new T.Mesh(new T.PlaneGeometry(2, 2), glass));
   room.children[0].frustumCulled = false;
   let n = 0,
@@ -70,14 +81,20 @@ export function makeMonitor(frame) {
     },
     show(title, tap) {
       if (held) (clearTimeout(held), (held = 0));
-      if (name.textContent !== title) name.textContent = title;
-      el.setAttribute('aria-label', `Camera: ${title}`);
+      if (name.textContent !== title) {
+        name.textContent = title;
+        el.setAttribute('aria-label', `Camera: ${title}`);
+      }
       el.onclick = tap || null;
       if (!el.hidden) return;
       word.textContent = '';
       el.hidden = false;
       A.tube(true);
       n = 0;
+      const [w, h, hiss] = SETS[frame.era - 1];
+      film.setSize(w, h);
+      glass.uniforms.hiss.value = hiss;
+      glass.uniforms.lines.value = h;
       frame.el.classList.add('watching');
       measure();
     },

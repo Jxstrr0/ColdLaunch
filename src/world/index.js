@@ -7,15 +7,21 @@ export { scene } from './kit.js';
 export { shine, setWeather } from './sky.js';
 export { heightAt } from './sea.js';
 export { wreck, ready as shoreReady } from './coast.js';
-export { ship, kit, setShip, hatch, hatchAt, hatchTube, from, ready } from './ship.js';
+export { ship, kit, setShip, hatch, hatchAt, hatchTube, from } from './ship.js';
+export { onModel } from './models.js';
 export { makeMissile } from './missile.js';
 export { loadMissile } from './missile-model.js';
-export { puff, blast, splash, shootAt } from './fx.js';
+export { puff, blast, splash, shootAt, exhaust, skim, sparks, flak, flare } from './fx.js';
+export * as launch from './launch.js';
+import { emit, bright } from './smoke.js';
+export { emit };
 import { place } from './ship.js';
 import * as ships from './ships.js';
 import * as defence from './defence.js';
 export { happened as gunEvent } from './defence.js';
 
+/** The smoke is in. The ship is in once setShip() says so. */
+export const { ready } = fx;
 /** Draw a mission's coast and the ships lying off it. */
 export function build(place) {
   coast.build(place);
@@ -26,16 +32,17 @@ export function build(place) {
 export let clock = 0;
 let was = null;
 // dt: seconds. at: the ship { x, z, heading }. flights: missiles in the air.
-// run: the mission, for the ship's guns and what is coming at it.
-export function tick(dt, at, flights, cam, run) {
+// run: the mission, for the ship's guns and what is coming at it. high: how many pixels high the picture is.
+export function tick(dt, at, flights, cam, run, high) {
   clock += dt;
   const moved = was ? Math.min(3, Math.hypot(at.x - was.x, at.z - was.z)) : 0;
   was = { x: at.x, z: at.z };
   place(at, moved, clock);
   coast.tick(dt, clock, flights);
   ships.tick(dt, clock, flights);
-  if (run) defence.tick(dt, run, cam);
-  fx.tick(dt, flights, cam);
+  if (run) defence.tick(dt, run);
   sky.tick(dt, clock, cam);
+  fx.tick(dt, clock, flights, cam, high);
+  sea.lights(bright, fx.rings);
   sea.tick(dt, clock, cam, coast.coast);
 }

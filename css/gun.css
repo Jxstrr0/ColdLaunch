@@ -22,11 +22,11 @@
 .gun-station .stick{position:relative;justify-self:center;width:min(100%,100cqh - 20px,230px);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;background:radial-gradient(circle at 50% 40%,#2c3837,#161d1c 70%);box-shadow:inset 0 4px 12px #000b,0 0 0 4px var(--paint-lo),0 0 0 6px #ffffff26}
 .gun-station .stick i{position:absolute;left:50%;top:50%;width:46%;height:46%;margin:-23%;border-radius:50%;background:radial-gradient(circle at 38% 30%,#e65a3c,var(--fire) 60%,#6e1a0f);box-shadow:0 6px 9px #000a,inset 0 -4px 0 #0004,inset 0 1px 0 #fff6}
 .gun-station .stick.held i{filter:brightness(1.25)}
-.gun-station .stick span{position:absolute;left:0;right:0;bottom:6%;text-align:center;font:600 14px/1.15 Oswald,"Arial Narrow",Arial,sans-serif;color:var(--ivory);transition:opacity .2s}
+.gun-station .stick span{position:absolute;left:0;right:0;bottom:6%;text-align:center;font:600 14px/1.15 Oswald,"Arial Narrow",Arial,sans-serif;color:#ebe3cb;transition:opacity .2s}
 .gun-station .stick.held span{opacity:0}
 .gun-station .stick:focus-visible{outline:3px solid #fff;outline-offset:6px}
 .gun-station .heat{width:min(100%,100cqh - 80px,130px)}
 .gun-station .rounds{font:600 15px/1.1 Oswald,"Arial Narrow",Arial,sans-serif;padding:8px 9px;text-align:center;white-space:nowrap}
-.gun-station .rounds b{font-size:25px}.gun-station .rounds.few b{color:#ff8a6b}
+.gun-station .rounds small{display:block;margin-top:3px;font-size:14px}.gun-station .rounds.few i{background:#f0a48f}
 .gun-station .cover{width:100%;padding:4px 4px 7px;font-size:16px}.gun-station .cover[hidden]{display:none}
 .gun-station .col:has(.cover:not([hidden])){gap:8px}.gun-station .col:has(.cover:not([hidden])) .scope{width:min(100%,100cqh - 112px,150px)}

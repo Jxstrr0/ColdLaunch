@@ -72,3 +72,11 @@ These are plainer than the boat and have their own two scripts, because most are
 
 Moving parts on a target: `radar_0` onwards (turn about y), `gun_0` onwards, `smoke_0` and `fire_0` (where they burn once hit), and
 `sheet_...` (the barge's painted sheets, which fall outwards). A mission makes one with `kind: 'ship'`: see `src/sim/ships.js`.
+
+## Before you commit a model
+
+    $B tools/blender/squeeze.py assets/models/<name>.glb    # a fifth to a third smaller, and it looks the same
+    node tools/weight.mjs                                   # what the game downloads, holds and draws now
+
+`weight.mjs` has the aims for a phone at its top. A model's pictures weigh more in memory than its shape: a 2048 sheet is
+22 MB there however small the file is.

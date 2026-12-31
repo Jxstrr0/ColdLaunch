@@ -10,7 +10,7 @@
 //   gun.on(e)                                  every event from run.ev, open or not
 //   gun.alert(run)                             true while something is inbound, to light the station's lamp
 import * as T from 'three';
-import { dial } from '../ui/console.js';
+import { counter, dial } from '../ui/console.js';
 import { cover, covers } from '../sim/cover.js';
 import { gunAt, sway, nearest, leadOn, swing, inbound } from '../sim/defence.js';
 const P = new T.Vector3(),
@@ -35,19 +35,22 @@ export function makeGunStation(el, { view }) {
     <span class="con-lamp incoming">Incoming</span>
     <button class="con-key cover" hidden aria-pressed="true"></button></div>
     <div class="stick" role="application" aria-label="Gun. Hold to fire, drag to aim. Or use the arrow keys and space"><i></i><span>Hold to fire<br>Drag to aim</span></div>
-    <div class="col"><div class="heat"></div><div class="rounds con-screen"><b></b> shells</div></div>`;
+    <div class="col"><div class="heat"></div><div class="rounds con-screen"><b></b><small>shells</small></div></div>`;
   el.hidden = true;
   const $ = q => over.querySelector(q) || el.querySelector(q),
     stick = $('.stick'),
     knob = $('.stick i'),
     scope = $('.scope'),
     heat = dial($('.heat'), { label: 'HEAT', max: 100, big: 25, red: 75, quick: true }),
+    count = counter($('.rounds b'), 3),
     thumb = { id: null, x: 0, y: 0, x0: 0, y0: 0, dx: 0, dy: 0, t: 0, up: 9 },
     keys = new Set(),
     size = { w: 1, h: 1 };
   let run = null,
     said = 0,
     sweep = 0,
+    beam = 0, // which way the old scope's beam points, from the bow
+    seen = new WeakMap(), // what the scope remembers of each threat
     outside = false,
     shown = {};
   new ResizeObserver(() => ((size.w = view.clientWidth || 1), (size.h = view.clientHeight || 1))).observe(view);
@@ -182,7 +185,7 @@ export function makeGunStation(el, { view }) {
     if ((said -= dt) < 0) say(G.rounds <= 0 ? 'Out of shells' : G.hot ? 'Too hot. Let it cool.' : '', 0);
     put('hot', G.hot, () => (shown.heat = null));
     put('heat', Math.round(Math.min(1, G.heat) * 50), v => heat(v * 2, G.hot ? 'TOO HOT' : ''));
-    put('rounds', G.rounds, v => ($('.rounds b').textContent = v));
+    put('rounds', G.rounds, count);
     put('few', G.rounds < 100, v => $('.rounds').classList.toggle('few', v));
     put('alarm', inbound(run), v => $('.incoming').classList.toggle('red', v));
     const C = run.cover,
@@ -265,19 +268,61 @@ export function makeGunStation(el, { view }) {
     c.lineTo(3, 6);
     c.lineTo(-3, 6);
     c.fill();
-    for (const t of run.threats) {
-      const [x, y] = blip(t, r);
-      c.fillStyle = t.k.hurt ? '#ff5a3a' : '#ffd89a';
-      c.beginPath();
-      c.arc(x, y, 4, 0, 7);
-      c.fill();
-      if (t !== q) continue;
-      c.strokeStyle = '#fff';
-      c.lineWidth = 1.5;
-      c.beginPath();
-      c.arc(x, y, 8, 0, 7);
-      c.stroke();
-    }
+    const era = +el.closest('[data-era]')?.dataset.era || 1,
+      dot = (x, y, col, big = 4) => ((c.fillStyle = col), c.beginPath(), c.arc(x, y, big, 0, 7), c.fill()),
+      hot = t => (t.k.hurt ? '#ff5a3a' : '#ffd89a');
+    if (era === 1) {
+      // An old scope: a beam goes round, and lights up what it passes. The spots fade until it comes by again.
+      const was = beam;
+      beam = (beam + 0.28) % (Math.PI * 2);
+      for (let i = 0; i < 14; i++) {
+        c.fillStyle = `rgba(255,180,77,${(0.02 * (14 - i)) / 2})`;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.arc(0, 0, r, up + beam - (i + 1) * 0.07, up + beam);
+        c.fill();
+      }
+      for (let i = 0; i < 26; i++) {
+        c.fillStyle = `rgba(255,190,100,${Math.random() * 0.35})`;
+        const n = Math.random() * 6.3,
+          d = Math.sqrt(Math.random()) * r;
+        c.fillRect(Math.cos(n) * d, Math.sin(n) * d, 1.5, 1.5);
+      }
+      for (const t of run.threats) {
+        const [x, y] = blip(t, r),
+          way = (Math.atan2(x, -y) + Math.PI * 2) % (Math.PI * 2),
+          passed = was < beam ? way >= was && way < beam : way >= was || way < beam;
+        if (passed || !seen.has(t)) seen.set(t, { x, y, left: 1 });
+        const s = seen.get(t);
+        s.left = Math.max(0.35, s.left - 0.035);
+        c.globalAlpha = s.left;
+        dot(s.x, s.y, hot(t), 5);
+        c.globalAlpha = 1;
+      }
+    } else
+      for (const t of run.threats) {
+        const [x, y] = blip(t, r),
+          s = seen.get(t) || { trail: [], n: 0 };
+        seen.set(t, s);
+        if (s.n++ % 6 === 0) s.trail = [[x, y], ...s.trail].slice(0, 6);
+        s.trail.forEach(([a, b], i) => ((c.globalAlpha = 0.5 - i * 0.08), dot(a, b, hot(t), 2)));
+        c.globalAlpha = 1;
+        dot(x, y, hot(t));
+        if (era < 3) continue;
+        // The newest set works out how long you have.
+        c.fillStyle = '#ffe9c4';
+        c.font = '600 13px Oswald, Arial Narrow, Arial';
+        c.textAlign = x > 0 ? 'right' : 'left';
+        const speed = Math.hypot(t.vx || 0, t.vy || 0, t.vz || 0);
+        if (speed > 20) c.fillText(Math.ceil(Math.hypot(t.x - run.ship.x, t.z - run.ship.z) / speed) + ' s', x + (x > 0 ? -11 : 11), y + 5);
+      }
+    if (!q || !run.threats.includes(q)) return;
+    const [x, y] = era === 1 && seen.has(q) ? [seen.get(q).x, seen.get(q).y] : blip(q, r);
+    c.strokeStyle = '#fff';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.arc(x, y, 9, 0, 7);
+    c.stroke();
   }
   function on(e) {
     if (!run) return;

@@ -1,7 +1,7 @@
 // Act three opens, years later again. The big missile comes aboard: two at most, and it chooses from what it sees.
 export default {
   id: 'm11', title: 'Two Aboard', side: 'red', ship: 'cruiser', light: 'dawn', sea: 'moderate', stage: 4,
-  grants: ['stage4'],   // the story hands this over, so nobody gets stuck without it
+  grants: ['stage4', 'deep', 'director'],   // the story hands these over, so nobody gets stuck without them
   port: [
     { who: 'captain', say: 'Nine more years. They offered me a desk. It had a very good chair. I am here.' },
     { who: 'radar', say: 'They made me an officer, Captain. I still sit at the same scope.' },
@@ -32,9 +32,11 @@ export default {
   sets: [{ fact: 'liked', when: 'stonefake1' }, { fact: 'liked', when: 'stonefake2' }],
   // from aircraft, out of the open sea
   threats: [
-    { on: 'leg', n: 2, kind: 'skimmer', delay: 16, count: 2 },
-    { on: 'leg', n: 3, kind: 'fast', delay: 14, count: 2 },
-    { on: 'flying', kind: 'skimmer', delay: 6, count: 3 },
+    { on: 'flying', kind: 'skimmer', delay: 8, count: 5, gap: 0.9 },
+    { on: 'leg', n: 2, kind: 'skimmer', delay: 20, count: 5, gap: 0.9 },
+    { on: 'flying', kind: 'diver', delay: 100, count: 6, gap: 0.9 },
+    { on: 'leg', n: 3, kind: 'fast', delay: 14, count: 5, gap: 0.9 },
+    { on: 'flying', kind: 'fast', delay: 210, count: 5, gap: 0.9 },
   ],
   radio: [
     { on: 'start', who: 'captain', say: 'Ahead slow. I want a steady deck for this.' },
