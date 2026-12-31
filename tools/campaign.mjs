@@ -2,7 +2,7 @@
 import * as C from '../campaign/campaign.js'; import { PEOPLE } from '../campaign/red/index.js'; import { named } from '../campaign/names.js';
 import assert from 'node:assert/strict';
 const { acts, everyday } = named(C.CAMPAIGNS.red), missions = acts.flatMap(a => a.missions), count = { chars: 0, lines: 0 }, seen = new Set(), used = new Set();
-const EVENTS = ['start', 'leg', 'inrange', 'launch', 'seen', 'sam', 'guns', 'target-hit', 'miss', 'shiphit', 'hull-low', 'ask', 'agreed', 'incoming', 'stopped', 'last-missile', 'turn-home', 'end'];
+const EVENTS = ['start', 'leg', 'inrange', 'launch', 'seen', 'sam', 'guns', 'target-hit', 'miss', 'shiphit', 'hull-low', 'ask', 'agreed', 'incoming', 'stopped', 'struck', 'drone', 'drone-down', 'gun-hot', 'gun-empty', 'last-missile', 'turn-home', 'end'];
 const REAL = /russia|soviet|ukrain|turk|nato|crimea|odes+a|sevastopol|black sea|granit|zircon|kalibr|tomahawk|harpoon|america/i;
 
 const text = s => { assert(!REAL.test(s), 'real name: ' + s); assert(!/[{}]/.test(s), 'name not filled in: ' + s); };
@@ -16,6 +16,7 @@ for (const a of acts) {
     known([m.port, m.supply, m.brief, m.targets, m.radio], m.id); // radio lines are picked when the mission opens
     for (const t of m.targets) { assert(!facts.has(t.id), 'target id used twice: ' + t.id); facts.add(t.id); text(t.name); }
     for (const g of ['won', 'part', 'lost', 'big']) facts.add(m.id + '-' + g);
+    for (const h of m.threats || []) { assert(EVENTS.includes(h.on)); assert(!h.from || m.targets.some(t => t.id === h.from), 'threat from nowhere: ' + h.from); }
     for (const s of m.sets || []) { known(s, m.id); facts.add(s.fact); }
     known(m.debrief, m.id);
     assert(m.targets.some(t => t.must), m.id + ' has nothing to win');

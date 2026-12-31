@@ -1,0 +1,211 @@
+// Turns what happens in a mission into things you see and hear: hatches, launches, missiles in the air, bangs, radio.
+import * as W from './world/index.js';
+import * as A from './audio.js';
+import { land, spot } from './sim/land.js';
+import { LAUNCH } from './sim/mission.js';
+import { award } from './sim/research.js';
+import { game, save, keep } from './game.js';
+import { cam, feel, mix } from './camera.js';
+import { thumb } from './input.js';
+import * as radio from './radio.js';
+import { gun } from './screens/guns.js';
+
+const rnd = k => (Math.random() - 0.5) * k,
+  seenBy = new Map(); // a launch or a flight -> { m: its missile, ... }
+export const rollOf = f => seenBy.get(f)?.roll || 0;
+export const meshOf = f => seenBy.get(f)?.m;
+const drop = q => {
+  seenBy.get(q)?.m.remove();
+  seenBy.delete(q);
+};
+// A new mission: draw its coast and clear the last one's missiles.
+export function open(run) {
+  for (const q of [...seenBy.keys()]) drop(q);
+  W.build(run.sites);
+  radio.hush();
+}
+
+// Called every frame the mission is moving.
+export function frame(run, dt) {
+  for (const h of run.hatches) if (h.state !== 'opening') W.hatch(h.i, h.state === 'empty' ? 1 : 0);
+  for (const l of run.launches) if (l.t > 0) lift(l, dt);
+  for (const f of run.flights) air(f, dt);
+  if (!game.f || game.f.end) A.air(0, 0.1);
+  for (const e of run.ev) happen(run, e);
+  run.ev.length = 0;
+  if (run.gun && run.gun.fired > shells) A.cannon();
+  shells = run.gun?.fired || 0;
+}
+
+// The launch: hatch open, cold pop, tip over towards the target, light up, gone.
+function lift(l, dt) {
+  const t = l.t,
+    i = l.h.i;
+  let s = seenBy.get(l);
+  if (!s) seenBy.set(l, (s = { m: W.makeMissile(l.h.b) })), (s.m.group.visible = false);
+  W.hatch(i, Math.min(1, t / 0.45));
+  if (t > 0.1 && !s.clank) (s.clank = true), A.clang();
+  if (!l.from) return;
+  const p = l.from,
+    y0 = (s.y0 ??= W.hatchAt(i).y),
+    bx = Math.cos(l.bear),
+    bz = Math.sin(l.bear),
+    up = Math.min(1, (t - LAUNCH.pop) / 1.05),
+    tip = Math.min(1, Math.max(0, (t - 1.65) / 0.5)),
+    go = Math.max(0, t - LAUNCH.light),
+    cloud = (n, r, y, v) => {
+      for (let k = 0; k < n; k++)
+        W.puff(p.x + rnd(2), y, p.z + rnd(2), r, 1.7, '#ffffff', '#c9c6bd', [rnd(v), Math.random() * v * 0.8, rnd(v)], 1.9);
+    };
+  if (!s.out) {
+    s.out = s.m.group.visible = true;
+    A.pop();
+    A.far();
+    cloud(30, 1.3, 7, 22);
+    feel.quake = 0.25;
+  }
+  if (go > 0 && !s.lit) {
+    s.lit = true;
+    A.whoosh();
+    feel.quake = 0.5;
+    cloud(12, 1.2, 29, 16);
+  }
+  const far = go * go * 62,
+    x = p.x + bx * far,
+    z = p.z + bz * far,
+    y = y0 + 1 + (30 - y0) * (1 - (1 - up) ** 2) - (up === 1 && !go ? (t - 1.8) * 2 : 0);
+  s.m.group.position.set(x, y, z);
+  s.m.group.rotation.set(0, -l.bear, Math.PI / 2 - tip * tip * (3 - 2 * tip) * (Math.PI / 2 - 0.12));
+  s.m.burn(go > 0 ? 1.7 : 0);
+  if (up < 1 && Math.random() < dt * 40) W.puff(p.x, y - 5, p.z, 0.9, 1.4, '#ffffff', '#cfcbc0', [0, -3, 0], 1.8);
+  if (go > 0)
+    for (let k = 0; k < 2; k++) {
+      const b = 6 + Math.random() * 5,
+        v = rnd(5);
+      W.puff(x - bx * b, y, z - bz * b, 1.1, 1.8, '#fff3dc', '#c9c1b2', [-12 * bx - v * bz, 0, -12 * bz + v * bx], 1.9);
+    }
+}
+
+// A missile in the air. Only the one you are watching makes noise.
+function air(f, dt) {
+  let s = seenBy.get(f);
+  if (!s) seenBy.set(f, (s = { m: W.makeMissile(f.b), roll: 0, smoke: 0, gun: 0 }));
+  const mine = f === game.f,
+    cy = Math.cos(f.yaw),
+    sy = Math.sin(f.yaw);
+  for (const e of f.ev) {
+    if (e === 'sam' && mine) A.locked();
+    if (e === 'kick') mine && A.whoosh(), mine && (feel.shake = 1);
+    if (e === 'decoy') {
+      if (mine) A.pop();
+      for (let i = 0; i < 16; i++)
+        W.puff(f.x - cy * 6, f.y, f.z - sy * 6, 0.7, 1.6, '#fff3b0', '#ff9a3a', [cy * 40 + rnd(40), rnd(34) + 7, sy * 40 + rnd(60)], 0.5);
+    }
+    if (e === 'pop') W.blast(...f.popAt, 0.3), mine && A.pop();
+  }
+  f.ev.length = 0;
+  s.roll = mix(s.roll, mine && !f.dive ? thumb().x * 0.9 : 0, 5, dt);
+  s.m.point(f, s.roll);
+  const fire = f.kick > 0 ? 2.2 : f.fuel > 0 ? 1 : 0;
+  s.m.burn(fire);
+  s.m.group.visible = !(mine && game.nose);
+  if (mine) A.air(fire * 0.5, Math.min(1, f.v / 150));
+  if ((s.smoke -= dt) < 0) {
+    s.smoke = 0.035;
+    const c = Math.cos(f.pitch),
+      k = s.m.tail - 3;
+    if (fire)
+      W.puff(f.x + k * c * cy, f.y + k * Math.sin(f.pitch), f.z + k * c * sy, 0.55 + fire * 0.2, 1.5, '#fff6e6', '#c9c1b2', [0, 0, 0], 1.8);
+    if (f.y < 20 && land(f.m, f.x, f.z) < 0)
+      for (const q of [-1, 1])
+        W.puff(f.x - cy * 8 - sy * q * 3, 0.6, f.z - sy * 8 + cy * q * 3, 0.7, 0.7, '#ffffff', '#cfe2df', [cy * f.v * 0.25 - sy * q * 9, 5 + (20 - f.y) * 0.5, sy * f.v * 0.25 + cy * q * 9], 1.6);
+  }
+  if (f.guns) {
+    if ((s.gun -= dt) < 0) {
+      s.gun = 0.06;
+      W.shootAt(f, f.guns);
+      if (mine && Math.random() < 0.5) A.gun();
+      if (mine) feel.shake = Math.max(feel.shake, 0.35);
+    }
+    if (f.hp < 0.6 && Math.random() < 0.4) W.puff(f.x, f.y, f.z, 0.8, 1.2, '#3a3733', '#7c756b');
+  } else if (mine && f.seen && f.lock < 1 && (s.gun -= dt) < 0) {
+    s.gun = 0.4 - f.lock * 0.28;
+    A.seen();
+  }
+}
+
+// Sounds of defending the ship.
+const DEFENCE = { incoming: () => A.alarm(), 'gun-hit': () => A.tink(), stopped: () => A.boom(0.5), 'drone-down': () => A.boom(0.4), struck: () => A.boom(1), cover: () => A.whoosh() };
+let shells = 0;
+function happen(run, e) {
+  W.gunEvent(e);
+  gun.on(e);
+  DEFENCE[e.on]?.();
+  if (e.on === 'flying') {
+    // hand the missile over from its launch to its flight
+    const l = [...seenBy.keys()].find(q => q.h?.i === e.f.hatch && q.from);
+    if (l) seenBy.set(e.f, { m: seenBy.get(l).m, roll: 0, smoke: 0, gun: 0 }), seenBy.delete(l);
+    e.f.eyes = run.sites.filter(m => m.radar && !m.dead); // for the side view afterwards
+    save.flown++;
+  }
+  if (e.on === 'target-hit' || e.on === 'miss' || e.on === 'hurt') ended(e.f);
+  if (e.on === 'splash' || e.on === 'shiphit') {
+    const s = run.ship,
+      near = e.on === 'shiphit' ? 14 : 90;
+    A.far();
+    if (e.on === 'splash') W.splash(s.x + 30 + rnd(near), s.z + rnd(near * 1.6), 1.5);
+    else {
+      W.blast(s.x + rnd(near), 7, s.z + rnd(near), 0.5, ['#7f8f90', '#7c3f2e']);
+      feel.quake = 1.4;
+      game.struck = 1.6;
+      A.boom(0.6);
+      if (navigator.vibrate) navigator.vibrate(120);
+    }
+  }
+  radio.call(e.on, { n: e.n, target: e.target?.id });
+}
+
+// A missile's last moment, wherever you are looking.
+function ended(f) {
+  const s = seenBy.get(f),
+    m = s.m,
+    mine = f === game.f,
+    [x, y, z] = spot(f.m);
+  s.m.burn(0);
+  const loud = mine ? 1 : 0.4;
+  if (f.end === 'hit' || f.end === 'hurt' || f.end === 'fooled') {
+    if (f.m.dead) W.wreck(f.m);
+    W.blast(x, y + 6, z, 1.9);
+    A.boom(loud);
+    if (mine) feel.quake = 1.6;
+  } else if (f.end === 'light' || f.end === 'flat') {
+    A.clang();
+    W.blast(f.x, f.y, f.z, 0.35, ['#e4e3d6', '#b8321f']);
+    f.bounce = [-22, 24, 16];
+    if (mine) feel.quake = 0.5;
+  } else if (f.end === 'ground' && land(f.m, f.x, f.z) < 0) {
+    W.splash(f.x, f.z, 2);
+    W.splash(f.x + 6, f.z, 1.5);
+    A.boom(0.4 * loud);
+  } else {
+    W.blast(f.x, f.y, f.z, 0.7, ['#e4e3d6', '#b8321f', '#2b3130']);
+    A.boom(0.8 * loud);
+    if (mine) feel.quake = 1;
+  }
+  if (mine && navigator.vibrate) navigator.vibrate(f.end === 'hit' ? [60, 40, 160] : 80);
+  if (!f.bounce || !mine) drop(f);
+  f.taught = award(save.lab, f.m.id, f.end, f.b);
+  keep();
+}
+// A missile that bounced off tumbles away while you watch.
+export function tumble(f, dt, floor) {
+  const m = meshOf(f);
+  if (!m || !f.bounce) return;
+  f.bounce[1] -= 26 * dt;
+  f.x += f.bounce[0] * dt;
+  f.y = Math.max(floor + 1, f.y + f.bounce[1] * dt);
+  f.z += f.bounce[2] * dt;
+  m.group.position.set(f.x, f.y, f.z);
+  m.group.rotation.z += 5 * dt;
+}
+export const forget = drop;

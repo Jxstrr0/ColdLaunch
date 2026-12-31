@@ -1,2 +1,0 @@
-// The three screens that matter, for checking another window size.
-export default async ({ p, run, shot, tap }) => { await run(1); await shot('demo'); await run(25, 'end'); await run(6, 'why'); await shot('why'); await tap('#bk'); await run(1); await shot('dock'); await tap('#go'); await run(1.6); await shot('launch'); console.log('sideways overflow', await p.evaluate(() => { const s = document.querySelector('#sheet'); return s.scrollWidth - s.clientWidth; })); };

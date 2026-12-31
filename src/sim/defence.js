@@ -3,7 +3,7 @@
 // A mission lists what may come:
 //   threats: [{ on: 'leg', n: 2, from: 'radar', kind: 'skimmer', delay: 3 }]
 // on is any event in sim/mission.js, and n or target narrow it down. from is the site that fires it, and if that site is
-// already gone, it never comes. A drone needs no from. Each line happens once. Add count and
+// already gone, it never comes. With no from it comes out of the open sea, off the bow. Each line happens once. Add count and
 // gap (seconds) for several in a row. 'flying' is a good one late on: they answer as soon as you launch, so you defend the
 // ship while your missiles are on their way.
 //
@@ -117,8 +117,9 @@ function send(run, w) {
     if (f < 1) (x = s.x + (x - s.x) * f), (z = s.z + (z - s.z) * f), (y = floorAt(run.sites, x, z) + 40);
   } else {
     // from open sea, off the bow on the side away from the coast
-    const a = s.heading + (Math.sin(s.heading) > 0 ? 0.6 : -0.6);
-    [x, y, z] = [s.x + 1100 * Math.cos(a), k.low, s.z + 1100 * Math.sin(a)];
+    const a = s.heading + (Math.sin(s.heading) > 0 ? 0.6 : -0.6),
+      d = k.hurt ? 3000 : 1100;
+    [x, y, z] = [s.x + d * Math.cos(a), k.low || 200, s.z + d * Math.sin(a)];
   }
   const yaw = Math.atan2(s.z - z, s.x - x),
     q = { k, kind: w.kind, site, x, y, z, yaw, pitch: site ? 0.7 : 0, vx: 0, vy: 0, vz: 0, t: 0, hp: k.hp, d: Infinity, ph: Math.random() * 6, diving: false, end: null };

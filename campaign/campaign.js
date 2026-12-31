@@ -53,7 +53,8 @@ export function radio(mission, event, heard, detail = {}) {
   heard.said ||= []; heard.turn ||= {};
   const own = mission.radio.filter(l => l.on === event && !heard.said.includes(l) && (l.n === undefined || l.n === detail.n) && (!l.target || l.target === detail.target));
   if (own.length) { heard.said.push(...own); return own; }
-  const any = CAMPAIGNS[mission.side].everyday[event]; if (!any) return [];
+  const skip = mission.stage >= 3 ? 'near' : 'far', any = (CAMPAIGNS[mission.side].everyday[event] || []).filter(l => !l[skip]);
+  if (!any.length) return [];
   // `stand` is who covers for someone who isn't at their post this mission.
   const n = heard.turn[event] = (heard.turn[event] ?? -1) + 1, l = any[n % any.length]; return [{ ...l, who: mission.stand?.[l.who] || l.who }];
 }

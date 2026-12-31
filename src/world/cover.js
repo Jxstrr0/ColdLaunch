@@ -6,7 +6,8 @@ import { puff } from './fx.js';
 const V = new T.Vector3(),
   Q = new T.Quaternion(),
   X = new T.Vector3(1, 0, 0),
-  pool = [];
+  pool = [],
+  GAP = 7; // metres between puffs
 function model() {
   const g = new T.Group(),
     body = new T.Group();
@@ -65,9 +66,13 @@ export function tick(dt, run, cam) {
     p.body.scale.setScalar(c.k.cold ? 1.6 : 1);
     p.flame.visible = c.lit;
     p.flame.scale.setScalar((0.8 + Math.random() * 0.4) * Math.max(1, cam.position.distanceTo(p.g.position) / 420));
-    if ((p.smoke -= dt) > 0 || dt < 0.004) continue;
-    p.smoke = c.lit ? 0.03 : 0.06;
-    puff(c.x - c.dir[0] * 4, c.y - c.dir[1] * 4, c.z - c.dir[2] * 4, c.lit ? 0.9 : 0.6, c.lit ? 1.7 : 0.9, '#ffffff', '#cfcbc0', [rv(3), rv(3), rv(3)], 2);
+    // it is quick, so the smoke is laid by distance: an unbroken trail however long the frame was
+    const went = c.v * dt;
+    for (let s = GAP - p.smoke; s <= went; s += GAP) {
+      const b = 4 + went - s;
+      puff(c.x - c.dir[0] * b, c.y - c.dir[1] * b, c.z - c.dir[2] * b, c.lit ? 1.1 : 0.7, c.lit ? 1.1 : 0.8, '#ffffff', '#cfcbc0', [rv(3), rv(3), rv(3)], 2);
+    }
+    p.smoke = (p.smoke + went) % GAP;
   }
 }
 export function happened(e) {

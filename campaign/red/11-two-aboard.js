@@ -30,14 +30,19 @@ export default {
     { id: 'stonefake2', kind: 'nest', name: 'Stonehead south', must: false, far: true, dummy: true, hot: 0.9 },
   ],
   sets: [{ fact: 'liked', when: 'stonefake1' }, { fact: 'liked', when: 'stonefake2' }],
+  // from aircraft, out of the open sea
   threats: [
-    { on: 'flying', from: 'stonehead', kind: 'skimmer', delay: 4, count: 3 },
+    { on: 'leg', n: 2, kind: 'skimmer', delay: 16, count: 2 },
+    { on: 'leg', n: 3, kind: 'fast', delay: 14, count: 2 },
+    { on: 'flying', kind: 'skimmer', delay: 6, count: 3 },
   ],
   radio: [
     { on: 'start', who: 'captain', say: 'Ahead slow. I want a steady deck for this.' },
     { on: 'inrange', target: 'stonehead', who: 'engineer', say: 'It has been able to reach since breakfast, Captain.' },
     { on: 'launch', who: 'radar', say: 'Big hatch open. The whole ship just leaned.' },
     { on: 'launch', who: 'captain', say: 'Mother of... All right. She is away.' },
+    { on: 'incoming', who: 'radar', say: 'Inbound, from the open sea! They had aircraft waiting for us!' },
+    { on: 'incoming', who: 'captain', say: 'Let the big one think for itself. You have the gun.' },
     { on: 'ask', who: 'engineer', say: 'It sees something. It is asking you which. Answer, or it will answer for you.' },
     { on: 'agreed', target: 'stonehead', who: 'engineer', say: 'It has decided. The right one.' },
     { on: 'agreed', target: 'stonefake1', who: 'radar', say: 'It is turning north. That is not the one we gave it.' },

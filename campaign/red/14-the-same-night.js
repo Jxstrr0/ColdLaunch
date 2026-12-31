@@ -7,6 +7,12 @@ export default {
     { who: 'captain', say: 'Weapons. If anybody tells you tonight that the sea is clear, you know what to think.' },
   ],
   supply: [{ when: 'm13-lost', hull: -1 }, { when: 'lonerock', short: -1 }],   // Fonar was slow to send stores after Lone Rock
+  threats: [
+    { on: 'leg', n: 2, from: 'hunter1', kind: 'fast', delay: 20, count: 4 },
+    { on: 'leg', n: 3, from: 'hunter2', kind: 'fast', delay: 16, count: 4 },
+    { on: 'flying', from: 'hunter1', kind: 'skimmer', delay: 5, count: 3 },
+    { on: 'flying', from: 'hunter2', kind: 'diver', delay: 6, count: 3 },
+  ],
   stand: { radar: 'watch' },
   brief: {
     place: 'Open sea, fog, no wind',
@@ -29,18 +35,13 @@ export default {
     { id: 'meeting', kind: 'ship', name: 'Large contact', must: false, far: true, tough: 2, ordered: 'fonar' },
     { id: 'oldboat', kind: 'ship', name: 'Small contact', must: false, far: true, friendly: true },
   ],
-  threats: [
-    { on: 'leg', n: 2, from: 'hunter1', kind: 'fast', delay: 12, count: 4 },
-    { on: 'leg', n: 2, from: 'hunter2', kind: 'skimmer', delay: 13, count: 4 },
-    { on: 'flying', from: 'hunter1', kind: 'fast', delay: 5, count: 3 },
-    { on: 'flying', from: 'hunter2', kind: 'diver', delay: 6, count: 3 },
-  ],
   radio: [
     { on: 'start', who: 'watch', say: 'Fog on the scope as well, Captain. Four shapes. Two of them are moving.' },
     { on: 'leg', n: 2, who: 'radar', say: '{boat} here. We are alongside. She has a tablecloth, Captain. An actual tablecloth.' },
     { on: 'leg', n: 2, who: 'fonar', say: '{cruiser}, you have your order. Fire.' },
     { on: 'leg', n: 3, who: 'blue', say: 'Captain, my own side is coming to end this. I cannot reach them. Can you?' },
     { on: 'leg', n: 3, who: 'captain', say: 'You are the last person this passes through, Weapons. It does not have to pass.' },
+    { on: 'incoming', who: 'watch', say: 'The fast boats have seen us! Inbound, very low!' },
     { on: 'ask', who: 'engineer', say: 'It is asking. This is all the time I could give you. Answer it!' },
     { on: 'agreed', target: 'hunter1', who: 'watch', say: 'It is going north! It has taken the missile boat!' },
     { on: 'agreed', target: 'hunter2', who: 'watch', say: 'It is going north! It has taken the missile boat!' },
