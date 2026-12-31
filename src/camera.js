@@ -33,8 +33,17 @@ onLook(({ soft, dots }) => {
   R.shadowMap.type = type;
   scene.traverse(o => o.material && [o.material].flat().forEach(m => (m.needsUpdate = true)));
 });
-// A model has arrived. Hand its pictures to the graphics chip one a frame and get its paint ready, so nothing stutters the
-// first time you see it. On a phone the missiles' pictures are halved: you never see one big enough to tell.
+// Get the paint ready ahead of time, for the window and for the small monitor, which needs its own. Otherwise the picture
+// stops for a moment when something is first seen, or when the monitor first comes on.
+const film = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType }); // the same kind as the monitor's
+export function warm(what = scene) {
+  R.compile(what, cam, scene);
+  R.setRenderTarget(film);
+  R.compile(what, cam, scene);
+  R.setRenderTarget(null);
+}
+// A model has arrived. Hand its pictures to the graphics chip one at a time, so nothing
+// stutters. On a phone the missiles' pictures are halved: you never see one big enough to tell.
 const phone = Math.min(screen.width, screen.height) < 600,
   rest = () => new Promise(done => setTimeout(done, 30));
 onModel(async (model, url) => {
@@ -42,7 +51,7 @@ onModel(async (model, url) => {
   model.traverse(o => o.material && Object.values(o.material).forEach(v => v?.isTexture && maps.add(v)));
   if (phone && /kolun|verstak|zhernov/.test(url)) for (const t of maps) halve(t);
   await rest(); // whoever asked for it has it now, and has set it up
-  R.compile(model, cam, scene);
+  warm(model);
   for (const t of maps) R.initTexture(t), await rest();
 });
 function halve(t) {

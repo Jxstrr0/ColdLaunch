@@ -6,11 +6,12 @@ import path from 'path';
 const { chromium } = createRequire(import.meta.url)('playwright'),
   root = path.resolve(import.meta.dirname, '..'),
   TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' };
-// net: a slower connection to pretend to be on. seen: told { url, size, at } as each file arrives.
-export async function openGame(w = 390, h = 760, { net, seen } = {}) {
+// net: a slower connection to pretend to be on. seen: told { url, size, at } as each file arrives. ask: goes after the address, such as ?look=light.
+export async function openGame(w = 390, h = 760, { net, seen, ask = '' } = {}) {
 const srv = http
   .createServer((q, r) => {
-    const f = path.join(root, q.url === '/' ? 'index.html' : q.url.split('?')[0]);
+    const at = q.url.split('?')[0],
+      f = path.join(root, at === '/' ? 'index.html' : at);
     if (!fs.existsSync(f)) return r.writeHead(404).end();
     r.writeHead(200, { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }).end(fs.readFileSync(f));
   })
@@ -33,7 +34,7 @@ if (net || seen) {
   cdp.on('Network.loadingFinished', q => seen?.({ url: names[q.requestId], size: q.encodedDataLength, at: Date.now() - t0 }));
 }
 await p.addInitScript(() => (window.requestAnimationFrame = () => 1));
-await p.goto(`http://localhost:${srv.address().port}/`);
+await p.goto(`http://localhost:${srv.address().port}/${ask}`);
 await p.waitForFunction(() => window.GAME && !document.querySelector('#boot'), null, { polling: 200, timeout: 60000 });
 await p.waitForTimeout(300);
 const close = async () => (await b.close(), srv.close());
