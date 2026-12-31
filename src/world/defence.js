@@ -75,6 +75,7 @@ export function tick(dt, run, cam) {
       yaw = Math.atan2(-V.z, V.x);
       pitch = Math.asin(V.y);
     }
+    for (const part of o.turn.children) if (part.isMesh) part.visible = !(on && G.sighting);
     const was = o.turn.rotation.y;
     o.turn.rotation.y = was + Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was)) * ease;
     o.tip.rotation.z += (pitch - o.tip.rotation.z) * ease;

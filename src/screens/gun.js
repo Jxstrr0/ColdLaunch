@@ -14,6 +14,7 @@ import { gunAt, sway, nearest, leadOn, swing, inbound } from '../sim/defence.js'
 const P = new T.Vector3(),
   calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
   FOV = 38,
+  UP = 1, // the eye's height over the barrels, in metres
   FAR = 2000, // metres from the middle of the scope to its rim
   EDGE = 46; // drag further than this from where you touched, and the gun keeps turning
 const SIGHT = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><g fill="none" stroke="currentColor">
@@ -109,7 +110,7 @@ export function makeGunStation(el, { view }) {
     say(nearest(run) ? 'Hold to fire. Drag to aim.' : 'Nothing coming yet', 2.5);
   }
   function close() {
-    if (run) (run.gun.manned = false), (run.gun.trigger = false);
+    if (run) (run.gun.manned = run.gun.trigger = run.gun.sighting = false);
     let_go();
     run = null;
     over.hidden = el.hidden = true;
@@ -150,6 +151,7 @@ export function makeGunStation(el, { view }) {
       lead = q && leadOn(run, q),
       g = gunAt(run);
     aim(dt, G, lead);
+    G.sighting = !outside; // the turret's own roof is not drawn while you look out of it
     if (!outside) {
       // the camera sits just above the barrels, and tips back with them
       const w = sway(run),
@@ -161,7 +163,8 @@ export function makeGunStation(el, { view }) {
         j = () => (Math.random() - 0.5) * shake;
       if (cam.fov !== FOV) (cam.fov = FOV), cam.updateProjectionMatrix();
       cam.up.set(0, 1, 0);
-      cam.position.set(g.x - dir[0] * 0.3 - Math.cos(yaw) * dir[1] * 1.3, g.y + 1.3 * c, g.z - dir[2] * 0.3 - Math.sin(yaw) * dir[1] * 1.3);
+      const back = 0.7 * c + UP * dir[1]; // level: a little behind the pivot. Barrels up: further back and lower
+      cam.position.set(g.x - Math.cos(yaw) * back, g.y + UP * c - 0.7 * dir[1], g.z - Math.sin(yaw) * back);
       cam.lookAt(cam.position.x + dir[0], cam.position.y + dir[1] + j(), cam.position.z + dir[2] + j());
       cam.rotateZ(calm ? 0 : 0.02 * Math.sin(run.t * 0.9));
     }
