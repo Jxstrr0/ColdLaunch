@@ -29,6 +29,12 @@ export default {
     { id: 'meeting', kind: 'ship', name: 'Large contact', must: false, far: true, tough: 2, ordered: 'fonar' },
     { id: 'oldboat', kind: 'ship', name: 'Small contact', must: false, far: true, friendly: true },
   ],
+  threats: [
+    { on: 'leg', n: 2, from: 'hunter1', kind: 'fast', delay: 12, count: 4 },
+    { on: 'leg', n: 2, from: 'hunter2', kind: 'skimmer', delay: 13, count: 4 },
+    { on: 'flying', from: 'hunter1', kind: 'fast', delay: 5, count: 3 },
+    { on: 'flying', from: 'hunter2', kind: 'diver', delay: 6, count: 3 },
+  ],
   radio: [
     { on: 'start', who: 'watch', say: 'Fog on the scope as well, Captain. Four shapes. Two of them are moving.' },
     { on: 'leg', n: 2, who: 'radar', say: '{boat} here. We are alongside. She has a tablecloth, Captain. An actual tablecloth.' },

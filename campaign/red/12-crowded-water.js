@@ -26,7 +26,11 @@ export default {
     { id: 'harl2', kind: 'ship', name: 'Second destroyer', must: true, far: true, moves: true, tough: 2 },
     { id: 'sweeper', kind: 'ship', name: 'Our minesweeper', must: false, far: true, moves: true, friendly: true },
   ],
-  threats: [{ on: 'leg', n: 2, from: 'harl1', kind: 'fast', delay: 12 }, { on: 'leg', n: 2, from: 'harl2', kind: 'fast', delay: 18 }],
+  threats: [
+    { on: 'leg', n: 2, from: 'harl1', kind: 'fast', delay: 12, count: 3 },
+    { on: 'leg', n: 2, from: 'harl2', kind: 'diver', delay: 14, count: 2 },
+    { on: 'flying', from: 'harl2', kind: 'fast', delay: 6, count: 3 },
+  ],
   radio: [
     { on: 'start', who: 'radar', say: 'Three of them, bunched up tight. Ours is the small one. I think.' },
     { on: 'leg', n: 2, who: 'fonar', say: 'You have a weapon for this, {cruiser}. Use it.' },

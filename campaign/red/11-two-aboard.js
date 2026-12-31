@@ -30,6 +30,9 @@ export default {
     { id: 'stonefake2', kind: 'nest', name: 'Stonehead south', must: false, far: true, dummy: true, hot: 0.9 },
   ],
   sets: [{ fact: 'liked', when: 'stonefake1' }, { fact: 'liked', when: 'stonefake2' }],
+  threats: [
+    { on: 'flying', from: 'stonehead', kind: 'skimmer', delay: 4, count: 3 },
+  ],
   radio: [
     { on: 'start', who: 'captain', say: 'Ahead slow. I want a steady deck for this.' },
     { on: 'inrange', target: 'stonehead', who: 'engineer', say: 'It has been able to reach since breakfast, Captain.' },

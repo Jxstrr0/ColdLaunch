@@ -25,7 +25,10 @@ export default {
     { id: 'pair', kind: 'nest', name: 'Paired battery', must: true, far: true, twin: true },
     { id: 'blueship', kind: 'ship', name: '{blueship}', must: false, far: true, moves: true },
   ],
-  threats: [{ on: 'leg', n: 2, from: 'pair', kind: 'skimmer', delay: 14 }, { on: 'leg', n: 3, from: 'pair', kind: 'diver', delay: 14 }],
+  threats: [
+    { on: 'leg', n: 2, from: 'pair', kind: 'skimmer', delay: 14, count: 2 },
+    { on: 'leg', n: 3, from: 'pair', kind: 'diver', delay: 14, count: 2 },
+  ],
   radio: [
     { on: 'start', who: 'radar', say: 'The scope is snow, Captain. All of it. They have the jammer up full.' },
     { on: 'leg', n: 2, who: 'blue', say: 'Hello again, {boat}. Bigger boat. Same captain, I think.' },

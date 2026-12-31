@@ -3,7 +3,9 @@
 // A mission lists what may come:
 //   threats: [{ on: 'leg', n: 2, from: 'radar', kind: 'skimmer', delay: 3 }]
 // on is any event in sim/mission.js, and n or target narrow it down. from is the site that fires it, and if that site is
-// already gone, it never comes. A drone needs no from. Each line happens once. Two at once is two lines.
+// already gone, it never comes. A drone needs no from. Each line happens once. Add count and
+// gap (seconds) for several in a row. 'flying' is a good one late on: they answer as soon as you launch, so you defend the
+// ship while your missiles are on their way.
 //
 // run.gun is the autocannon. The screen writes manned, want { yaw, pitch } and trigger. Nobody on it? The crew shoots,
 // and stops about three in four, so you can stay on the attack. A good hand on the gun does better.
@@ -11,20 +13,23 @@
 import { GUNS, SIGHTS } from '../data/guns.js';
 import { THREATS } from '../data/threats.js';
 import { spot, floorAt } from './land.js';
+import { startCover, stepCover } from './cover.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+const HORIZON = 5200; // metres
 
 export function startDefence(run) {
   const kind = GUNS[run.kit.gun || 'twin'];
   run.threats = [];
   run.shells = [];
-  run.coming = (run.mission.threats || []).map(w => ({ ...w, wait: null }));
+  run.coming = (run.mission.threats || []).flatMap(w => Array.from({ length: w.count || 1 }, (_, i) => ({ ...w, delay: (w.delay || 0) + i * (w.gap || 3), wait: null })));
   run.heard = new WeakSet();
   run.stopped = 0;
   run.struck = 0;
   run.gun = {
     kind,
-    sight: SIGHTS[run.sight || 'ring'],
+    sight: SIGHTS[run.fit.includes('director') ? 'director' : 'ring'],
     mounts: run.kit.mounts || [],
     mount: 0,
     manned: false,
@@ -37,9 +42,10 @@ export function startDefence(run) {
     rounds: kind.rounds,
     next: 0,
     fired: 0,
-    skill: 0.034, // how far off the crew can be, in radians: smaller is better
+    skill: run.fit.includes('drill') ? 0.026 : 0.034, // how far off the crew can be, in radians: smaller is better
     crew: { t: 0 },
   };
+  startCover(run);
 }
 export const inbound = run => run.threats.some(q => q.k.hurt);
 // The one to worry about: the one you picked on the scope, or else whatever is closest.
@@ -77,6 +83,7 @@ const bearing = (run, q) => {
 export function stepDefence(run, dt) {
   listen(run, dt);
   for (const q of run.threats) come(run, q, dt);
+  stepCover(run, dt);
   if (run.gun.mounts.length) lay(run, dt);
   shells(run, dt);
   const lost = run.threats.reduce((a, q) => a + (q.end === 'struck' ? q.k.hurt : 0), 0);
@@ -105,6 +112,9 @@ function send(run, w) {
   if (site) {
     const p = spot(site);
     [x, y, z] = [p[0] - 24, p[1] + 6, p[2] + 30];
+    // from a very long way off, pick it up as it comes over the horizon
+    const f = HORIZON / Math.hypot(x - s.x, z - s.z);
+    if (f < 1) (x = s.x + (x - s.x) * f), (z = s.z + (z - s.z) * f), (y = floorAt(run.sites, x, z) + 40);
   } else {
     // from open sea, off the bow on the side away from the coast
     const a = s.heading + (Math.sin(s.heading) > 0 ? 0.6 : -0.6);
@@ -233,6 +243,12 @@ export function swing(run, now = false) {
   G.want.pitch = b.pitch + 0.03;
 }
 
+// Something of ours has stopped q.
+export function down(run, q) {
+  q.end = 'stopped';
+  if (q.k.hurt) run.stopped++;
+  run.ev.push({ on: q.k.hurt ? 'stopped' : 'drone-down', q });
+}
 function shells(run, dt) {
   const K = run.gun.kind;
   for (const s of run.shells) {
@@ -253,9 +269,7 @@ function shells(run, dt) {
       q.hp--;
       run.ev.push({ on: 'gun-hit', q });
       if (q.hp > 0) break;
-      q.end = 'stopped';
-      if (q.k.hurt) run.stopped++;
-      run.ev.push({ on: q.k.hurt ? 'stopped' : 'drone-down', q });
+      down(run, q);
       break;
     }
     s.x += s.vx * dt;

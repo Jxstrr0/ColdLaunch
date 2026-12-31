@@ -1,5 +1,7 @@
 // Checks the ship's guns and what comes at her.  node tools/defence.test.mjs
 import { startRun, stepRun, result } from '../src/sim/mission.js';
+import { cover, covers } from '../src/sim/cover.js';
+import { FITS, SAMS } from '../src/data/guns.js';
 import { nearest, leadOn } from '../src/sim/defence.js';
 import { SHIPS } from '../src/data/ships.js';
 import { THREATS } from '../src/data/threats.js';
@@ -51,10 +53,33 @@ run = go([low]);
 for (const h of run.hatches) h.state = 'empty';
 ok('the patrol is not over while something is inbound', (sail(run, 10, idle), !run.done) && (sail(run, 60, idle), run.done));
 
+// Air defence, on a stand-in ship with launchers
+SHIPS.cover = { ...SHIPS.boat, sams: [{ x: 10, y: 8, face: 0 }, { x: -10, y: 8, face: Math.PI }], longsams: [{ x: -5, y: 6, z: 1 }] };
+const armed = (threats, fit) => startRun({ ...range(threats), ship: 'cover' }, Array(6).fill(BASIC), { fit });
+run = armed([low], []);
+ok('no fit, no air defence missiles', covers(run) === 0);
+run = go([low], {});
+ok('no launchers, none either', covers(run) === 0);
+for (const [fit, least] of [[['sam1'], 0.88], [['sam1', 'sam2'], 0.94]]) {
+  let n = 0, used = 0;
+  for (let i = 0; i < 100; i++) (run = armed([low], fit)), (n += count(sail(run, 30), 'stopped')), (used += SAMS.short.rounds + (fit[1] ? SAMS.long.rounds : 0) - covers(run));
+  ok(`${fit.join(' and ')} with the crew's gun stops ${n} of 100, using ${(used / 100).toFixed(1)} each`, n >= least * 100 && used < 250);
+}
+run = armed([low], ['sam1']);
+run.cover.free = false;
+ev = sail(run, 14, idle);
+ok('on hold, none are launched', !count(ev, 'cover'));
+ok('until you point one out', cover(run, run.threats[0]) && covers(run) === SAMS.short.rounds - 1 && !cover(run, run.threats[0]));
+
+run = startRun({ ...range([low]), targets: [{ id: 'radar', kind: 'radar', name: 'Far away', must: true, z: 0, L: 14000, seed: 1 }] }, Array(6).fill(BASIC));
+sail(run, 1, idle);
+ok('one from very far off comes over the horizon', run.threats[0]?.d > 4800 && run.threats[0].d < 5400 && Number.isFinite(run.threats[0].y));
+
 // The campaign: every threat names a real kind, and a site or ship in that mission.
 let st = fresh(), n = 0, wrong = [];
 for (let m; (m = open(st)); st = record(st, { hit: m.targets.filter(t => t.must).map(t => t.id), hull: 6 }).state)
   for (const w of m.threats || []) n++, (THREATS[w.kind] && (!w.from || m.targets.some(t => t.id === w.from))) || wrong.push(m.id);
 ok(`campaign threats are all real (${n})`, n > 0 && !wrong.length);
+ok('fits have what a missile part has, and need only real ones', FITS.every(f => f.id && f.name && f.say && f.stage && f.cost >= 0 && f.needs.every(n => FITS.some(o => o.id === n))));
 console.log(bad ? `${bad} wrong` : 'All good');
 process.exit(bad ? 1 : 0);

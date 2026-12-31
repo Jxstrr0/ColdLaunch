@@ -31,6 +31,11 @@ export default {
     { id: 'orrinpair', kind: 'nest', name: 'Cape Orrin battery', must: true, far: true, twin: true, tough: 2 },
     { id: 'lonerock', kind: 'radar', name: 'Lone Rock, ours', must: false, far: true, friendly: true },
   ],
+  threats: [
+    { on: 'leg', n: 2, from: 'orrinpair', kind: 'fast', delay: 12, count: 3 },
+    { on: 'flying', from: 'orrinpair', kind: 'diver', delay: 5, count: 4 },
+    { on: 'flying', from: 'orrinpair', kind: 'fast', delay: 8, count: 4 },
+  ],
   radio: [
     { on: 'start', who: 'watch', say: 'Radar room, second watch. I am new, Captain. What am I looking for?' },
     { on: 'start', who: 'captain', say: 'Anything that is not sea.' },

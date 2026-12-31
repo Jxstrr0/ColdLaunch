@@ -27,7 +27,11 @@ export default {
     { id: 'right', kind: 'ship', name: 'Contact three', must: true, far: true, moves: true },
     { id: 'friend', kind: 'ship', name: 'Contact four', must: false, far: true, friendly: true, ordered: 'fonar' },
   ],
-  threats: [{ on: 'leg', n: 2, from: 'lead', kind: 'skimmer', delay: 14 }, { on: 'leg', n: 2, from: 'left', kind: 'diver', delay: 24 }, { on: 'leg', n: 3, from: 'right', kind: 'skimmer', delay: 14 }],
+  threats: [
+    { on: 'leg', n: 2, from: 'lead', kind: 'skimmer', delay: 14, count: 2 },
+    { on: 'leg', n: 2, from: 'left', kind: 'diver', delay: 24, count: 2 },
+    { on: 'leg', n: 3, from: 'right', kind: 'skimmer', delay: 14, count: 2 },
+  ],
   radio: [
     { on: 'start', who: 'radar', say: 'Four contacts. Three of them keep station like a parade. The fourth cannot hold a straight line.' },
     { on: 'leg', n: 2, who: 'kolodets', say: 'Ryabina, Kolodets here. Engine is out and our lights are off. Is that you on the horizon?', when: 'tarn' },
