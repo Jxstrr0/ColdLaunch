@@ -11,7 +11,7 @@ export function makeFrame(host = document.body) {
   el.id = 'frame';
   el.innerHTML = `
     <div id="window"><div id="over"></div><div id="status"></div><p id="radio" aria-live="polite"></p><div id="looks" role="group" aria-label="View"></div></div>
-    <div id="desk" class="con-panel"><div id="tabs" role="group" aria-label="Stations"></div><div id="station"></div></div>`;
+    <div id="desk" class="con-panel"><div id="tabs" role="group" aria-label="Stations"></div><div id="station"></div><div id="plan"></div></div>`;
   host.prepend(el);
   const at = id => el.querySelector('#' + id),
     win = at('window'),
@@ -82,6 +82,12 @@ export function makeFrame(host = document.body) {
     room(px) {
       el.style.setProperty('--desk', px + 'px');
       measure();
+    },
+    // Paper laid over the desk: the route chart. It takes more of a phone's height, and hands back a place to draw.
+    plan(on = true) {
+      el.classList.toggle('planning', on);
+      measure();
+      return at('plan');
     },
     // No desk at all, for the briefing, the port and the debrief.
     bare(on = true) {
