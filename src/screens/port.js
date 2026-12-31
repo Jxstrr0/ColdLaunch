@@ -32,6 +32,7 @@ export const port = {
     });
     W.setShip(mission.ship);
     show.open(game.run);
+    for (const h of game.run.hatches) W.loadMissile(h.b.frame); // so they are here before the first hatch opens
     W.setWeather?.({ light: mission.light, sea: mission.sea }, 0);
     ashore();
     mission.port?.length ? scene(mission) : briefing(mission);

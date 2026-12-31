@@ -86,6 +86,7 @@ function lift(l, dt) {
     s.m.group.position.set(x, y, z);
     s.m.group.rotation.set(0, -l.bear, Math.PI / 2 - ease * (Math.PI / 2 - 0.12));
   }
+  s.m.fold(1 - Math.min(1, Math.max(0, (up - 0.35) / 0.4))); // fins snap out once it's clear of the hatch
   s.m.burn(go > 0 ? 1.7 : 0);
   if (up < 1 && Math.random() < dt * 40) W.puff(p.x, y - 5, p.z, 0.9, 1.4, '#ffffff', '#cfcbc0', [0, -3, 0], 1.8);
   if (go > 0)

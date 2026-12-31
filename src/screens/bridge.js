@@ -28,6 +28,10 @@ import { after } from './after.js';
 const LAST = 6; // seconds before the end that the monitor comes on
 // Does this missile need your hands on it?
 const hands = f => f.stage === 1 || !!f.taken;
+// About to arrive, so worth watching.
+const close = f => lineTo(f).d < f.v * LAST;
+// Nothing needs you for now, so time can run fast. A planned missile on its long way over the sea needs nobody.
+const quiet = () => !run.launches.length && !inbound(run) && !run.flights.some(f => f.stage < 3 || f.dive || close(f));
 
 paint();
 export const tv = makeMonitor(frame);
@@ -170,10 +174,12 @@ function choose() {
   if (!game.target || game.target.dead || !sites.includes(game.target))
     game.target = sites.find(m => m.must && !m.dead) || sites.find(m => !m.dead) || sites[0];
   if (run.hatches[game.hatch].state !== 'ready') {
-    const next = run.hatches.findIndex(h => h.state === 'ready');
-    if (next >= 0) game.hatch = next;
+    const was = run.hatches[game.hatch].b.frame,
+      left = run.hatches.filter(h => h.state === 'ready'),
+      next = left.find(h => h.b.frame === was) || left[0]; // the same missile again, if there is one
+    if (next) game.hatch = next.i;
   }
-  if (run.flights.length || run.launches.length || inbound(run)) game.fast = false;
+  if (!quiet()) game.fast = false;
 }
 
 function shoot(i, m, plan) {
@@ -274,7 +280,6 @@ function monitor() {
       run.launches.some(l => l.t > 0) || game.struck > 0 || run.threats.some(q => q.k.hurt && q.d < 700);
     return busy ? tv.show('Ship', () => look('ship')) : tv.hide();
   }
-  const close = f => lineTo(f).d < f.v * LAST;
   if (watched && !run.flights.includes(watched)) watched = null;
   watched ||= run.flights.find(close) || null;
   if (watched) tv.show('Missile ' + watched.n, () => watch(watched));
@@ -283,7 +288,7 @@ function monitor() {
 
 // The plates along the top.
 function bar() {
-  const busy = run.flights.length || run.launches.length || inbound(run) || run.home !== null,
+  const busy = !quiet() || run.home !== null,
     now = [
       run.hull,
       busy,

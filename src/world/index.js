@@ -9,6 +9,7 @@ export { heightAt } from './sea.js';
 export { wreck, ready as shoreReady } from './coast.js';
 export { ship, kit, setShip, hatch, hatchAt, hatchTube, from, ready } from './ship.js';
 export { makeMissile } from './missile.js';
+export { loadMissile } from './missile-model.js';
 export { puff, blast, splash, shootAt } from './fx.js';
 import { place } from './ship.js';
 import * as ships from './ships.js';

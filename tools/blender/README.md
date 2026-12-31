@@ -35,6 +35,16 @@ Changing only the paint? Skip `bake.py`. `look.py` makes quick pictures without 
 - The boat is about 16,000 triangles and 1.8 MB. It draws in 12 pieces.
 - No real ship names, numbers or flags.
 
+## The missiles
+
+    pip install pillow numpy                         # besides bpy
+    $B tools/blender/missiles.py                     # Kolun, Verstak and Zhernov (about three minutes each)
+    $B tools/blender/missiles.py kolun 512           # one, small and rough, to try something (half a minute)
+    node tools/missilelook.mjs /tmp/look kolun       # four builds side by side, as the game draws them
+
+One script does shape, paint and export. Each `.glb` holds every part you can pick, as a node named `slot.id` after the ids in
+`src/data/weapons.js`, and `src/world/missile-model.js` shows the ones a build uses. A new part needs a node here to be seen.
+Outside shape and paint only. The body has to clear a 2 m hatch with its fins folded.
 ## Rules for a shore target
 
 - The same metres, with the sea and the missile coming from -x, so every target faces -x. The ground is y = 0.

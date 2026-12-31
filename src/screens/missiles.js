@@ -114,7 +114,7 @@ export function missileStation(el, run, act) {
       b.disabled = q.state !== 'ready';
     });
     // The red part of the dial is where this missile falls short.
-    const max = [4, 8, 16, 32].find(n => n * 1000 >= Math.max(far, 3000)) || 32;
+    const max = [4, 8, 16, 32, 64, 100].find(n => n * 1000 >= Math.max(far, 3000)) || 100;
     if (max !== scale) needle = dial($('.range'), { label: 'Range', unit: 'km', max: (scale = max) });
     needle.red(far / 1000);
     needle(+(d / 1000).toFixed(2), km(d));

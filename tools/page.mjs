@@ -4,7 +4,7 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 const { chromium } = createRequire(import.meta.url)('playwright'),
-  root = path.resolve(path.dirname(process.argv[1]), '..'),
+  root = path.resolve(import.meta.dirname, '..'),
   TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' };
 export async function openGame(w = 390, h = 760) {
 const srv = http

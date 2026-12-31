@@ -7,6 +7,7 @@ import { WHY, side, verdict } from '../charts.js';
 import { aroundShip } from '../camera.js';
 import { orbit } from '../input.js';
 import { port, actEnd } from './port.js';
+import { visitLab } from './lab.js';
 const TITLE = { won: 'Job done', part: 'Half the job', lost: 'They are still there' };
 let pick = null,
   end = null;
@@ -42,7 +43,7 @@ function draw(run) {
       <div class="con-screen chart"><canvas id="chart" role="img" aria-label="Side view of this missile's flight"></canvas></div>`
         : '<p>No missiles were fired.</p>'
     }`,
-    '<button class="con-key red" id="next">Next patrol</button>',
+    `<button class="con-key" id="research">Research<small>${save.lab.data} data</small></button><button class="con-key red" id="next">Next patrol</button>`,
   );
   if (S.length) side($('#chart'), pick);
   on('[data-n]', d => {
@@ -51,5 +52,6 @@ function draw(run) {
     draw(run);
     $('#sheet .body').scrollTop = at;
   });
+  on('#research', () => visitLab(() => (ashore(), draw(run))));
   on('#next', () => go(ending(save.story) ? actEnd : port));
 }
