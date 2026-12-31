@@ -12,7 +12,8 @@ const ONCE =
   LEAD = 0.15,
   LOUD = 0.7,
   got = {}; // name -> its recording
-let ac, out, noise, roar, wind;
+let ac, out, mouth, noise, roar, wind;
+const waiting = []; // who wants to know when sound can be heard
 export let on = true;
 
 export function wake() {
@@ -28,6 +29,11 @@ export function wake() {
     last.gain.value = 0.8;
     out.connect(c);
     c.connect(last);
+    // voices go around the main volume, which drops while they talk
+    mouth = ac.createGain();
+    mouth.gain.value = on ? 1 : 0;
+    mouth.connect(c);
+    ac.onstatechange = tell;
     last.connect(ac.destination);
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noise.getChannelData(0);
@@ -44,10 +50,47 @@ document.addEventListener('visibilitychange', () => ac && (document.hidden ? ac.
 export function setOn(v) {
   on = v;
   if (!ac) return;
-  out.gain.setTargetAtTime(v ? LOUD : 0, ac.currentTime, 0.03);
-  if (v) ac.resume();
+  level();
+  mouth.gain.setTargetAtTime(v ? 1 : 0, ac.currentTime, 0.03);
+  if (v) ac.resume().then(tell);
 }
 const ok = () => ac && ac.state === 'running' && on;
+const level = () => out.gain.setTargetAtTime(!on ? 0 : talking ? LOUD * 0.45 : LOUD, ac.currentTime, 0.05);
+const tell = () => ok() && waiting.splice(0).forEach(f => f());
+/** Wait until sound is on and the browser lets it play. */
+export const awake = () => new Promise(f => (ok() ? f() : waiting.push(f)));
+
+// ---- Voices. voice.js decides who says what.
+
+let talking = null;
+/** Turn a downloaded recording into something speak() can play. Null if it can't. */
+export const decode = bytes => (ac ? ac.decodeAudioData(bytes.slice(0)).catch(() => null) : null);
+/** Somebody talks, over everything else. net: from off the ship, so it sounds like a radio. */
+export function speak(buffer, net) {
+  const s = ac.createBufferSource(),
+    me = {};
+  let last = s;
+  s.buffer = buffer;
+  if (net)
+    for (const [type, f] of [['highpass', 420], ['highpass', 420], ['lowpass', 2900]]) {
+      const F = ac.createBiquadFilter();
+      F.type = type;
+      F.frequency.value = f;
+      last = last.connect(F);
+    }
+  last.connect(mouth);
+  me.stop = () => s.stop();
+  me.done = new Promise(f => {
+    s.onended = () => {
+      if (talking === me) (talking = null), level();
+      f();
+    };
+  });
+  talking = me;
+  level();
+  s.start(ac.currentTime + 0.12); // just after the click of the key
+  return me;
+}
 
 // Something that plays on and on, silent until its g is turned up. from, to: the part to repeat, in seconds.
 function loop(buffer, type, f, q, from = 0, to = 0) {

@@ -12,6 +12,7 @@ export const save = {
   lab: newLab(), // parts you know, and data to learn more
   load: [], // one build per hatch
   flown: 0, // missiles flown, ever
+  told: [], // what the crew has explained, ever
 };
 try {
   const was = JSON.parse(localStorage.getItem(KEY) || '{}');

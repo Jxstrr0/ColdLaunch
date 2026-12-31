@@ -75,7 +75,7 @@ Lines inside each ending change with what was kept from acts one and two.
 - Hit ships are left by their crews in good order. Everyone reaches the boats, and nobody shoots at boats.
 - Something in every briefing is wrong, and the player finds out by looking.
 - Military targets only. Nobody is shown being hurt. The {lost}'s crew reached the rafts, and the cabin is empty.
-- From act two on the missiles fly themselves from over the horizon, so the player's hands are on the gun. Every late mission but the first, which shows how safe distance can be, sends something back (`threats`). Hits are something the radar reports. Everyday lines marked `near` are for hand-flown missiles only, and `far` for the rest.
+- From act two on the missiles fly themselves from over the horizon, so the player's hands are on the gun. Every late mission but the first, which shows how safe distance can be, sends something back (`threats`). Hits are something the radar reports. Everyday lines marked `near` are for hand-flown missiles only, and `far` for the rest. `hand` and `self` go by the missile instead: one flown by hand, or one that flies itself. `regular` is never said by a stand-in at the radar.
 - Radio lines are short enough to read while steering: 115 characters at most, everyday ones 60.
 - The captain is dry and never shouts jokes. Radar is exact and asks the awkward question. Fonar never explains.
 
@@ -88,3 +88,5 @@ Lines inside each ending change with what was kept from acts one and two.
 - `red/`: one file per mission, plus everyday radio lines and each act's endings.
 - `when` on a radio line can only ask about earlier missions, because the lines are picked when the mission opens.
 - `node tools/campaign.mjs` plays every way through the story and checks the lines.
+- Every line has a recording in `assets/voices`, named by `clip()` in `campaign.js` from who speaks and the exact words. Change a single letter and the line is shown but no longer heard, until it is recorded again (that costs credits, so ask Kelbo first). `node tools/voice-lines.mjs` lists the ones that are silent. A line meant to have no voice is marked `quiet: true`.
+- The boat's radio call sign is Ryabina, and the crew keep it on the {cruiser}.

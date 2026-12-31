@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { scene, mesh, std, rv } from './kit.js';
 import { ride, wakes } from './sea.js';
-import { pyre } from './fx.js';
+import { pyre, blast } from './fx.js';
 import { emit } from './smoke.js';
 import { loadModel } from './ship.js';
 import { spot } from '../sim/land.js';
@@ -11,7 +11,9 @@ import { HULLS } from '../data/targets.js';
 
 const models = {}; // model name -> a promise of its scene, loaded once and copied for each ship
 const V = new T.Vector3();
-let afloat = []; // what is on show: { m, g, parts... }
+let afloat = [], // what is on show: { m, g, parts... }
+  away = false; // true while ours is in port, where none of them can be seen
+export const hide = yes => (away = yes);
 
 /** Put a mission's ships on the water. The last mission's are taken away. */
 export function build(place) {
@@ -68,7 +70,7 @@ export function tick(dt, clock, flights) {
     sit.roll += (r.roll * 0.6 - sit.roll) * k;
     if (m.dead) s.down = Math.min(1, s.down + dt / 25); // settles, leans over and stays there
     const low = m.dummy ? 0 : s.down;
-    g.visible = !m.hidden;
+    g.visible = !m.hidden && !away;
     g.position.set(x, sit.y - low * m.hull.high * 0.17, z);
     g.rotation.set(sit.roll + low * 0.17 * s.lean, -m.heading, sit.pitch + low * 0.022);
     if (!m.dead && !m.dummy) s.radars.forEach((q, i) => (q.rotation.y = clock * (i ? -0.7 : 1.1) + m.seed));
@@ -107,12 +109,15 @@ function burn(s, dt) {
   const { m } = s,
     hurt = m.dead || m.hp < (m.full ??= m.hp);
   if (!hurt || !s.fire.length || dt < 0.002) return;
-  s.age = (s.age || 0) + dt;
+  const was = s.age || 0;
+  s.age = was + dt;
   const size = m.hull.long / 110,
     at = s.fire[0].getWorldPosition(V);
   if (m.dead) {
-    pyre(s, dt, at.x, at.y + 1, at.z, size * 0.9, Math.max(0.05, 1 - s.age / 75));
-    if (s.fire.length > 1 && s.age < 40) s.fire.at(-1).getWorldPosition(V), pyre((s.second ||= {}), dt, V.x, V.y, V.z, size * 0.4, 0.6);
+    // the fire reaches something else aboard, twice
+    for (const [i, t] of [1.3, 4.2].entries()) if (was < t && s.age >= t) blast(at.x + rv(8), at.y + 3, at.z + rv(4), 0.75 - i * 0.2, ['#8d999b', '#2b3130']);
+    pyre(s, dt, at.x, at.y + 1, at.z, size * 1.25, Math.max(0.05, 1 - s.age / 75));
+    if (s.fire.length > 1 && s.age < 40) s.fire.at(-1).getWorldPosition(V), pyre((s.second ||= {}), dt, V.x, V.y, V.z, size * 0.7, 0.7);
   } else if ((s.puff -= dt) < 0) {
     s.puff = 0.22;
     emit({ x: at.x + rv(3), y: at.y + 2, z: at.z + rv(3), v: [0, 6, 0], r: 1.5 * size, grow: 3, life: 4 + Math.random() * 2, c: '#2a2623', to: '#6b665f', cover: 0.6, rise: 5, drag: 0.9 });

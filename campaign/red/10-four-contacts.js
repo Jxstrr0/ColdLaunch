@@ -16,6 +16,7 @@ export default {
       { who: 'captain', say: 'Fonar says everything. Fonar is in an office. Look before you spend.' },
     ],
     intel: [
+      { say: 'We still use the old boat\'s call sign, Ryabina.', sure: true },
       { say: 'Two warships and a command ship, moving together.', sure: true },
       { say: 'A fourth contact, alone and slow, to the south.', sure: true },
       { say: 'Nothing of ours is in the area.', sure: false, truth: 'The fourth contact is the Kolodets.' },

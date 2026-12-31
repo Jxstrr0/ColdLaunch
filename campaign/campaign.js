@@ -3,8 +3,10 @@
 // The story remembers a list of short words, for example 'gannet' once the Gannet Head radar is destroyed.
 // Anything in a mission file can carry `when: 'gannet !harrow'`, which means: gannet is remembered AND harrow is not.
 import { RED } from './red/index.js';
+import { lessons as red } from './red/lessons.js';
 import { named } from './names.js';
 export const CAMPAIGNS = { red: RED };
+export const lessons = named(red);
 
 export const fresh = (side = 'red') => ({ side, at: 0, facts: [], log: [] });
 export const holds = (when, facts) => !when || when.split(' ').every(w => w[0] === '!' ? !facts.includes(w.slice(1)) : facts.includes(w));
@@ -51,10 +53,27 @@ export function ending(state) {
 // After that one everyday line is used, in turn. `heard` is an empty object kept for one mission.
 export function radio(mission, event, heard, detail = {}) {
   heard.said ||= []; heard.turn ||= {};
-  const own = mission.radio.filter(l => l.on === event && !heard.said.includes(l) && (l.n === undefined || l.n === detail.n) && (!l.target || l.target === detail.target));
+  const own = mission.radio.filter(l => l.on === event && !heard.said.includes(l) && (l.n === undefined || l.n === detail.n) && (!l.target || l.target === detail.target) && fits(l, detail.self));
   if (own.length) { heard.said.push(...own); return own; }
-  const skip = mission.stage >= 3 ? 'near' : 'far', any = (CAMPAIGNS[mission.side].everyday[event] || []).filter(l => !l[skip]);
+  const any = everyday(mission, event, detail.self);
   if (!any.length) return [];
-  // `stand` is who covers for someone who isn't at their post this mission.
-  const n = heard.turn[event] = (heard.turn[event] ?? -1) + 1, l = any[n % any.length]; return [{ ...l, who: mission.stand?.[l.who] || l.who }];
+  const n = heard.turn[event] = (heard.turn[event] ?? -1) + 1; return [any[n % any.length]];
+}
+// Some lines are only right for a missile that flies itself (self), others for one flown by hand (hand).
+const fits = (l, self) => !(l.self && self === false) && !(l.hand && self === true);
+// The everyday lines that suit a mission. `stand` is who covers for someone who isn't at their post: they say most of
+// the same things, but not the ones marked `regular`.
+function everyday(mission, event, self) {
+  const skip = mission.stage >= 3 ? 'near' : 'far', stand = mission.stand || {};
+  return (CAMPAIGNS[mission.side].everyday[event] || []).filter(l => !l[skip] && !(l.regular && stand[l.who]) && fits(l, self)).map(l => ({ ...l, who: stand[l.who] || l.who }));
+}
+// Everything that might be said while a mission is sailed, so the recordings can be fetched before they are needed.
+export const onAir = mission => [...mission.radio, ...Object.keys(CAMPAIGNS[mission.side].everyday).flatMap(e => everyday(mission, e))];
+
+// The name of a line's recording in assets/voices. It is made from who speaks and the exact words, so a line that is
+// rewritten loses its recording and is only shown, never heard saying something else.
+export function clip({ who, say }) {
+  let h = 2166136261;
+  for (const c of say) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+  return who + '-' + h.toString(36);
 }

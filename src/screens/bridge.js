@@ -17,6 +17,7 @@ import * as hud from '../hud.js';
 import { cam, aroundShip, offTheBow, chase, nose, behind, follow } from '../camera.js';
 import { orbit, letGo, dive, extra, steerOn } from '../input.js';
 import { rollOf } from '../show.js';
+import * as W from '../world/index.js';
 import { makeGunStation } from './gun.js';
 import { missileStation } from './missiles.js';
 import { pilotStation } from './pilot.js';
@@ -25,6 +26,7 @@ import { makeGuide } from './guide.js';
 import { openChart } from './chart.js';
 import { loadout } from './loadout.js';
 import { after } from './after.js';
+import * as teach from '../teach.js';
 
 const LAST = 6, // seconds before the end that the monitor comes on
   BLAST = 0.9; // seconds it keeps filming after
@@ -104,8 +106,9 @@ export const bridge = {
   desk: true,
   enter(f) {
     sheet('');
+    W.leave(); // out of the home port, if that is where she was
     Object.assign(game, { paused: false, f: null });
-    if (run !== game.run) setUp();
+    if (run !== game.run) (setUp(), teach.look(run, null, 'missiles'));
     salvo = run.launches.length > 0; // you may have left while one was still on its way out
     drawn = '';
     missiles.draw();
@@ -138,6 +141,7 @@ export const bridge = {
     wait = 0.2;
     if (charting?.dead || run.home !== null) putAway(); // nothing left to draw a route to
     choose();
+    teach.look(run, game.f, frame.now);
     missiles.draw();
     if (frame.now !== 'track') track.draw(watched);
     frame.tick();
@@ -206,6 +210,8 @@ function route(i, m) {
       run.hatches
         .filter(h => h.state === 'ready' && h.b.brain === b.brain && !faults(h.b, h).length)
         .sort((p, q) => (q.i === i) - (p.i === i) || unlike(p) - unlike(q));
+  if (b.brain === 'pack' && ready().length > 1) teach.teach('pack');
+  teach.teach('route'); // this one is said first
   charting = m;
   openChart(frame.plan(true), { run, site: m, build: b, most: ready().length }, (plan, n) => {
     putAway();

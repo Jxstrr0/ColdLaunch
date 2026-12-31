@@ -65,6 +65,10 @@ const shot = async l => {
 const flat = () => p.evaluate(() => { const s = document.querySelector('#sheet .body'); return s.scrollWidth - s.clientWidth; });
 
 await run(1);
+await shot('first-time');
+// after that first card a new player goes straight to sea, so look at the cards everyone else gets
+await p.evaluate(() => ((GAME.save.flown = 1), GAME.go(GAME.screens.port)));
+await run(1);
 await shot('port');
 await tap('#next');
 await run(0.3);

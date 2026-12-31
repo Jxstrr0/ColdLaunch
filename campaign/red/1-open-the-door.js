@@ -22,7 +22,7 @@ export default {
     { id: 'gannet', kind: 'radar', name: 'Gannet Head radar', must: true },
     { id: 'gannetguns', kind: 'bunker', name: 'Shore bunker', must: false, hidden: true },
   ],
-  threats: [{ on: 'start', kind: 'drone', delay: 5 }],   // gun practice on the way out: harmless
+  threats: [{ on: 'launch', kind: 'drone', delay: 34 }],   // gun practice once the first missile is done: harmless
   radio: [
     { on: 'start', who: 'captain', say: 'Slow ahead. Let them think we are fishing.' },
     { on: 'start', who: 'radar', say: 'Their dish is turning. It has not stopped on us.' },
