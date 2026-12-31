@@ -3,6 +3,7 @@ import * as T from 'three';
 import * as W from '../src/world/index.js';
 import * as A from '../src/audio.js';
 import { startRun, stepRun } from '../src/sim/mission.js';
+import { leadOn } from '../src/sim/defence.js';
 import { SIGHTS } from '../src/data/guns.js';
 import { BASIC } from '../src/data/weapons.js';
 import first from '../src/missions/first.js';
@@ -33,7 +34,7 @@ const v = document.querySelector('#v');
 v.onclick = () => (gun.active ? gun.close() : gun.open(run), (v.textContent = gun.active ? 'Outside view' : 'Gun view'));
 addEventListener('pointerdown', A.wake);
 let quiet = 0;
-export function frame(dt) {
+function frame(dt, draw = true) {
   if (gun.active) gun.frame(dt, run, cam);
   else {
     if (cam.fov !== 60) (cam.fov = 60), cam.updateProjectionMatrix();
@@ -55,11 +56,11 @@ export function frame(dt) {
   run.ev.length = 0;
   W.shine(run.ship.x, 0, run.ship.z);
   W.tick(dt, run.ship, [], cam, run);
-  R.render(W.scene, cam);
+  if (draw) R.render(W.scene, cam);
   if (!run.threats.length && !run.coming.length && (quiet += dt) > 4) (quiet = 0), again();
   return { t: run.t, threats: run.threats.map(q => [q.kind, Math.round(q.d), Math.round(q.y)]), gun: [run.gun.mount, run.gun.rounds, run.gun.hot], hull: run.hull };
 }
-window.RANGE = { frame, get run() { return run; }, gun, cam, R };
+window.RANGE = { frame, lead: leadOn, get run() { return run; }, gun, cam, R };
 let was = 0;
 if (!ask.has('hold'))
   requestAnimationFrame(function go(t) {

@@ -85,7 +85,7 @@ export function tick(dt, run, cam) {
       O.position.set(s.x, s.y, s.z);
       const k = Math.max(0.6, cam.position.distanceTo(O.position) / 260);
       O.rotation.set(0, -Math.atan2(s.vz, s.vx), Math.atan2(s.vy, Math.hypot(s.vx, s.vz)), 'YZX');
-      O.scale.set(6 + k * 3, 0.16 * k + 0.08, 0.16 * k + 0.08);
+      O.scale.set(6 + k * 3, 0.24 * k + 0.08, 0.24 * k + 0.08);
     } else O.scale.setScalar(0);
     O.updateMatrix();
     tracer.setMatrixAt(i, O.matrix);

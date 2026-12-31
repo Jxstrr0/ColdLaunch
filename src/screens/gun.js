@@ -94,7 +94,7 @@ export function gunView(host) {
       q = nearest(run),
       lead = q && leadOn(run, q);
     aim(dt, G, lead);
-    // the camera sits just behind and above the barrels
+    // the camera sits just above the barrels, and tips back with them
     const g = gunAt(run),
       w = sway(run),
       yaw = G.yaw + w.yaw,
@@ -105,7 +105,7 @@ export function gunView(host) {
       dir = [c * Math.cos(yaw), Math.sin(pitch), c * Math.sin(yaw)];
     if (cam.fov !== FOV) (cam.fov = FOV), cam.updateProjectionMatrix();
     cam.up.set(0, 1, 0);
-    cam.position.set(g.x - dir[0] * 4.5, g.y + 1.7 - dir[1] * 3, g.z - dir[2] * 4.5);
+    cam.position.set(g.x - dir[0] * 0.3 - Math.cos(yaw) * dir[1] * 1.3, g.y + 1.3 * c, g.z - dir[2] * 0.3 - Math.sin(yaw) * dir[1] * 1.3);
     cam.lookAt(cam.position.x + dir[0], cam.position.y + dir[1] + j(), cam.position.z + dir[2] + j());
     cam.rotateZ(calm ? 0 : 0.02 * Math.sin(run.t * 0.9));
     cam.updateMatrixWorld();
