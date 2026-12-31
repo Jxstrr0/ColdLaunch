@@ -12,6 +12,7 @@ import { spot } from './sim/land.js';
 import { port } from './screens/port.js';
 import { debrief } from './screens/debrief.js';
 import { bridge, tv } from './screens/bridge.js';
+import './keys.js';
 
 const STEP = 1 / 60;
 let t = 0,

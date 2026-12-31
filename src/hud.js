@@ -76,7 +76,12 @@ export function at(x, y, z) {
 const V = new T.Vector3();
 export function tags(sites, target) {
   const box = $('#tags'),
-    { w, h } = frame.size();
+    { w, h } = frame.size(),
+    radio = $('#radio'),
+    tv = $('#tv'),
+    // They need the top of the window. Names keep out from under them.
+    low = radio.classList.contains('on') ? radio.offsetTop + radio.offsetHeight : 36,
+    [left, under] = tv.hidden ? [w, 0] : [tv.offsetLeft, tv.offsetTop + tv.offsetHeight];
   while (box.children.length < sites.length)
     box.append(Object.assign(document.createElement('div'), { className: 'tag' }));
   const up = []; // names already up, so that the next one can go above them: from far out they all sit close together
@@ -85,18 +90,19 @@ export function tags(sites, target) {
     if (!m || m.dead) return void (e.style.display = 'none');
     const [x, y, z] = spot(m);
     V.set(x, y + 40, z).project(cam);
-    const talking = $('#radio').classList.contains('on') || !$('#tv').hidden, // they need the top of the window
-      on = V.z < 1 && Math.abs(V.x) < 0.8 && V.y < (talking ? 1 - 230 / h : 0.6) && V.y > -0.4;
-    e.style.display = on ? '' : 'none';
-    put(e, m.name);
-    e.className = m === target ? 'tag on' : 'tag';
     const px = ((V.x + 1) / 2) * w,
-      wide = (m.name || '').length * 4;
+      py = ((1 - V.y) / 2) * h,
+      top = Math.max(low, px > left - 60 ? under : 0),
+      below = py < top + 44; // no room above the place, so its name hangs under it
+    e.style.display = V.z < 1 && Math.abs(V.x) < 0.8 && py > top && py < h * 0.7 ? '' : 'none';
+    put(e, m.name);
+    const wide = (m.name || '').length * 4;
     let step = 0;
     while (up.some(u => u.step === step && Math.abs(u.x - px) < u.wide + wide)) step++;
-    if (on) up.push({ x: px, wide, step });
+    if (!e.style.display) up.push({ x: px, wide, step });
     e.style.setProperty('--stem', 20 + step * 21 + 'px');
-    e.style.transform = `translate(${px}px, ${((1 - V.y) / 2) * h}px) translate(-50%, -100%)`;
+    e.className = `tag${m === target ? ' on' : ''}${below ? ' below' : ''}`;
+    e.style.transform = `translate(${px}px, ${py}px) translate(-50%, ${below ? 0 : -100}%)`;
   });
 }
 // Film grain for the old camera.

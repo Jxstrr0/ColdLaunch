@@ -38,24 +38,15 @@ p {
   margin: 0 0 6px;
 }
 
-/* The card. Its keys stay put at the bottom while the rest scrolls. */
+/* The card. frame.css says where it stands. Its keys stay put at the bottom while the rest scrolls. */
 #sheet {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  margin: auto;
-  max-width: 560px;
-  max-height: 74%;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-height: 0;
   padding: 13px 0 calc(13px + env(safe-area-inset-bottom, 0px));
-  z-index: 3;
-  border-radius: 9px 9px 0 0;
-}
-#sheet:empty {
-  display: none;
+  z-index: 5;
+  border-radius: 0;
 }
 #sheet .body {
   flex: 1 1 auto;
@@ -66,8 +57,11 @@ p {
   display: grid;
   gap: 10px;
   align-content: start;
-  padding: 2px 13px 4px;
+  padding: 2px 13px 14px;
+  margin-bottom: -10px;
   scrollbar-width: none;
+  -webkit-mask: linear-gradient(#000 calc(100% - 16px), #0000);
+  mask: linear-gradient(#000 calc(100% - 16px), #0000);
 }
 #sheet .keys {
   display: flex;
@@ -82,30 +76,6 @@ p {
 #sheet .keys .red {
   flex-grow: 1.7;
   font-size: 22px;
-}
-@media (min-width: 900px) {
-  #sheet {
-    left: 24px;
-    right: auto;
-    bottom: 24px;
-    width: 430px;
-    max-height: 88%;
-    border-radius: 9px;
-  }
-}
-/* A phone on its side: the card stands on the right. */
-@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  #sheet {
-    left: auto;
-    top: 0;
-    width: 52%;
-    max-height: none;
-    border-radius: 0;
-    padding-right: env(safe-area-inset-right, 0px);
-  }
-  #frame.bare #status {
-    right: calc(52% + 13px);
-  }
 }
 #sheet h1 {
   margin: 0;
@@ -178,6 +148,14 @@ p {
 .chart #map {
   height: 180px;
 }
+@media (min-height: 600px) and (min-aspect-ratio: 1/1) {
+  .chart canvas {
+    height: 190px;
+  }
+  .chart #map {
+    height: 250px;
+  }
+}
 
 /* Two columns of facts. */
 .facts {
@@ -221,7 +199,7 @@ p {
   font-size: 13px;
 }
 .slots .con-key {
-  flex-basis: 76px;
+  flex-basis: 70px;
 }
 .shots .con-key {
   flex: 1 0 28%;

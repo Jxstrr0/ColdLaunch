@@ -35,7 +35,7 @@ function draw(run) {
   const down = run.sites.filter(m => m.dead).map(m => m.name);
   sheet(
     `<h1 class="con-plate">${TITLE[end.grade]}</h1>${talk(end.lines, PEOPLE)}
-    <div class="facts"><span>Destroyed</span><b>${down.join(', ') || 'Nothing'}</b>
+    <div class="con-screen facts"><span>Destroyed</span><b>${down.join(', ') || 'Nothing'}</b>
       ${lost.length ? `<span>Still standing</span><b class="bad">${lost.join(', ')}</b>` : ''}
       <span>Hull</span><b class="${run.hull < 3 ? 'bad' : ''}">${Math.max(0, run.hull)} of ${run.kit.hull}</b>
       <span>Learned from ${S.length} ${S.length === 1 ? 'missile' : 'missiles'}</span><b>${data} data</b></div>
