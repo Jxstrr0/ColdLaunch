@@ -1,5 +1,5 @@
 // Home again: how it went, what each missile ran into, and what the story makes of it.
-import { PEOPLE, record, ending } from '../story.js';
+import { PEOPLE, record } from '../story.js';
 import { result } from '../sim/mission.js';
 import { game, save, keep, go } from '../game.js';
 import * as voice from '../voice.js';
@@ -8,7 +8,7 @@ import { WHY, side, verdict } from '../charts.js';
 import { aroundShip } from '../camera.js';
 import { orbit } from '../input.js';
 import * as A from '../audio.js';
-import { port, actEnd } from './port.js';
+import { port } from './port.js';
 import { visitLab } from './lab.js';
 import { NODES, canLearn } from '../sim/research.js';
 import { lesson } from '../teach.js';
@@ -67,5 +67,5 @@ function draw(run) {
     $('#sheet .body').scrollTop = at;
   });
   on('#research', () => visitLab(() => (ashore(), draw(run))));
-  on('#next', () => go(game.replay ? title : ending(save.story) ? actEnd : port));
+  on('#next', () => go(game.replay ? title : port));
 }
