@@ -86,16 +86,16 @@ void main(){
   vec3 p = mix(texture2D(a, uvs.xy).rgb, texture2D(a, uvs.zw).rgb, vFade.z), q = mix(texture2D(b, uvs.xy).rgb, texture2D(b, uvs.zw).rgb, vFade.z);
   // Thinning gas breaks into wisps before it goes.
   float cover = max(0., q.g - vEdge.y) / max(.05, 1. - vEdge.y); cover *= vFade.x * smoothstep(0., 1., vEdge.x);
-  float mid = (p.r + p.g + p.b + q.r) * .25, front = .25 + .75 * mid, back = pow(1. - q.g, 1.5) * .9 + .2;
+  float mid = (p.r + p.g + p.b + q.r) * .25, front = .25 + .75 * mid, back = .3 + .3 * (1. - q.g);
   vec3 light = sunCol * from(vSun, p, q.r, front, back) + mix(under, over, .5 + .5 * from(vUp, p, q.r, mid, mid) - .25) * (.55 + .6 * mid);
   light += vLit * from(vLamp, p, q.r, front, back + .3);
-  float hot = q.b * q.b * 3. * vFade.y;
+  float hot = max(0., q.b * q.b * 3. * vFade.y - .06);
   gl_FragColor = vec4(vTint * light, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
   vec3 body = gl_FragColor.rgb;
-  gl_FragColor.rgb = vec3(pow(hot, 1.25) * 5., pow(hot, 1.75) * 2.5, pow(hot, 2.9) * 1.05);
+  gl_FragColor.rgb = vec3(pow(hot, 1.4) * 5., pow(hot, 1.75) * 2.7, pow(hot, 2.9) * 1.05);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #ifdef USE_FOG
@@ -126,6 +126,8 @@ export const ready = Promise.all(
   ),
 ).catch(e => (console.warn('The smoke pictures did not load.', e), (puffs.visible = false)));
 
+const ENOUGH = 2.4; // times over that smoke may fill the picture
+let thick = 0; // how many times over it does now
 const C = new T.Color(),
   tints = new Map(), // '#rrggbb' -> its colour, worked out once
   tint = c => tints.get(c) || (tints.set(c, new T.Color(c)), tints.get(c));
@@ -137,6 +139,8 @@ const C = new T.Color(),
  * wait: seconds before it shows.
  */
 export function emit(o) {
+  // Already as much smoke in front of you as a phone can draw smoothly: let fewer go, so what is there stays.
+  if (thick > ENOUGH && !o.heat && Math.random() > ENOUGH / thick) return;
   if (live.length >= MAX) {
     // Full: the one nearest its end makes way.
     let k = 0;
@@ -201,9 +205,10 @@ export function tick(dt, cam) {
   U.under.value.copy(sky.ground).multiplyScalar(sky.fill * 0.4);
 
   const m = cam.matrixWorld.elements;
+  const hurry = 1 + Math.max(0, thick - ENOUGH) * 0.35; // and what is there thins out sooner
   for (let i = live.length; i--; ) {
     const p = live[i];
-    if ((p.t += dt) >= p.life) {
+    if ((p.t += p.heat || p.t < 1 ? dt : dt * hurry) >= p.life) {
       live[i] = live[live.length - 1];
       live.pop();
       continue;
@@ -224,6 +229,8 @@ export function tick(dt, cam) {
   }
   live.sort((a, b) => a.d - b.d);
   let n = 0;
+  const f = 1 / Math.tan((cam.fov * Math.PI) / 360);
+  thick = 0;
   for (const p of live) {
     if (p.t < 0) continue;
     const k = p.t / p.life,
@@ -231,6 +238,7 @@ export function tick(dt, cam) {
       soft = p.film === 1,
       end = FRAMES[p.film] - 1.01,
       grown = p.r * (1 + p.grow * (1 - (1 - k) ** 2)) * 1.2;
+    if (p.d < 0) thick += Math.min(1, ((grown * f) / Math.max(1, -p.d)) ** 2 / cam.aspect);
     C.copy(p.a).lerp(p.b, Math.min(1, k * 1.5));
     data[o] = p.x;
     data[o + 1] = p.y;

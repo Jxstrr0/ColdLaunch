@@ -10,7 +10,7 @@ export { wreck, ready as shoreReady } from './coast.js';
 export { ship, kit, setShip, hatch, hatchAt, hatchTube, from } from './ship.js';
 export { makeMissile } from './missile.js';
 export { loadMissile } from './missile-model.js';
-export { puff, blast, splash, shootAt, exhaust, skim, sparks, flak, flare } from './fx.js';
+export { puff, blast, strike, splash, shootAt, exhaust, skim, sparks, flak, flare } from './fx.js';
 export * as launch from './launch.js';
 import { emit, bright } from './smoke.js';
 export { emit };
