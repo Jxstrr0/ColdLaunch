@@ -8,7 +8,7 @@ import { game, save, keep } from './game.js';
 import { cam, feel, mix } from './camera.js';
 import { thumb } from './input.js';
 import * as radio from './radio.js';
-import { gun } from './screens/bridge.js';
+import { hear } from './screens/bridge.js';
 
 const rnd = k => (Math.random() - 0.5) * k,
   seenBy = new Map(); // a launch or a flight -> { m: its missile, ... }
@@ -149,7 +149,7 @@ const DEFENCE = { incoming: () => A.alarm(), 'gun-hit': () => A.tink(), stopped:
 let shells = 0;
 function happen(run, e) {
   W.gunEvent(e);
-  gun.on(e);
+  hear(e);
   DEFENCE[e.on]?.();
   if (e.on === 'flying') {
     // hand the missile over from its launch to its flight
