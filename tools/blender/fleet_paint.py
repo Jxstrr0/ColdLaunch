@@ -10,7 +10,7 @@ import bpy
 import numpy as np
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'models')
-STRIP = .02  # the bottom of the picture holds plain swatches for rails and wires
+STRIP, SLOTS = .02, 32  # the bottom of the picture holds plain swatches for rails, wires and glass, 32 across
 rgb = lambda h: [((int(h[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 if int(h[i:i + 2], 16) > 10 else int(h[i:i + 2], 16) / 3294.6 for i in (1, 3, 5)]
 
 
@@ -34,7 +34,7 @@ def unwrap(ship, size):
     bpy.ops.mesh.select_mode(type='FACE')
     bpy.ops.uv.smart_project(angle_limit=math.radians(50), margin_method='FRACTION', island_margin=2.5 / size, area_weight=.2, correct_aspect=True, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode='OBJECT')
-    n = len(ship.order)
+    assert len(ship.order) <= SLOTS
     for o in obs:
         uv = o.data.uv_layers['uv'].data
         a = np.zeros(len(uv) * 2, np.float32)
@@ -42,7 +42,7 @@ def unwrap(ship, size):
         a = a.reshape(-1, 2)
         a[:, 1] = STRIP + a[:, 1] * (1 - STRIP)
         for p in o.data.polygons:
-            if thin[o][p.index]: a[p.loop_start:p.loop_start + p.loop_total] = ((p.material_index + .5) / n, STRIP * .4)
+            if thin[o][p.index]: a[p.loop_start:p.loop_start + p.loop_total] = ((p.material_index + .5) / SLOTS, STRIP * .4)
         uv.foreach_set('uv', a.ravel())
     return obs
 
@@ -95,11 +95,7 @@ def weathered(m, name, colour, rust, img):
     base = rgb(colour)
     c = mix(ramp(noise(.18), .35, .68), base, [q * .86 for q in base])                 # big faded patches
     c = mix(calc('MULTIPLY', ramp(noise(1.3, (1, 1, .22)), .5, .75), .3), c, [min(1, q * 1.18 + .01) for q in base])
-    if name in ('side', 'low', 'house', 'tube', 'pale', 'floor'):
-        # Seams between plates. Hull plates are long; a deck has them both ways.
-        def seam(v, gap, w): return calc('LESS_THAN', calc('ABSOLUTE', calc('SUBTRACT', calc('FRACT', calc('DIVIDE', v, gap)), .5)), w / gap)
-        across = seam(up, 2.3, .035) if name != 'floor' else seam(y, 2.6, .035)
-        c = mix(calc('MULTIPLY', calc('MAXIMUM', seam(x, 5.8, .04), across), .3), c, [q * .5 for q in base])
+    # (The seams between plates are drawn in the game, by src/world/paint.js, where they stay sharp.)
     if name == 'floor':
         c = mix(calc('MULTIPLY', ramp(noise(.5), .52, .72), .55), c, [.22, .2, .17])        # worn paths
     # Edges rubbed bare, then rust that starts there and runs down
@@ -111,7 +107,7 @@ def weathered(m, name, colour, rust, img):
     edge = calc('MULTIPLY', ramp(calc('SUBTRACT', 1, dot.outputs['Value']), .015, .12), ramp(noise(1.1), .42, .62))
     if name not in ('glass', 'lid', 'longlid', 'cap', 'low'):
         c = mix(calc('MULTIPLY', edge, .35), c, [min(1, q * 1.5 + .03) for q in base])
-    if name != 'glass' and rust:
+    if name not in ('glass', 'room') and rust:
         runs = calc('MULTIPLY', ramp(noise(1.5, (1, 1, .07), 4, .55), .57, .74), ramp(noise(.13), .4, .62))
         spots = ramp(noise(2.2, detail=9, rough=.72), .66, .76)
         scabs = calc('MULTIPLY', ramp(noise(.55, (1, 1, .6), 8, .68), .6, .68), ramp(noise(.11), .5, .62))
@@ -124,6 +120,14 @@ def weathered(m, name, colour, rust, img):
     if name in ('side', 'low', 'boot'):
         weed = calc('MULTIPLY', calc('SUBTRACT', 1, ramp(calc('ABSOLUTE', calc('ADD', up, .3)), .1, 1.1)), ramp(noise(.9, (1, 1, .5)), .4, .65))
         c = mix(calc('MULTIPLY', weed, .35), c, [.09, .12, .06])
+    over = N('AmbientOcclusion', samples=8, only_local=False)   # dirt and rust below anything that sticks out
+    over.inputs['Distance'].default_value = 2.2
+    lean = N('VectorMath', operation='ADD')
+    J(N('NewGeometry').outputs['Normal'], lean.inputs[0])
+    lean.inputs[1].default_value = (0, 0, 1.4)
+    J(lean.outputs[0], over.inputs['Normal'])
+    drip = calc('MULTIPLY', calc('MULTIPLY', ramp(over.outputs['AO'], .8, .3), wall), ramp(noise(1.7, (1, 1, .06), 4), .42, .62))
+    c = mix(calc('MULTIPLY', drip, .2 + .3 * min(1., rust)), c, mix(min(1., rust * .8), [.1, .1, .095], [.17, .07, .035]))
     near, far = shade(1.1), shade(7, 16)
     c = mix(1., c, mix(ramp(near, .1, .95), [.42, .42, .44], [1, 1, 1]), 'MULTIPLY')
     c = mix(1., c, mix(ramp(far, .1, .9), [.5, .53, .57], [1, 1, 1]), 'MULTIPLY')
@@ -148,7 +152,7 @@ def bake(ship, size, rust, samples=6):
     a = np.zeros(size * size * 4, np.float32)
     img.pixels.foreach_get(a)
     a = a.reshape(size, size, 4)
-    n, rows = len(ship.order), int(size * STRIP * .8)
+    n, rows = SLOTS, int(size * STRIP * .8)
     to = lambda q: 1.055 * q ** (1 / 2.4) - .055
     for i, name in enumerate(ship.order):
         a[:rows, i * size // n:(i + 1) * size // n, :3] = [to(max(q * .8, .001)) for q in rgb(ship.colours[name])]
@@ -181,7 +185,7 @@ def save(ship):
 # name: script, picture size in pixels, how rusty
 SHIPS = {
     'cruiser': ('cruiser', 2048, 1.6),
-    'destroyer': ('fleet', 1024, .5), 'frigate': ('fleet', 1024, .55), 'flagship': ('fleet', 1024, .4), 'hunter': ('fleet', 1024, .5),
+    'destroyer': ('fleet', 1536, .3), 'frigate': ('fleet', 1536, .36), 'flagship': ('fleet', 1536, .22), 'hunter': ('fleet', 1024, .32),
     'barge': ('fleet', 1024, 1.4), 'salvage': ('fleet', 1024, 1.3), 'sweeper': ('fleet', 1024, 1.2),
 }
 

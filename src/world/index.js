@@ -24,6 +24,8 @@ import { place } from './ship.js';
 import * as ships from './ships.js';
 import * as defence from './defence.js';
 import * as damage from './damage.js';
+import * as rig from './rig.js';
+import * as paint from './paint.js';
 export { woundAt } from './damage.js';
 export { happened as gunEvent } from './defence.js';
 
@@ -53,6 +55,8 @@ export function tick(dt, at, flights, cam, run, high) {
   coast.show(!harbour.docked());
   plants.tick(cam);
   sky.tick(dt, clock, cam);
+  paint.tick();
+  rig.tick(clock, cam);
   fx.tick(dt, clock, flights, cam, high);
   sea.lights(bright, fx.rings);
   sea.tick(dt, clock, cam, coast.coast);

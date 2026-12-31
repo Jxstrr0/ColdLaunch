@@ -6,6 +6,7 @@ import { ride, wakes } from './sea.js';
 import { pyre } from './fx.js';
 import { emit } from './smoke.js';
 import { loadModel } from './ship.js';
+import { rig } from './rig.js';
 import { spot } from '../sim/land.js';
 import { HULLS } from '../data/targets.js';
 
@@ -17,7 +18,7 @@ export const hide = yes => (away = yes);
 
 /** Put a mission's ships on the water. The last mission's are taken away. */
 export function build(place) {
-  for (const s of afloat) scene.remove(s.g, ...(s.boats || []));
+  for (const s of afloat) scene.remove(s.g, ...(s.boats || [])), s.bare?.();
   wakes([]);
   afloat = place.filter(m => m.kind === 'ship').map(m => {
     const s = { m, g: new T.Group(), sit: { y: 0, pitch: 0, roll: 0 }, radars: [], guns: [], sheets: [], smoke: [], fire: [], down: 0, lean: m.seed % 2 ? 1 : -1, puff: 0, boats: null };
@@ -38,6 +39,7 @@ function dress(s, model) {
     list?.push(o);
   });
   s.g.add(g);
+  s.bare = rig(g, { side: s.m.friendly || s.m.side === 'red' ? 'red' : 'blue', long: s.m.hull.long, dark: s.m.dummy });
   s.m.guns3d = s.guns; // where fx.js starts the tracer
 }
 

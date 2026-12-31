@@ -9,7 +9,9 @@ import { heightAt, ride, wake } from './sea.js';
 import { span } from './sky.js';
 import { emit } from './smoke.js';
 import { loader } from './models.js';
-import { scarred } from './scars.js';
+import { marks } from './scars.js';
+import { shipPaint } from './paint.js';
+import { rig, deckLamps } from './rig.js';
 export const ship = new T.Group();
 ship.rotation.order = 'YZX';
 scene.add(ship);
@@ -66,6 +68,8 @@ export function place({ x, z, heading }, moved, clock) {
   ship.position.set(x, sit.y - hurt.down, z);
   ship.rotation.set(sit.roll + hurt.lean, -heading, sit.pitch + hurt.nose);
   wake(x, z, heading, moved, long, wide);
+  ship.updateMatrixWorld();
+  marks.uShip.value.copy(ship.matrixWorld).invert();
   aboard.radars.forEach((r, i) => (r.rotation.y += hurt.blind && !i ? 0 : spin * [1.6, -0.9, 0.35, 0.5][i]));
   // Spray: low and steady at the bow, white water astern, and a burst thrown up when she puts her nose into a wave.
   const wash = (x, y, z, r, life, up, side, grow, cover) => {
@@ -76,7 +80,10 @@ export function place({ x, z, heading }, moved, clock) {
   const bow = kit.stem || 37,
     any = Math.random;
   for (const k of big > 1.5 ? [-1, 1, -1, 1] : [-1, 1])
-    if (any() < moved * 0.95) wash(bow - any() * 5, 0.4, k * (1.2 + any()), 0.6 + any() * 0.4, 0.9 + any() * 0.5, 2 + any() * 3 * big, k * (6 + any() * 3), 2.2, 0.42);
+    if (any() < moved * 0.95) {
+      const aft = any() * 5; // further aft she is wider, and spray born inside her would show as torn edges on her side
+      wash(bow - aft, 0.4, k * (1.5 + aft * 0.32 + any()), 0.6 + any() * 0.4, 0.9 + any() * 0.5, 2 + any() * 3 * big, k * (9 + any() * 4), 2.2, 0.42);
+    }
   if (any() < moved * 0.4) wash(2 - long / 2, 0.2, (any() - 0.5) * wide * 0.7, 1, 1.5, 1, 0, 1.6, 0.4);
   from(bow, 0, 0, V);
   const dip = heightAt(V.x, V.z, clock) - (sit.y + Math.sin(sit.pitch) * bow);
@@ -200,16 +207,26 @@ export let refits = 0;
 /** What you are serving on: its entry in data/ships.js. The cameras read long and view from it. */
 export let kit = SHIPS.boat;
 
+// How each model's paint behaves close up. pane: where window glass sits in her picture (see tools/blender/README.md). The boat's own
+// picture has her plates and dents already.
+const PAINT = { boat: { plates: 0, rust: 0.35, pane: [4 / 21, 5 / 21, -1, 0.03] }, cruiser: { rust: 0.6 }, salvage: { rust: 0.9 }, sweeper: { rust: 0.7 }, barge: { rust: 1 }, destroyer: { rust: 0.28 }, frigate: { rust: 0.36 }, flagship: { rust: 0.2 }, hunter: { rust: 0.3 } };
 /** A model from assets/models, ready to cast shadows. ships.js uses it too. first: this is the ship you are
  *  aboard, so she comes before anything else, and her paint can show damage. */
 export const loadModel = (name, first) =>
   loader[first ? 'loadFirst' : 'loadAsync'](new URL(`../../assets/models/${name}.glb`, import.meta.url).href).then(({ scene: model }) => {
+    const look = { rust: 0.5, pane: [0, 2 / 32, 0.981, 2], ...PAINT[name], own: !!first, lamps: deckLamps(model) },
+      done = new Map();
     model.traverse(o => {
       if (!o.isMesh) return;
-      o.castShadow = o.receiveShadow = true;
+      o.receiveShadow = true;
+      o.castShadow = !/^(hatch|lrsam)_/.test(o.name); // a shut lid's shadow falls on itself
       o.material.side = T.FrontSide;
       if (o.material.map) o.material.map.anisotropy = 4;
-      if (first) scarred(o.material);
+      // A target's moving parts don't know where on her they sit, so they get a paint of their own.
+      const loose = !first && o.name !== 'hull',
+        key = o.material.uuid + loose;
+      if (!done.has(key)) done.set(key, shipPaint(loose ? o.material.clone() : o.material, { ...look, hull: !loose }));
+      o.material = done.get(key);
     });
     return model;
   });
@@ -246,6 +263,7 @@ export async function setShip(name) {
         const at = n => model.getObjectByName(n);
         for (const { node } of SHIPS[name].mounts) pivot(at(node)), pivot(at(node + '_barrels'));
         KITS[name].group = model;
+        rig(model, { side: 'red', long: SHIPS[name].long });
         KITS[name].lids = SHIPS[name].hatches.map((_, i) => at(`hatch_${i}`));
         for (let i = 0; at(`radar_${i}`); i++) KITS[name].radars.push(at(`radar_${i}`));
         return true;
@@ -295,6 +313,11 @@ function dressBoat(model) {
     const radar = new T.Group();
     refit(radar, 'radar');
     boat.add(skin('hull'), radar);
+    // the marks for her flags and lamps, which rig.js looks for
+    const marked = [];
+    model.traverse(o => /^(flag|lamp)_/.test(o.name) && marked.push(o));
+    if (marked.length) boat.add(...marked);
+    rig(boat, { side: 'red', long: 72 });
     KITS.boat.radars = [radar];
     return true;
 }

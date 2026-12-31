@@ -7,6 +7,9 @@ PIVOT = {'hull': (0, 0, 0), 'radar': (-4, 21.7, 0), 'gun_bow': (25, 5.6, 0), 'gu
 PIVOT.update({f'hatch_{i}': p for i, p in enumerate(HATCH)})
 PARENT = {'gun_bow_barrels': 'gun_bow', 'gun_stern_barrels': 'gun_stern'}
 EMPTY = {'gun_bow_muzzle': ((28.8, 6.65, 0), 'gun_bow_barrels'), 'gun_stern_muzzle': ((-22.2, 6.95, 0), 'gun_stern_barrels')}
+# Where her flags and lamps go. src/world/rig.js draws them.
+EMPTY.update({n: (p, 'hull') for n, p in dict(flag_e=(-7.45, 18.5, 0), flag_p=(-4.6, 20.5, 1.0), lamp_p=(5.0, 10.7, -4.4), lamp_g=(5.0, 10.7, 4.4), lamp_m=(-2.9, 20.6, 0), lamp_r=(-5, 21.4, 0), lamp_s=(-32.0, 5.3, 0),
+    lamp_d0=(2.6, 7.2, 3.3), lamp_d1=(2.6, 7.2, -3.3), lamp_d2=(-17.6, 7.2, 3.3), lamp_d3=(-17.6, 7.2, -3.3), lamp_d4=(8.4, 7.9, 0), lamp_d5=(-20.6, 7.6, 0)).items()})
 
 def deck_y(x): return 4.85 + (max(0, x - 19.6) / 20.4) ** 1.7 * 2.7
 def deck_w(x): return 6.3 * (1 - max(0, (x - 12) / 28) ** 2.3) if x > 12 else 6.3 - max(0, (-22 - x) / 10) * .35
@@ -103,15 +106,17 @@ def upper():
     house('upper', plan(-5.95, 6.75, 3.0, .3, 1.15), 10.42, plan(-5.8, 6.1, 2.85, .3, 1.1), 10.85)
     F0 = lambda t: 6.07 + t * .28
     for i in range(5):  # front windows lean out at the top, as they did
-        z = (i - 2) * .68; w = .27; add([(F0(.12), 9.56, z - w), (F0(.12), 9.56, z + w), (F0(.85), 10.3, z + w), (F0(.85), 10.3, z - w)], [(3, 2, 1, 0)], 'glass', None)
+        z = (i - 2) * .68; w = .27
+        with thin(): add([(F0(.12) + .01, 9.56, z - w), (F0(.12) + .01, 9.56, z + w), (F0(.85) + .01, 10.3, z + w), (F0(.85) + .01, 10.3, z - w)], [(3, 2, 1, 0)], 'glass', None)
     for i in range(6): z = (i - 2.5) * .68; box('upper', .1, 1.05, .12, 6.2, 9.95, z, 0, 0, -.26)
     for s in (1, -1):
         for i in range(6):
             x = -.6 + i * .95
-            if i < 5: box('glass', .72, .72, .04, x + .47, 9.94, s * 2.83)
+            if i < 5:
+                with thin(): box('glass', .72, .72, .04, x + .47, 9.94, s * 2.83)
             box('upper', .13, 1.06, .1, x, 9.95, s * 2.84)
         box('upper', .13, 1.06, .13, 5.1, 9.95, s * 2.82); box('upper', .12, 1.06, .12, 6.22, 9.95, s * 1.72, 0, 0, -.26)
-        add([(5.32, 9.56, s * 2.68), (6.02, 9.56, s * 1.98), (6.22, 10.3, s * 2.02), (5.42, 10.3, s * 2.74)], [(0, 1, 2, 3) if s < 0 else (3, 2, 1, 0)], 'glass', None)
+        with thin(): add([(5.32, 9.56, s * 2.68), (6.02, 9.56, s * 1.98), (6.22, 10.3, s * 2.02), (5.42, 10.3, s * 2.74)], [(0, 1, 2, 3) if s < 0 else (3, 2, 1, 0)], 'glass', None)
         door(-3.4, 8.95, s * 2.94, s); door(-17.6, 6.0, s * 3.02, s); door(7.0 - 4.4, 6.0, s * 3.02, s)
     # big radar dome that marks this family of boats
     house('upper', plan(-2.6, 4.3, 2.3, .5, .9), 10.8, plan(-2.4, 3.9, 2.0, .5, .8), 12.4)
@@ -155,13 +160,16 @@ def upper():
     # tubes for the long cruise missiles, two a side, the rear pair firing over the front pair
     for s in (1, -1):
         for cx in (-13, 7): tube(cx, s)
-    # foredeck: capstan, breakwater, chains, jackstaff
+    # foredeck: capstan, breakwater, chains
     y = deck_y(32); lathe('black', [(.5, 0), (.36, .3), (.36, .55), (.5, .75), (.2, .85)], (31.2, deck_y(31.2), 0), 10)
     for s in (1, -1):
         a, b = (29.4, 0), (27.6, s * 4.2); ya, yb = deck_y(29.4), deck_y(27.6)
         loft([(a[0], ya, 0), (a[0] - .1, ya, 0), (b[0] - .1, yb, b[1]), (b[0], yb, b[1])], [(a[0] + .3, ya + .85, 0), (a[0] + .2, ya + .85, 0), (b[0] + .1, yb + .5, b[1]), (b[0] + .2, yb + .5, b[1])], 'upper')
         strut('black', .09, (31.2, deck_y(31.2) + .12, s * .5), (32.8, deck_y(32.8) + .12, s * 1.5))
-    strut('upper', .045, (39.4, deck_y(39.4), 0), (39.6, deck_y(39.4) + 3, 0)); strut('upper', .045, (-31.7, 4.85, 0), (-32.6, 8.6, 0))
+    # No staffs at bow or stern: they would stand in the gun sights. At sea she flies her flag from a gaff on the mast.
+    strut('upper', .06, (-4.5, 18.2, 0), (-7.6, 19.6, 0)); strut('gunmetal', .02, (-7.5, 19.55, 0), (-4.5, 20.8, 0)); strut('gunmetal', .02, (-7.5, 19.55, 0), (-7.0, 10.9, 0))
+    box('gunmetal', .2, .5, .3, -31.8, 5.1, 0)
+    lamp(8.4, 8.05, 0); lamp(-20.5, 7.75, 0)
     # stairs from the main deck to the deckhouse roof
     for z in (-.4, .4): strut('gunmetal', .05, (-21.8, 4.85, z), (-20.0, 7.95, z))
     for i in range(1, 9): strut('gunmetal', .035, (-21.8 + i * .2, 4.85 + i * .345, -.4), (-21.8 + i * .2, 4.85 + i * .345, .4))
@@ -170,6 +178,78 @@ def upper():
     rail([(-19.7, 7.95, 2.85), (-17.6, 7.95, 2.85), (-15.6, 7.95, 2.85), (-13, 7.95, 2.85), (-11, 7.95, 2.85), (-9, 7.95, 2.85), (-6.4, 7.95, 2.85)]); rail([(-5.7, 10.85, 2.8), (-4, 10.85, 2.8), (-2, 10.85, 2.8), (0, 10.85, 2.8), (2, 10.85, 2.8), (4.2, 10.85, 2.8), (5.9, 10.85, 1.6)])
     rail([(-5.2, 17.6, 1.25), (-4, 17.6, 1.25), (-2.8, 17.6, 1.25)], .8)
 s_w = lambda x: max(.05, deck_w(x) - .08)
+
+def pane(x, y, z, nx, nz, r=.2):
+    """A round window with its rim, on a wall that faces (nx, nz)."""
+    cyl('gunmetal', r * 1.45, r * 1.3, (x - nx * .03, y, z - nz * .03), (x + nx * .05, y, z + nz * .05), 10, (False, True))
+    with thin(): cyl('glass', r, r, (x, y, z), (x + nx * .07, y, z + nz * .07), 8, (False, True))
+def steps(x, y0, y1, z, s, ahead=0):
+    """Rungs up a wall."""
+    for d in (-.22, .22): strut('gunmetal', .03, (x + d, y0, z + s * .16), (x + d, y1 + .7, z + s * .16))
+    for i in range(int((y1 - y0) / .42)): strut('gunmetal', .024, (x - .22, y0 + .25 + i * .42, z + s * .16), (x + .22, y0 + .25 + i * .42, z + s * .16))
+def lamp(x, y, z, s=0):
+    box('gunmetal', .26, .1, .26, x, y, z); box('white', .2, .16, .2, x, y - .12, z)
+def louvre(x, y, z, s, w=1.2, h=.8):
+    box('dark', w, h, .06, x, y, z + s * .03); [box('upper', w, .06, .12, x, y - h / 2 + .1 + i * (h - .1) / 4, z + s * .08, s * .5) for i in range(4)]
+    for d in (-1, 1): box('upper', .08, h + .1, .14, x + d * w / 2, y, z + s * .07)
+
+def fittings():
+    """Everything the crew has bolted on since she was built: doors' lamps, scuttles, pipes, lockers, reels, rigging."""
+    import random
+    any = random.Random(41)
+    for s in (1, -1):
+        w = s * 3.04
+        for x in (-18.9, -15.9, -14.2, -11.8, -9.6, -1.4, .8, 5.0): pane(x, 6.75, w, 0, s)
+        for x in (-4.9, -2.1): pane(x, 9.2, s * 2.95, 0, s, .17)
+        for x, y in ((-16.6, 5.6), (-10.6, 5.7), (-.2, 5.55), (4.4, 5.7)): louvre(x, y, w, s)
+        for x, y, a, b in ((-13.2, 5.6, .8, .7), (-12.2, 6.1, .5, .9), (-8.6, 5.5, .9, .6), (-7.6, 6.2, .5, .5), (1.6, 5.4, .6, .5), (6.2, 6.5, .6, .8), (-19.4, 5.5, .5, .8)):
+            box(any.choice(('upper', 'gunmetal', 'upper')), a, b, .3, x, y, w + s * .13)
+        for x in (-15.1, -8.05, 1.95, 5.75): cyl('gunmetal', .07, .07, (x, 4.85, w + s * .1), (x, 7.85, w + s * .06), 5, (False, False))
+        for y, x0, x1 in ((7.6, -19.4, 6.8), (7.42, -19.4, -6)): box('gunmetal', x1 - x0, .07, .1, (x0 + x1) / 2, y, w + s * .03)   # cable trays under the eaves
+        box('upper', 27.6, .1, .3, -6.2, 7.93, s * 3.1)   # a lip round the deckhouse roof, so rain runs clear
+        steps(-7.0, 4.85, 7.9, w, s); steps(-5.2, 7.95, 10.7, s * 2.96, s)
+        # a lifebuoy by each door, and a lamp over it
+        for x, y, q in ((-16.4, 7.1, w), (3.7, 7.15, w)): lathe('red', [(.2, 0), (.38, 0), (.38, .09), (.2, .09)], (x, y - .1, q), 12, s * math.pi / 2)
+        # bridge wings: an open platform with a windbreak, bearing compass and searchlight
+        box('deck', 3.0, .1, 1.5, 3.4, 9.36, s * 3.6); box('upper', 3.0, 1.0, .07, 3.4, 9.9, s * 4.32); box('upper', .07, 1.0, 1.4, 4.86, 9.9, s * 3.62)
+        for x in (2.2, 4.6): strut('upper', .07, (x, 9.3, s * 4.2), (x, 8.0, s * 3.0))
+        cyl('upper', .1, .1, (3.0, 9.4, s * 3.8), (3.0, 10.35, s * 3.8), 6); lathe('white', [(.2, 0), (.22, .2), (.1, .3)], (3.0, 10.35, s * 3.8), 9)
+        cyl('gunmetal', .07, .07, (4.3, 9.4, s * 3.9), (4.3, 10.4, s * 3.9), 5); lathe('gunmetal', [(.22, 0), (.34, .5), (.32, .56)], (4.05, 10.66, s * 3.9), 10, 0, 0, -math.pi / 2)
+        with thin(): cyl('white', .29, .29, (4.61, 10.66, s * 3.9), (4.63, 10.66, s * 3.9), 10)
+        # main deck: lockers, mooring ropes, vents
+        for x, z in ((-30.4, 2.2), (-19.0, 5.2), (20.2, 5.0)): box('hull', 1.3, .75, .7, x, 5.2, s * z); box('gunmetal', 1.36, .06, .76, x, 5.6, s * z)
+        for x, z in ((-28.6, 1.4), (27.2, 2.6)):
+            y = deck_y(x); cyl('wood', .32, .32, (x, y + .5, s * z - .45), (x, y + .5, s * z + .45), 10)
+            for d in (-.47, .47): cyl('gunmetal', .5, .5, (x, y + .5, s * z + d - .03), (x, y + .5, s * z + d + .03), 11)
+        for x, z, h in ((-21.2, 2.2, 1.1), (23.2, 3.8, .8), (-28.4, 4.6, .8), (29, 2.4, .3)):
+            y = deck_y(x) - .05; cyl('upper', .19, .19, (x, y, s * z), (x, y + h, s * z), 8, (False, False)); lathe('upper', [(.36, 0), (.38, .1), (.2, .26), (.04, .3)], (x, y + h, s * z), 9)
+        for i in range(4): box('black', .55, .1, .24, 33.4 + i * .8, deck_y(33.4 + i * .8) + .13, s * (1.62 + i * .02 - i * .28))   # chain to the hawse
+        # a fire hose along the deck edge, and drain spouts in the hull below
+        strut('red', .05, *[(x, 5.0, s * (deck_w(x) - .5)) for x in (-19, -12, -5, 2, 8)])
+        for x in (-27, -19.6, -11.4, -3.2, 5.4, 14.6): cyl('gunmetal', .09, .09, (x, 4.25, s * 6.1), (x, 4.18, s * 6.5), 6, (False, True))
+        # rigging
+        strut('gunmetal', .022, (-4, 19.2, s * 3.4), (-9.6, 10.9, s * 1.2)); strut('gunmetal', .022, (-4, 19.25, s * 2.2), (4.2, 10.9, s * 2.6))
+        strut('gunmetal', .024, (-4.6, 20.8, s * .6), (-11, 17.0, s * .75), (-17.6, 13.4, s * .9), (-24, 10.2, s * 1.0), (-30.8, 7.4, s * .4))
+        box('gunmetal', .16, .3, .16, -17.6, 13.4, s * .9)
+        lamp(-3.4, 10.25, s * 3.1); lamp(2.6, 7.35, s * 3.2); lamp(-17.6, 7.4, s * 3.2)
+        # boxes and a small dome round the mast foot
+        box('upper', .9, .8, .6, -5.4, 11.3, s * 1.75); box('gunmetal', .7, 1.1, .5, -3.2, 11.4, s * 1.75); box('upper', .5, .5, .4, -4.4, 13.4, s * 1.45)
+    # a small boat under its cover on the deckhouse roof, with a hand crane
+    y = 8.35
+    hullb = lambda k, h, m=1: [(-14.2 + a * 2.1 * m, h, 1.05 * 0 + b * .78 * k) for a, b in ((-1, -.8), (.3, -1), (.8, -.55), (1.05, 0), (.8, .55), (.3, 1), (-1, .8))]
+    loft(hullb(.55, y, .9), hullb(1, y + .62), 'white', (True, False)); loft(hullb(1.06, y + .6, 1.03), hullb(1.06, y + .7, 1.03), 'gunmetal', (False, True)); loft(hullb(.96, y + .7, .98), hullb(.3, y + 1.15, .8), 'canvas', (False, True))
+    for x in (-15.4, -13.2): box('wood', .16, .5, 1.3, x, 8.16, 0)
+    cyl('upper', .14, .1, (-12.6, 7.95, 1.5), (-12.6, 10.6, 1.5), 7); strut('upper', .08, (-12.6, 10.5, 1.5), (-14.8, 11.1, .4)); strut('gunmetal', .02, (-14.8, 11.1, .4), (-14.6, 9.4, 0))
+    # platforms on the mast get a rim, and a ladder runs up its back
+    for y, a in ((17.55, 1.3), (20.85, .95)):
+        for d in (-1, 1): box('gunmetal', a * 2, .1, .06, -4, y + .08, d * a); box('gunmetal', .06, .1, a * 2, -4 + d * a, y + .08, 0)
+    for z in (-.2, .2): strut('gunmetal', .028, (-6.45, 10.9, z), (-5.75, 15.2, z), (-4.75, 20.8, z))
+    for i in range(16): t = i / 16; x = -6.45 + .7 * min(1, t * 2.3) + 1.0 * max(0, t - .435) / .565; strut('gunmetal', .022, (x, 11.1 + 9.6 * t, -.2), (x, 11.1 + 9.6 * t, .2))
+    # a compass on the bridge roof
+    cyl('upper', .16, .16, (4.9, 10.8, 0), (4.9, 11.7, 0), 7); lathe('white', [(.24, 0), (.26, .22), (.1, .36)], (4.9, 11.7, 0), 9)
+    # spray guards and tie-downs on the stern
+    for x in (-30.6, -28.4): box('gunmetal', .5, .07, .5, x, 4.9, 0)
+    lathe('black', [(.42, 0), (.3, .25), (.3, .5), (.42, .7), (.2, .78)], (-30.2, 4.86, 0), 10)
 
 def rail(pts, h=1.05):
     for s in (1, -1):
@@ -219,7 +299,7 @@ def radar():
                 for z, y in zip(Z, Z[1:]): q = [at(z, v - .15), at(y, v - .15), at(y, v + .15), at(z, v + .15)]; loft(q, [(a - .05, b, c) for a, b, c in q], 'upper')
         strut('gunmetal', .06, (-4, 21.7, 0), (-5.6, 21.9, 0), (-5.75, 22.3, 0)); box('gunmetal', .3, .35, .7, -5.7, 22.35, 0); strut('gunmetal', .06, (-4, 21.7, 0), (-3.5, 22.3, 0))
 
-def build(): hull(); launcher(); upper(); guns(); radar()
+def build(): hull(); launcher(); upper(); fittings(); guns(); radar()
 
 def sharp(vs): return all(abs(v.z - 5.62) < .01 and 9 < v.x < 20.5 for v in vs)   # faces that earn finer paint: the launcher top
 

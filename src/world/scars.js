@@ -35,10 +35,8 @@ if (uScars > 0) {
     scarGlow += uHeat[i] * (vec3(1.6, .36, .05) * smoothstep(1.15, .75, q) + vec3(1.3, .6, .15) * smoothstep(.8, .2, q)) * (.6 + n);
   }
 }`;
-function patch(shader) {
+export function patch(shader) {
   Object.assign(shader.uniforms, marks);
   shader.vertexShader = 'varying vec3 vShip;\nuniform mat4 uShip;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvShip = (uShip * modelMatrix * vec4(transformed, 1.)).xyz;');
   shader.fragmentShader = HEAD + '\n' + shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>' + PAINT).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += scarGlow;');
 }
-/** Let this paint show damage. */
-export const scarred = material => (material.onBeforeCompile = patch);
