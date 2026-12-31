@@ -1,0 +1,65 @@
+// Your thumb: drag anywhere to steer, or use the arrow keys. On the ship, the same drag looks around.
+import * as A from './audio.js';
+import { $ } from './ui.js';
+import { screen } from './game.js';
+import { use } from './sim/flight.js';
+import { game } from './game.js';
+
+export const inp = { x: 0, y: 0, held: false, id: null, ox: 0, oy: 0 };
+export const orbit = { a: 0 }; // how far round the ship you have looked
+const keys = {},
+  cv = $('#c'),
+  flying = () => screen.name === 'fly';
+export const letGo = () => {
+  Object.assign(inp, { x: 0, y: 0, held: false, id: null });
+  $('#knob').style.display = 'none';
+};
+function drag(e) {
+  if (!flying()) {
+    orbit.a += (e.clientX - inp.ox) * 0.008;
+    inp.ox = e.clientX;
+    return;
+  }
+  const k = Math.min(110, innerWidth * 0.24);
+  inp.x = Math.max(-1, Math.min(1, (e.clientX - inp.ox) / k));
+  inp.y = Math.max(-1, Math.min(1, (inp.oy - e.clientY) / k));
+  $('#knob').style.cssText = `display:block;left:${inp.ox + inp.x * k}px;top:${inp.oy - inp.y * k}px`;
+}
+cv.addEventListener('pointerdown', e => {
+  A.wake();
+  if (inp.id !== null) return;
+  Object.assign(inp, { id: e.pointerId, held: flying(), ox: e.clientX, oy: e.clientY });
+  try {
+    cv.setPointerCapture(e.pointerId);
+  } catch {}
+  drag(e);
+});
+cv.addEventListener('pointermove', e => e.pointerId === inp.id && drag(e));
+for (const n of ['pointerup', 'pointercancel'])
+  cv.addEventListener(n, e => e.pointerId === inp.id && letGo());
+
+export const dive = () => {
+  const f = game.f;
+  if (!flying() || !f) return;
+  f.dive = !f.dive;
+  if (!f.dive) f.hold = f.y;
+  A.tick();
+};
+export const extra = () => flying() && game.f && use(game.f);
+$('#dive').onclick = dive;
+$('#gad').onclick = extra;
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+  keys[e.key] = true;
+  if (!flying()) return;
+  if (!e.repeat && e.key === ' ') dive();
+  if (!e.repeat && e.key === 'Shift') extra();
+  if (/^Arrow| /.test(e.key)) e.preventDefault();
+});
+addEventListener('keyup', e => (keys[e.key] = false));
+// What the watched missile is told to do.
+export function thumb() {
+  const x = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0),
+    y = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
+  return x || y ? { x: x * 0.8, y: y * 0.7, held: true } : { x: inp.x, y: inp.y, held: inp.held };
+}

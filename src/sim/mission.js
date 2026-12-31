@@ -1,6 +1,5 @@
 // One mission from leaving to coming home: the captain's route, the hatches, the shells from shore, and every missile in
 // the air. No drawing here, so a computer can play it too (tools/patrol.mjs).
-import { SHIPS } from '../data/ships.js';
 import { makePlace, spot } from './land.js';
 import { launch, reach, step } from './flight.js';
 import { pilot } from './guidance.js';
@@ -30,11 +29,14 @@ export const LAUNCH = { pop: 0.75, light: 2.15, clear: 3.15 };
 const GAP = 1.6, // seconds between two hatches
   SHELLS = 7, // seconds between shells
   FAR = 3100, // past this, shells can't reach the ship
+  RELOAD = 25, // seconds to load a spare
   HOME = 7; // seconds from "turning for home" to the debrief
 
-// load: one build per hatch.
+// mission: from placed() in data/places.js. load: one build per hatch.
 export function startRun(mission, load) {
-  const kit = SHIPS[mission.ship],
+  const kit = mission.kit,
+    more = { short: 0, long: 0, hull: 0, ...mission.supply }, // what the story adds or takes away
+    empty = { short: Math.max(0, -more.short), long: Math.max(0, -more.long) },
     sites = makePlace(mission.targets),
     [a, b] = mission.route;
   return {
@@ -44,8 +46,14 @@ export function startRun(mission, load) {
     t: 0,
     ship: { x: a[0], z: a[1], heading: Math.atan2(b[1] - a[1], b[0] - a[0]) },
     leg: 1,
-    hull: kit.hull,
-    hatches: kit.hatches.map((h, i) => ({ ...h, i, b: { ...load[i] }, state: 'ready' })), // ready, opening or empty
+    hull: Math.max(1, kit.hull + more.hull),
+    hatches: kit.hatches.map((h, i) => ({
+      ...h,
+      i,
+      b: { ...load[i] },
+      state: empty[size(h)]-- > 0 ? 'empty' : 'ready', // ready, opening, empty or loading
+    })),
+    spares: { short: Math.max(0, more.short), long: Math.max(0, more.long) },
     launches: [],
     flights: [],
     shots: [], // every missile fired, in order, for the debrief
@@ -56,22 +64,31 @@ export function startRun(mission, load) {
     ev: [{ on: 'start' }],
   };
 }
+export const size = h => (h.long ? 'long' : 'short');
 // Straight-line metres from the ship to a site.
 export const range = (run, m) => Math.hypot(m.L - run.ship.x, spot(m)[2] - run.ship.z);
 export const ready = run => run.hatches.filter(h => h.state === 'ready');
-// How likely the next shell is to hit, from the live site that has the best shot.
-export const danger = run =>
-  Math.max(0, ...run.sites.map(m => (m.dead ? 0 : (m.shells || 0) * Math.max(0, Math.min(1, (FAR - range(run, m)) / 1000)))));
+// Hidden targets can't be aimed at until they give themselves away.
+export const known = run => run.sites.filter(m => !m.hidden);
+// How likely a site's next shell is to hit the ship. A coast on the alert starts shooting from much further out.
+const aimOf = (run, m) => {
+  if (m.dead) return 0;
+  const near = (m.shells || 0) * Math.max(0, Math.min(1, (FAR - range(run, m)) / 1000));
+  return m.farShells ? Math.max(near, 0.1) : near;
+};
+export const danger = run => Math.max(0, ...run.sites.map(m => aimOf(run, m)));
 
 // Fire hatch i at a site. If another hatch is still at it, this one waits its turn.
 export function fire(run, i, m) {
   const h = run.hatches[i];
-  if (h.state !== 'ready' || run.home !== null || run.done || m.dead) return false;
+  if (h.state !== 'ready' || run.home !== null || run.done || m.dead || m.hidden) return false;
   h.state = 'opening';
   const last = run.launches.at(-1);
   run.launches.push({ h, m, t: Math.min(0, last ? last.t - GAP : 0), from: null });
   return true;
 }
+// Anything left to fire, now or soon?
+export const armed = run => run.hatches.some(h => h.state === 'ready' || h.state === 'loading');
 export function turnHome(run) {
   if (run.home !== null) return;
   run.home = 0;
@@ -84,6 +101,7 @@ export function stepRun(run, dt, watched, inp) {
   run.t += dt;
   sail(run, dt);
   shore(run, dt);
+  for (const h of run.hatches) if (h.state === 'loading' && (h.wait -= dt) < 0) h.state = 'ready';
   for (const l of run.launches) {
     const was = l.t;
     l.t += dt;
@@ -93,7 +111,11 @@ export function stepRun(run, dt, watched, inp) {
       l.from = { x: x + l.h.x * Math.cos(a) - l.h.z * Math.sin(a), z: z + l.h.x * Math.sin(a) + l.h.z * Math.cos(a) };
       l.bear = Math.atan2(spot(l.m)[2] - l.from.z, l.m.L - l.from.x);
       l.h.state = 'empty';
-      if (!ready(run).length && run.launches.every(q => q.from)) run.ev.push({ on: 'last-missile' });
+      if (run.spares[size(l.h)] > 0) {
+        run.spares[size(l.h)]--;
+        Object.assign(l.h, { state: 'loading', wait: RELOAD });
+      }
+      if (!armed(run) && run.launches.every(q => q.from)) run.ev.push({ on: 'last-missile' });
     }
     if (l.t >= LAUNCH.clear) {
       const f = launch(l.m, l.h.b, { x: l.from.x + 62 * Math.cos(l.bear), z: l.from.z + 62 * Math.sin(l.bear), yaw: l.bear });
@@ -133,14 +155,15 @@ function sail(run, dt) {
 // Shells from the coast, and word of what is in reach.
 function shore(run, dt) {
   for (const m of run.sites) {
-    if (m.dead || run.near.has(m)) continue;
+    if (m.dead || m.hidden || run.near.has(m)) continue;
     if (ready(run).some(h => reach(h.b) > range(run, m))) run.near.add(m), run.ev.push({ on: 'inrange', target: m });
   }
   if ((run.shell -= dt) > 0) return;
   run.shell = SHELLS;
-  const p = danger(run);
+  const target = run.sites.reduce((a, m) => (aimOf(run, m) > aimOf(run, a) ? m : a)),
+    p = aimOf(run, target);
   if (!p || run.home !== null) return;
-  const target = run.sites.filter(m => !m.dead).sort((a, b) => range(run, a) - range(run, b))[0];
+  target.hidden = false; // it just showed itself
   if (Math.random() >= p) return run.ev.push({ on: 'splash', target });
   run.hull--;
   run.ev.push({ on: 'shiphit', target });
@@ -162,7 +185,7 @@ function fly(run, f, dt, inp) {
 // Time to go home? When nothing is left to fire or to fire at, once the last missile is down.
 function wrapUp(run, dt) {
   if (run.flights.length || run.launches.length) return;
-  if (run.home === null && (!ready(run).length || run.sites.every(m => m.dead))) turnHome(run);
+  if (run.home === null && (!armed(run) || run.sites.every(m => m.dead))) turnHome(run);
   if (run.home === null || (run.home += dt) < HOME) return;
   run.done = true;
   run.ev.push({ on: 'end' });
@@ -170,13 +193,10 @@ function wrapUp(run, dt) {
 
 // What the debrief and the campaign get.
 export function result(run) {
-  const must = run.sites.filter(m => m.must),
-    left = ready(run);
+  const left = ready(run);
   return {
     id: run.mission.id,
-    won: must.every(m => m.dead) && run.hull > 0,
     hit: run.sites.filter(m => m.dead).map(m => m.id),
-    missed: run.sites.filter(m => !m.dead).map(m => m.id),
     hull: Math.max(0, run.hull),
     fired: run.shots.length,
     left: { long: left.filter(h => h.long).length, short: left.filter(h => !h.long).length },

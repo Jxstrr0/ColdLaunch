@@ -1,0 +1,56 @@
+// Ashore: the scene in port, then the briefing. Also the act's ending, when there are no missions left.
+import { PEOPLE, open, ending, fresh } from '../story.js';
+import { placed } from '../data/places.js';
+import { startRun } from '../sim/mission.js';
+import { game, save, keep, go, loadFor } from '../game.js';
+import { $, sheet, on, topBar, talk } from '../ui.js';
+import * as show from '../show.js';
+import * as W from '../world/index.js';
+import { map } from '../charts.js';
+import { aroundShip } from '../camera.js';
+import { orbit } from '../input.js';
+import { loadout } from './loadout.js';
+
+export const port = {
+  name: 'port',
+  enter() {
+    const next = open(save.story);
+    if (!next) return theEnd();
+    const mission = placed(next);
+    game.run = startRun(mission, loadFor(mission.kit));
+    Object.assign(game, { heard: {}, paused: true, fast: false, f: null, nose: false, target: null, hatch: 0 });
+    show.open(game.run);
+    W.setWeather?.({ light: mission.light, sea: mission.sea }, 0);
+    topBar();
+    mission.port?.length ? scene(mission) : briefing(mission);
+  },
+  camera(dt, t) {
+    aroundShip(1.02 + Math.sin(t * 0.12) * 0.2 + orbit.a, 78, 21, -19);
+  },
+};
+function scene(m) {
+  sheet(`<h1>${m.title}</h1>${talk(m.port, PEOPLE)}<button class="go wide" id="next">Briefing</button>`);
+  on('#next', () => briefing(m));
+}
+function briefing(m) {
+  sheet(`<h1>${m.title}</h1><p>${m.brief.place}</p>
+    <canvas id="map" role="img" aria-label="Chart of the coast, the ship's route and the targets"></canvas>
+    ${talk(m.brief.lines, PEOPLE)}
+    <h2>What we know</h2>
+    <ul class="intel">${m.brief.intel.map(i => `<li>${i.say}${i.sure ? '' : ' <em>Not confirmed.</em>'}</li>`).join('')}</ul>
+    <button class="go wide" id="next">Load the hatches</button>`);
+  map($('#map'), game.run);
+  on('#next', () => go(loadout));
+}
+function theEnd() {
+  const e = ending(save.story);
+  game.run = null;
+  topBar();
+  sheet(`<h1>${e.title}</h1>${talk(e.lines, PEOPLE)}<button class="go wide" id="again">Sail it again</button>
+    <p>You keep your parts and your data.</p>`);
+  on('#again', () => {
+    save.story = fresh();
+    keep();
+    go(port);
+  });
+}

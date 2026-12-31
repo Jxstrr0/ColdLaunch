@@ -95,7 +95,7 @@ export function place({ x, z, heading }, moved, clock) {
     }
   }
   box(ship, grey, 10.4, 0.9, 6, 14.6, 5.2, 0);
-  for (const h of SHIPS.boat.hatches) {
+  for (const h of SHIPS.missileboat.hatches) {
     const hx = h.x - 1.1,
       hz = h.z;
     box(ship, dark, 2.1, 0.1, 2.1, hx + 1.05, 5.66, hz);

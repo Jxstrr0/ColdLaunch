@@ -115,6 +115,13 @@ function site(m, z0, z1) {
     cyl(main, red, 0.3, 0.3, 10, 6, 14, 0, 6);
     turret(s, v.guns, -20, -30);
     turret(s, v.guns, -20, 30);
+  } else if (m.kind === 'hut') {
+    // an unarmed cabin with a tall listening mast
+    box(main, pale, 13, 5, 8, 0, 2.5, 0);
+    box(main, red, 14, 0.8, 9, 0, 5.4, 0);
+    box(main, dark, 0.2, 1.6, 2, -6.6, 3, 1.5);
+    cyl(main, conD, 0.25, 0.5, 26, 9, 13, 0, 6);
+    for (const y of [12, 18, 24]) box(main, conD, 0.2, 0.2, 7, 9, y, 0);
   } else {
     v.dish = dish(main, 0, 0);
     box(main, army, 12, 6, 9, 12, 3, -10);

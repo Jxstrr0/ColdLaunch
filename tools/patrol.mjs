@@ -1,11 +1,14 @@
 // A computer weapons officer sails a whole mission many times, to check it can be won and isn't a gift.
-// node tools/patrol.mjs [tries]
-import first from '../src/missions/first.js';
-import { startRun, stepRun, fire, range, ready, result } from '../src/sim/mission.js';
+// node tools/patrol.mjs [tries] [mission number, 1 to 5]
+import { open, fresh, grade } from '../campaign/campaign.js';
+import { placed } from '../src/data/places.js';
+import { startRun, stepRun, fire, range, ready, known, result } from '../src/sim/mission.js';
 import { reach, lineTo } from '../src/sim/flight.js';
 import { floorAt } from '../src/sim/land.js';
 import { BASIC } from '../src/data/weapons.js';
-const TRIES = +process.argv[2] || 40;
+const TRIES = +process.argv[2] || 40,
+  AT = (+process.argv[3] || 1) - 1,
+  FACTS = (process.argv[4] || '').split(' ');
 const long = { motor: 'long' },
   L = { ...BASIC },
   H = { ...BASIC, head: 'heavy' };
@@ -33,25 +36,27 @@ for (const [name, p] of Object.entries(PLANS)) {
   const sum = { won: 0, all: 0, hull: 0, fired: 0, t: 0 },
     ends = {};
   for (let k = 0; k < TRIES; k++) {
-    const run = startRun(first, p.load);
+    const mission = placed(open({ ...fresh(), at: AT, facts: FACTS })),
+      run = startRun(mission, p.load);
     while (!run.done && run.t < 900) {
       const f = run.flights[0];
       stepRun(run, 1 / 30, f, f && thumb(f, p.how));
       run.ev.length = 0;
       if (f || run.launches.length || !p.when) continue;
-      for (const m of run.sites.filter(m => !m.dead).sort((a, b) => !!b.must - !!a.must)) {
+      for (const m of known(run).filter(m => !m.dead).sort((a, b) => !!b.must - !!a.must)) {
         const h = ready(run).filter(h => (p.how !== 'mix' || !m.armour === (h.b.head !== 'heavy'))).find(h => reach(h.b) * p.when > range(run, m));
         if (h && fire(run, h.i, m)) break;
       }
     }
     const r = result(run);
-    sum.won += r.won;
-    sum.all += r.won && !r.missed.length;
+    const won = grade(mission, r.hit) === 'won';
+    sum.won += won;
+    sum.all += r.hit.length === mission.targets.length;
     sum.hull += r.hull;
     sum.fired += r.fired;
     sum.t += run.t;
     for (const s of run.shots) ends[s.m.id + ' ' + s.end] = (ends[s.m.id + ' ' + s.end] || 0) + 1;
   }
   const a = v => (v / TRIES).toFixed(1);
-  console.log(`${name}: won ${sum.won}/${TRIES}, both targets ${sum.all}, hull left ${a(sum.hull)}, fired ${a(sum.fired)}, ${a(sum.t)} s`, ends);
+  console.log(`${name}: won ${sum.won}/${TRIES}, everything ${sum.all}, hull left ${a(sum.hull)}, fired ${a(sum.fired)}, ${a(sum.t)} s`, ends);
 }

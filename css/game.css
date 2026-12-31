@@ -1,0 +1,540 @@
+/* Every screen. Colours first, then the shared pieces, then one block per screen. */
+:root {
+  color-scheme: light;
+  --ink: #1d2a2c;
+  --soft: #566668;
+  --panel: #e9ece4;
+  --key: #d3d9cf;
+  --line: #bcc5bb;
+  --red: #b8321f;
+  --sea: #2f5f63;
+  --on: #24474b;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #8fb0b0;
+  color: var(--ink);
+  font:
+    400 16px/1.35 "PT Sans",
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+  touch-action: manipulation;
+}
+canvas#c {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+h1,
+h2,
+button,
+.num {
+  font-family: Oswald, "Arial Narrow", Arial, sans-serif;
+  font-weight: 600;
+}
+h1 {
+  font-size: 29px;
+  line-height: 1.1;
+  margin: 0 0 6px;
+}
+p {
+  margin: 0 0 10px;
+}
+button {
+  border: 0;
+  border-radius: 4px;
+  background: var(--key);
+  color: var(--ink);
+  font-size: 18px;
+  min-height: 46px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 3px solid #e0a021;
+  outline-offset: 2px;
+}
+button:active {
+  transform: translateY(1px);
+}
+button:disabled {
+  opacity: 0.45;
+}
+button.on {
+  background: var(--on);
+  color: #fff;
+}
+button.go {
+  background: var(--red);
+  color: #fff;
+  font-size: 23px;
+  min-height: 56px;
+}
+#top {
+  padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  z-index: 4;
+  pointer-events: none;
+}
+#top .pill {
+  background: var(--panel);
+  border-radius: 4px;
+  padding: 5px 10px;
+  font:
+    600 18px/1.3 Oswald,
+    "Arial Narrow",
+    Arial,
+    sans-serif;
+}
+#top button {
+  pointer-events: auto;
+  margin-left: auto;
+  min-height: 44px;
+  font-size: 15px;
+  background: var(--panel);
+}
+#sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: auto;
+  max-width: 560px;
+  max-height: 72%;
+  overflow-y: auto;
+  background: var(--panel);
+  padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 3;
+  border-radius: 10px 10px 0 0;
+}
+#sheet:empty {
+  display: none;
+}
+@media (min-width: 900px) {
+  #sheet {
+    left: 24px;
+    right: auto;
+    bottom: 24px;
+    width: 430px;
+    max-height: 88%;
+    border-radius: 10px;
+  }
+}
+.row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.row > * {
+  flex: 1 1 0;
+  padding-inline: 3px;
+}
+.row small {
+  display: block;
+  font:
+    400 13px/1.2 "PT Sans",
+    Arial,
+    sans-serif;
+}
+.slots button {
+  font-size: 15px;
+  line-height: 1.15;
+}
+.opt {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 10px;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 6px;
+  align-items: center;
+}
+.opt small {
+  font:
+    400 14px/1.25 "PT Sans",
+    Arial,
+    sans-serif;
+  grid-column: 1;
+}
+.opt em {
+  font-style: normal;
+  font-size: 16px;
+  grid-column: 2;
+  grid-row: 1/3;
+}
+.bar {
+  height: 10px;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--sea);
+}
+.bar.bad i {
+  background: var(--red);
+}
+.fact {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 15px;
+  margin: 6px 0 4px;
+}
+.bad {
+  color: var(--red);
+}
+.fact b {
+  white-space: nowrap;
+}
+.fact b.bad {
+  color: var(--red);
+}
+#fly {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  display: none;
+  color: #fff;
+}
+#fly.show {
+  display: block;
+}
+#alt {
+  position: absolute;
+  left: 14px;
+  top: 20%;
+  height: 42%;
+  width: 26px;
+  background: #1d2a2c99;
+  border-radius: 4px;
+  overflow: hidden;
+}
+#red {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  background: #b8321fcc;
+}
+#mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: #fff;
+}
+#altl {
+  position: absolute;
+  left: 46px;
+  top: 20%;
+  font:
+    600 17px/1.3 Oswald,
+    Arial,
+    sans-serif;
+  text-shadow: 0 1px 3px #000a;
+}
+#warn {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 66px;
+  text-align: center;
+  font:
+    600 27px/1.15 Oswald,
+    "Arial Narrow",
+    Arial,
+    sans-serif;
+  text-shadow: 0 1px 4px #000c;
+  padding: 0 50px;
+}
+#warn.hot {
+  color: #ffd9cf;
+}
+#box {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+#box span {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 3px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font:
+    600 16px/1.2 Oswald,
+    Arial,
+    sans-serif;
+  text-shadow: 0 1px 3px #000c;
+}
+#box.sharp {
+  border-radius: 2px;
+  border-color: #ffd45c;
+}
+#btns {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  gap: 10px;
+  max-width: 560px;
+  margin: auto;
+}
+#btns button {
+  pointer-events: auto;
+  flex: 1;
+  min-height: 70px;
+  font-size: 22px;
+  background: var(--panel);
+}
+#btns #dive {
+  background: var(--red);
+  color: #fff;
+}
+#btns small {
+  display: block;
+  font:
+    400 14px/1.2 "PT Sans",
+    Arial,
+    sans-serif;
+}
+#fuel {
+  position: absolute;
+  left: 14px;
+  top: calc(62% + 10px);
+  width: 110px;
+}
+#fuel .bar {
+  background: #1d2a2c99;
+}
+#fuel i {
+  background: #ffd45c;
+}
+#fuel span {
+  font-size: 14px;
+  text-shadow: 0 1px 3px #000c;
+}
+#grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background-size: 220px;
+}
+#tip {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 120px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  text-shadow: 0 1px 4px #000d;
+}
+#knob {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 3px solid #fffc;
+  transform: translate(-50%, -50%);
+  display: none;
+}
+#chart {
+  width: 100%;
+  height: 150px;
+  display: block;
+  margin: 4px 0 8px;
+  border-radius: 4px;
+}
+#vw + #snd {
+  margin-left: 0;
+}
+#cross {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150px;
+  height: 150px;
+  transform: translate(-50%, -50%);
+  background:
+    linear-gradient(#ffe9bdcc, #ffe9bdcc) 50% 0/2px 50px no-repeat,
+    linear-gradient(#ffe9bdcc, #ffe9bdcc) 50% 100%/2px 50px no-repeat,
+    linear-gradient(#ffe9bdcc, #ffe9bdcc) 0 50%/50px 2px no-repeat,
+    linear-gradient(#ffe9bdcc, #ffe9bdcc) 100% 50%/50px 2px no-repeat;
+}
+#fly.nose #cross {
+  display: block;
+}
+#fly.nose::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(#0000 0 3px, #0002 3px 4px), radial-gradient(circle, #0000 55%, #0008 100%);
+}
+#boot {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  background: #2f5f63;
+  color: #fff;
+  z-index: 9;
+  padding: 24px;
+}
+ol {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+li {
+  margin-bottom: 6px;
+}
+
+/* Talking: a line of radio over the game, and whole scenes on a card */
+#radio {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  top: calc(66px + env(safe-area-inset-top, 0px));
+  z-index: 3;
+  max-width: 536px;
+  margin: auto;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: #1d2a2ce0;
+  color: #fff;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+#radio.show {
+  opacity: 1;
+}
+#radio b,
+.talk b {
+  font: 600 15px/1.2 Oswald, 'Arial Narrow', Arial, sans-serif;
+  display: block;
+}
+#radio b {
+  color: #ffd45c;
+}
+/* while flying, the warnings own the top of the screen */
+body.fly #radio {
+  top: auto;
+  bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  font-size: 15px;
+}
+.talk p {
+  margin: 0 0 12px;
+}
+.talk b {
+  color: var(--soft);
+}
+.intel li {
+  margin-bottom: 8px;
+}
+.intel em {
+  font-style: normal;
+  color: var(--red);
+}
+#map {
+  width: 100%;
+  height: 170px;
+  display: block;
+  margin: 4px 0 10px;
+  border-radius: 4px;
+}
+
+/* On the ship */
+.hatches button {
+  font-size: 17px;
+  line-height: 1.1;
+  min-height: 52px;
+}
+.hatches button.long {
+  flex-grow: 1.15;
+}
+.chips button {
+  background: var(--sea);
+  color: #fff;
+  font-size: 15px;
+  min-height: 44px;
+}
+.tag {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  pointer-events: none;
+  color: #fff;
+  text-align: center;
+  font: 600 15px/1.15 Oswald, 'Arial Narrow', Arial, sans-serif;
+  text-shadow: 0 1px 3px #000c;
+  white-space: nowrap;
+}
+.tag::after {
+  content: '';
+  display: block;
+  width: 2px;
+  height: 22px;
+  margin: 3px auto 0;
+  background: #fff;
+}
+.tag.on {
+  color: #ffd45c;
+}
+.wide {
+  width: 100%;
+}
+#top .pill.bad {
+  color: var(--red);
+}
+#top .right {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+#top .right button {
+  margin: 0;
+}
+
+/* Debrief */
+.shots button {
+  font-size: 15px;
+  min-height: 48px;
+  flex: 1 0 28%;
+}
+.shots {
+  flex-wrap: wrap;
+}

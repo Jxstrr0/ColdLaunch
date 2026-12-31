@@ -3,5 +3,5 @@
 const row = (n, x, long) =>
   Array.from({ length: n }, (_, i) => ({ x: x + (i >> 1) * 3.2, z: i % 2 ? 1.4 : -1.4, long }));
 export const SHIPS = {
-  boat: { kind: 'Small missile boat', speed: 15, hull: 6, hatches: [...row(4, 11.5, false), ...row(2, 17.9, true)] },
+  missileboat: { kind: 'Small missile boat', speed: 15, hull: 6, hatches: [...row(4, 11.5, false), ...row(2, 17.9, true)] },
 };
