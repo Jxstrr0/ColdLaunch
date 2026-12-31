@@ -4,6 +4,8 @@
 import * as T from 'three';
 import { scene } from './kit.js';
 import { now as sky } from './sky.js';
+import { loader } from './models.js';
+import { look } from '../quality.js';
 
 const MAX = 1100,
   LAMPS = 3,
@@ -117,8 +119,8 @@ scene.add(puffs);
 
 /** Resolves once the films are in. Until then nothing is drawn, and the game goes on without. */
 export const ready = Promise.all(
-  ['a', 'b'].map(n =>
-    new T.TextureLoader().loadAsync(new URL(`../../assets/fx/${n}.jpg`, import.meta.url).href).then(t => {
+  ['a', 'b'].map(async n =>
+    (await loader.turn(), new T.TextureLoader()).loadAsync(new URL(`../../assets/fx/${n}.jpg`, import.meta.url).href).then(t => {
       t.flipY = false;
       t.anisotropy = 2;
       U[n].value = t;
@@ -141,6 +143,8 @@ const C = new T.Color(),
 export function emit(o) {
   // Already as much smoke in front of you as a phone can draw smoothly: let fewer go, so what is there stays.
   if (thick > ENOUGH && !o.heat && Math.random() > ENOUGH / thick) return;
+  // On a struggling phone smoke and spray thin out. Fire never does, so a hit still looks like one.
+  if (look.crowd < 1 && o.film !== 'burst' && Math.random() > look.crowd) return;
   if (live.length >= MAX) {
     // Full: the one nearest its end makes way.
     let k = 0;
