@@ -81,6 +81,7 @@
 
 /* The desk */
 #desk {
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 9px;
@@ -111,6 +112,10 @@
 #tabs button.alert::before { background: radial-gradient(circle at 40% 35%, #ffd9cc, #f04a2c 50%, #8e1c0c); box-shadow: 0 0 0 2px #000, 0 0 11px 3px #f04a2cb0; animation: frame-blink 0.7s steps(2, jump-none) infinite; }
 #tabs button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @keyframes frame-blink { to { opacity: 0.35; } }
+#frame.planning { grid-template-rows: minmax(0, 1fr) 76%; }
+#plan { position: absolute; inset: 0; z-index: 2; }
+#plan:empty { display: none; }
+#plan .ch { position: absolute; left: 0; width: auto; padding: 9px 11px calc(11px + env(safe-area-inset-bottom, 0px)); }
 #station { position: relative; min-height: 0; container-type: size; }
 #station > * { position: absolute; inset: 0; }
 #station > [hidden] { display: none; }
@@ -120,13 +125,13 @@
 #frame.bare > #desk, #frame.bare #looks, #frame.bare #window::after { display: none; }
 
 @media (min-width: 760px) and (min-aspect-ratio: 1/1) {
-  #frame { grid-template: 100% / minmax(0, 1fr) clamp(340px, 34vw, 430px); }
+  #frame, #frame.planning { grid-template: 100% / minmax(0, 1fr) clamp(340px, 34vw, 430px); }
   #frame.bare { grid-template: 100% / 100% 0; }
   #window::after { top: 0; inset: -20px 0 -20px -20px; border-radius: 0 26px 26px 0; }
 }
 /* A phone on its side: a narrower desk, so the window stays wide. */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  #frame { grid-template: 100% / minmax(0, 1fr) clamp(290px, 44vw, 370px); }
+  #frame, #frame.planning { grid-template: 100% / minmax(0, 1fr) clamp(290px, 44vw, 370px); }
   #desk { padding-right: calc(11px + env(safe-area-inset-right, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) {

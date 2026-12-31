@@ -6,7 +6,7 @@
 import { fire, known, turnHome, LAUNCH } from '../sim/mission.js';
 import { inbound } from '../sim/defence.js';
 import { lineTo } from '../sim/flight.js';
-import { stageOf } from '../data/weapons.js';
+import { faults, stageOf } from '../data/weapons.js';
 import { game, go } from '../game.js';
 import { frame, onStage, sheet } from '../ui.js';
 import { makeMonitor } from '../ui/monitor.js';
@@ -20,6 +20,8 @@ import { makeGunStation } from './gun.js';
 import { missileStation } from './missiles.js';
 import { pilotStation } from './pilot.js';
 import { trackStation } from './track.js';
+import { makeGuide } from './guide.js';
+import { openChart } from './chart.js';
 import { loadout } from './loadout.js';
 import { after } from './after.js';
 
@@ -32,6 +34,7 @@ export const tv = makeMonitor(frame);
 let run = null, // the mission these stations were set up for
   missiles,
   track,
+  guide,
   view = 'ship', // ship, or along the gun
   first = 0, // the missile to go to once this salvo is away
   salvo = false,
@@ -79,6 +82,8 @@ const rooms = {
   }),
   track: frame.add('track', 'Track', { desk: 340, open: () => ((game.f = null), change()) }),
 };
+const over = Object.assign(document.createElement('div'), { id: 'guide' });
+frame.over.append(over);
 export const gun = makeGunStation(rooms.gun, { view: frame.over });
 const pilot = pilotStation(rooms.fly, { dive, use: extra });
 steerOn(rooms.fly.querySelector('.ps-dials')); // your thumb can steer from down here too
@@ -115,6 +120,7 @@ export const bridge = {
     if (frame.now === 'fly' && game.f?.end) return go(after, game.f);
     if (game.f?.end) game.f = null;
     if (salvo && !run.launches.length) landed();
+    guide.tick(game.f);
     if (game.f) (hud.tick(game.f), pilot.tick(game.f));
     game.struck = Math.max(0, (game.struck || 0) - dt);
     monitor();
@@ -151,10 +157,12 @@ function setUp() {
   choose();
   missiles = missileStation(rooms.missiles, run, {
     fire: shoot,
+    route,
     refit: () => go(loadout, true),
     home: () => turnHome(run),
   });
   track = trackStation(rooms.track, run, { watch });
+  guide = makeGuide(over, { run, watch, screen: hud.at });
 }
 // Keep a live target and a loaded hatch picked.
 function choose() {
@@ -168,12 +176,28 @@ function choose() {
   if (run.flights.length || run.launches.length || inbound(run)) game.fast = false;
 }
 
-function shoot(i, m) {
-  if (!fire(run, i, m)) return false;
+function shoot(i, m, plan) {
+  if (!fire(run, i, m, plan)) return false;
   if (!salvo) ((salvo = true), (first = run.shots.length), (t = 0));
   game.f = null;
   change();
   return true;
+}
+// Draw the route first. Missiles with the same brain can share it, so several can go at once.
+function route(i, m) {
+  const b = run.hatches[i].b,
+    same = run.hatches.filter(h => h.state === 'ready' && h.b.brain === b.brain && !faults(h.b, h).length),
+    all = [run.hatches[i], ...same.filter(h => h.i !== i)];
+  openChart(frame.plan(true), { run, site: m, build: b, most: all.length }, (plan, n) => {
+    frame.plan(false);
+    if (plan) for (const h of all.slice(0, n)) shoot(h.i, m, plan);
+    missiles.draw();
+  });
+}
+// Everything that happens in the mission, for the gun and for missiles that ask something.
+export function hear(e) {
+  gun.on(e);
+  guide?.hear(e);
 }
 // Every launch is away. Go and fly the first one, if it needs flying and you are still here.
 function landed() {

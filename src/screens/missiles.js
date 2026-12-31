@@ -3,7 +3,8 @@
 import { dial, fireSwitch } from '../ui/console.js';
 import { range, known, armed } from '../sim/mission.js';
 import { reach } from '../sim/flight.js';
-import { part, faults } from '../data/weapons.js';
+import { WAYS, planFor } from '../sim/guidance.js';
+import { part, faults, stageOf } from '../data/weapons.js';
 import { game } from '../game.js';
 import { on, km } from '../ui.js';
 
@@ -13,7 +14,8 @@ const DECK = `<svg class="deck" viewBox="0 0 200 100" preserveAspectRatio="none"
   <path d="M0 3H128C160 5 186 26 199 50C186 74 160 95 128 97H0Z" fill="#26302f"/><path d="M0 7H127C157 9 181 28 193 50C181 72 157 91 127 93H0Z" fill="#7c3f2e"/>
   <path d="M0 13H124M0 87H124M150 20V80" stroke="#0003" stroke-width="1.5" fill="none"/><circle cx="162" cy="50" r="9" fill="#93a1a0" stroke="#26302f" stroke-width="2"/><path d="M168 47H186M168 53H186" stroke="#26302f" stroke-width="2.5"/></svg>`;
 
-// act: fire(hatch, target) sends one off and says true if it went; refit() and home() are the other two keys.
+// act: fire(hatch, target, plan) sends one off and says true if it went; route(hatch, target) opens the chart for one that
+// needs its route drawn; refit() and home() are the other two keys.
 // What is picked is in game.target and game.hatch.
 export function missileStation(el, run, act) {
   const cols = [...new Set(run.hatches.map(h => h.x))].sort((a, b) => a - b),
@@ -25,7 +27,7 @@ export function missileStation(el, run, act) {
       <div class="ms-board">${DECK}<div class="ms-hatches" role="group" aria-label="Hatch" style="grid-template:repeat(${rows.length},minmax(0,1fr))/repeat(${cols.length},minmax(0,1fr))"></div></div>
       <div class="range"></div>
     </div>
-    <div class="ms-act"><button class="con-key" id="home">Head home<small>End the run</small></button><button class="con-key" id="refit">Refit<small></small></button><button id="fire">Fire<small></small></button></div>`;
+    <div class="ms-act"><button class="con-key" id="home">Head home<small>End the run</small></button><button class="con-key" id="way"><b></b><small></small></button><button class="con-key" id="refit">Refit<small></small></button><button id="fire">Fire<small></small></button></div>`;
   const $ = q => el.querySelector(q);
   $('.ms-hatches').innerHTML = run.hatches
     .map(
@@ -38,11 +40,18 @@ export function missileStation(el, run, act) {
   on('.ms-hatches [data-h]', d => ((game.hatch = +d.h), draw()));
   on('#home', act.home);
   on('#refit', act.refit);
+  on('#way', () => ((ways[game.target.id] = wayTo(game.target) === 'low' ? 'top' : 'low'), draw()));
   fireSwitch(fire, () => {
-    if (act.fire(game.hatch, game.target)) next();
+    const m = game.target,
+      stage = stageOf(run.hatches[game.hatch].b);
+    if (stage > 2) act.route(game.hatch, m);
+    else if (act.fire(game.hatch, m, stage === 2 ? planFor(m, wayTo(m)) : undefined)) next();
     draw();
     setTimeout(() => fire.classList.remove('open'), 350);
   });
+  // How a missile with an autopilot goes in: low, or over the top and down. Concrete only gives way from above.
+  const ways = {},
+    wayTo = m => ways[m.id] || (m.armour ? 'top' : 'low');
   // One key for each target we know of. A new one can turn up during a mission.
   let sites = [],
     targets = [];
@@ -99,6 +108,8 @@ export function missileStation(el, run, act) {
     if (max !== scale) needle = dial($('.range'), { label: 'Range', unit: 'km', max: (scale = max) });
     needle.red(far / 1000);
     needle(+(d / 1000).toFixed(2), km(d));
+    const stage = stageOf(h.b);
+    put(fire.querySelector('span').firstChild, 'data', stage > 2 ? 'Draw route' : 'Fire');
     const words =
       run.home !== null
         ? 'Heading home'
@@ -119,7 +130,12 @@ export function missileStation(el, run, act) {
         : 'Empty',
     );
     $('#refit').disabled = !loaded;
+    const way = $('#way');
+    way.hidden = stage !== 2 || !loaded;
+    put(way.firstChild, 'textContent', WAYS[wayTo(m)].name);
+    put(way.lastChild, 'textContent', wayTo(m) === 'low' ? 'Under their radar' : 'Down on the roof');
     const job = run.sites.every(q => q.dead || !q.must);
+    $('#home').hidden = !way.hidden && !job && run.home === null;
     put($('#home'), 'disabled', run.home !== null || !job);
     put(
       $('#home').lastChild,

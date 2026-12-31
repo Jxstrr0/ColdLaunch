@@ -22,6 +22,7 @@ const say = (s, c = '') => {
 // Outside view or sensor view. f: the missile you are looking from, if any.
 export function eyes(f) {
   const nose = !!f && game.nose;
+  frame.over.classList.toggle('guided', f?.stage === 2);
   $('#fly').className = f ? (nose ? 'show nose' : 'show') : '';
   if (!f) say('');
   $('#grain').style.opacity = nose ? (f.b.eye === 'old' ? 0.2 : 0.05) : 0;
@@ -54,7 +55,22 @@ export function tick(f) {
   else if (f.seen) say(f.lock > 0.6 ? 'They see you. Get low.' : 'Something sees you', 'hot');
   else if (f.fuel <= 0) say('Out of fuel, gliding');
   else say('');
-  put($('#tip'), save.flown < 3 && f.t < 6 ? 'Drag to steer. Let go to hold your height.' : '');
+  put(
+    $('#tip'),
+    f.t > 9 || f.end
+      ? ''
+      : f.stage === 2 && !f.taken && !f.mark
+        ? 'Drag the amber cross onto the target.'
+        : save.flown < 3 && f.stage === 1
+          ? 'Drag to steer. Let go to hold your height.'
+          : '',
+  );
+}
+// Where a point in the world is in the window.
+export function at(x, y, z) {
+  const { w, h } = frame.size();
+  P.set(x, y, z).project(cam);
+  return { x: ((P.x + 1) / 2) * w, y: ((1 - P.y) / 2) * h, front: P.z < 1 };
 }
 // Names floating over the targets on the coast.
 const V = new T.Vector3();
