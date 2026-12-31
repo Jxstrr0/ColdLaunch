@@ -1,13 +1,15 @@
 // The ship's air defence missiles: the launchers that turn towards a threat, the lids, and the missiles in flight.
 import * as T from 'three';
-import { scene, mesh, box, cyl, glow, rv, dark, red, lite } from './kit.js';
+import { scene, mesh, box, cyl, rv, dark, red, lite } from './kit.js';
 import { ship } from './ship.js';
-import { puff } from './fx.js';
+import { exhaust } from './fx.js';
+import { emit, lamp } from './smoke.js';
+import { flash, spot } from './glow.js';
+import { makeFlame } from './flame.js';
 const V = new T.Vector3(),
   Q = new T.Quaternion(),
   X = new T.Vector3(1, 0, 0),
-  pool = [],
-  GAP = 5; // metres between puffs
+  pool = [];
 function model() {
   const g = new T.Group(),
     body = new T.Group();
@@ -21,15 +23,15 @@ function model() {
     box(f, dark, 0.9, 0.7, 0.06, -1.9, 0.55, 0);
     box(f, lite, 0.6, 0.45, 0.06, 0.6, 0.42, 0);
   }
-  const flame = new T.Mesh(new T.SphereGeometry(0.8, 8, 6), glow('#ffd9a0'));
-  flame.position.x = -2.9;
-  g.add(flame);
+  const flame = makeFlame(0.6);
+  flame.group.position.x = -2.4;
+  g.add(flame.group);
   g.visible = false;
   scene.add(g);
-  return { g, body, flame, c: null, smoke: 0 };
+  return { g, body, flame, c: null };
 }
 const aimed = new Map(); // launcher node -> the missile it last sent
-export function tick(dt, run, cam) {
+export function tick(dt, run) {
   const C = run.cover;
   // launchers follow what they fire at; lids open for theirs, then close
   for (const m of run.kit.sams || []) {
@@ -59,25 +61,25 @@ export function tick(dt, run, cam) {
   for (const c of C.flights) {
     let p = pool.find(p => p.c === c) || pool.find(p => !p.c);
     if (!p) pool.push((p = model()));
+    if (p.c !== c) p.tx = undefined; // a new trail
     p.c = c;
     p.g.visible = true;
     p.g.position.set(c.x, c.y, c.z);
     p.g.quaternion.setFromUnitVectors(X, V.set(...c.dir));
     p.body.scale.setScalar(c.k.cold ? 1.6 : 1);
-    p.flame.visible = c.lit;
-    p.flame.scale.setScalar((0.8 + Math.random() * 0.4) * Math.max(1, cam.position.distanceTo(p.g.position) / 420));
-    // it is quick, so the smoke is laid by distance: an unbroken trail however long the frame was
-    const went = c.v * dt;
-    for (let s = GAP - p.smoke; s <= went; s += GAP) {
-      const b = 4 + went - s;
-      puff(c.x - c.dir[0] * b, c.y - c.dir[1] * b, c.z - c.dir[2] * b, c.lit ? 1.5 : 0.9, 1, '#ffffff', '#cfcbc0', [rv(3), rv(3), rv(3)], 2.4);
-    }
-    p.smoke = (p.smoke + went) % GAP;
+    p.g.updateMatrixWorld();
+    const hot = c.lit ? 1.6 : 0;
+    p.flame.set(hot);
+    p.flame.glare(hot);
+    if (hot) spot(c.x, c.y, c.z, 1, '#ffd9a0', 1.4, 3, 5);
+    exhaust(p, c.x - c.dir[0] * 4, c.y - c.dir[1] * 4, c.z - c.dir[2] * 4, c.lit ? 1.5 : 0.8, c.dir.map(d => -d * 12));
   }
 }
 export function happened(e) {
   if (e.on !== 'cover') return;
   const { c } = e;
   if (c.from.node) aimed.set(c.from.node, c);
-  for (let i = 0; i < 14; i++) puff(c.x + rv(2), c.y, c.z + rv(2), 1, 1.5, '#ffffff', '#c9c6bd', [rv(16) - c.dir[0] * 9, 2 + Math.random() * 7, rv(16) - c.dir[2] * 9], 2);
+  flash(c.x, c.y, c.z, 6, 0.18, '#ffc27a', 4);
+  lamp(c.x, c.y + 2, c.z, 5, 22, 0.35);
+  for (let i = 0; i < 13; i++) emit({ x: c.x + rv(2), y: c.y, z: c.z + rv(2), v: [rv(20) - c.dir[0] * 16, 1 + Math.random() * 8, rv(20) - c.dir[2] * 16], r: 0.9 + Math.random() * 0.6, grow: 2.6, life: 2 + Math.random() * 1.6, c: '#eceae4', to: '#c4c0b7', drag: 2.4 });
 }

@@ -150,7 +150,7 @@ const load = w => {
   o.dir = new T.Vector3(...w.sunAt).normalize();
   return o;
 };
-const now = load({ ...LIGHT.overcast, ...SEA.rough });
+export const now = load({ ...LIGHT.overcast, ...SEA.rough });
 let from = null,
   to = null,
   k = 1,

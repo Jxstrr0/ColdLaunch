@@ -1,183 +1,268 @@
-// Smoke, sparks, flying bits, tracers, and the missiles the shore sends up.
+// What each bang, splash and trail is made of. The smoke itself is smoke.js, and anything that shines is glow.js.
 import * as T from 'three';
-import { scene, mesh, cyl, std, rv, dark, red } from './kit.js';
+import { scene, mesh, cyl, rv, dark, red } from './kit.js';
 import { muzzle, coast } from './coast.js';
+import { heightAt } from './sea.js';
 import { land } from '../sim/land.js';
-const O = new T.Object3D(),
+import * as smoke from './smoke.js';
+import * as glow from './glow.js';
+import * as flame from './flame.js';
+export { ready, load } from './smoke.js';
+const { emit, lamp } = smoke,
+  { flash, spark } = glow,
+  O = new T.Object3D(),
   C = new T.Color(),
-  V = new T.Vector3();
-// Smoke, sparks and flying bits share two pools.
-const NP = 420,
-  puffs = new T.InstancedMesh(
-    new T.IcosahedronGeometry(1, 2),
-    new T.MeshLambertMaterial({ color: '#fff', transparent: true, opacity: 0.6, depthWrite: false }),
-    NP,
+  V = new T.Vector3(),
+  R = Math.random,
+  up = (a, b) => a + R() * (b - a);
+// The ground under a spot, or the water where there is none. wet: is it water?
+const under = (x, z) => (coast ? land(coast, x, z) : -20),
+  wet = (x, z) => under(x, z) < 0,
+  floorOf = (x, z) => Math.max(0.2, under(x, z));
+
+/** A plain puff of smoke, for anything that only needs one. */
+export const puff = (x, y, z, r, life, c = '#f3efe4', to = '#cfc8b8', v, grow = 2.2) => emit({ x, y, z, r, life, c, to, v, grow });
+
+// Flying bits: torn plates that start red hot, tumble, bounce, and trail smoke if they are big.
+const NB = 120,
+  bits = new T.InstancedMesh(
+    (() => {
+      const g = new T.BoxGeometry(1, 0.22, 0.8, 2, 1, 1),
+        p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (p.getZ(i) > 0 ? 1 : 0.55), p.getY(i) + (p.getX(i) ? 0.22 : 0), p.getZ(i) + p.getX(i) * 0.3);
+      g.computeVertexNormals();
+      return g;
+    })(),
+    new T.MeshStandardMaterial({ roughness: 0.7, side: T.DoubleSide, flatShading: true }),
+    NB,
   ),
-  P = [...Array(NP)].map(() => ({ l: 0 }));
-puffs.frustumCulled = false;
-scene.add(puffs);
-let pi = 0;
-const NB = 90,
-  bits = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), std('#fff'), NB),
-  B = [...Array(NB)].map(() => ({ l: 0 }));
+  B = [...Array(NB)].map(() => ({ l: 0, c: new T.Color() }));
 bits.frustumCulled = false;
+bits.castShadow = true;
 scene.add(bits);
-let bi = 0;
-for (let i = 0; i < NP; i++) puffs.setColorAt(i, C.set('#fff'));
 for (let i = 0; i < NB; i++) bits.setColorAt(i, C.set('#fff'));
-export function puff(x, y, z, r, life, c0 = '#f3efe4', c1 = '#cfc8b8', v = [0, 0, 0], grow = 2.2) {
-  Object.assign(P[pi], {
-    x,
-    y,
-    z,
-    r,
-    l: life,
-    L: life,
-    a: new T.Color(c0),
-    b: new T.Color(c1),
-    vx: v[0],
-    vy: v[1],
-    vz: v[2],
-    grow,
-  });
-  pi = (pi + 1) % NP;
-}
-export function chunk(x, y, z, s, c, v) {
-  Object.assign(B[bi], {
-    x,
-    y,
-    z,
-    s,
-    l: 5,
-    vx: v[0],
-    vy: v[1],
-    vz: v[2],
-    r: Math.random() * 6,
-    w: (Math.random() - 0.5) * 9,
-  });
-  bits.setColorAt(bi, C.set(c));
-  bits.instanceColor.needsUpdate = true;
+let bi = 0;
+export function chunk(x, y, z, s, c, v, hot = 0) {
+  const p = B[bi];
+  Object.assign(p, { x, y, z, s, l: 4.5, vx: v[0], vy: v[1], vz: v[2], r: R() * 6, w: rv(16), hot, trail: 0 });
+  p.c.set(c);
   bi = (bi + 1) % NB;
 }
+
+const FIRE = { film: 'burst', c: '#4a423b', to: '#6d665d', cover: 0.95, spin: 0.25 };
+/**
+ * Something blows up. k: 1 is a missile, 2 a building. cols: the colours of what flies off.
+ * A flash, a rolling fireball, sparks, plates, then a dark cloud that climbs and leans down the wind.
+ */
 export function blast(x, y, z, k = 1, cols = ['#8a887a', '#66704f', '#b8321f']) {
-  for (let i = 0; i < 26 * k; i++)
-    puff(
-      x + rv(6 * k),
-      y + rv(4 * k),
-      z + rv(6 * k),
-      (1.6 + Math.random() * 2.4) * k,
-      0.7 + Math.random() * 0.7,
-      '#ffd070',
-      '#d9481c',
-      [rv(34 * k), Math.random() * 22 * k, rv(34 * k)],
-      2.4,
-    );
-  for (let i = 0; i < 26 * k; i++)
-    puff(
-      x + rv(8 * k),
-      y + rv(4 * k),
-      z + rv(8 * k),
-      (1.2 + Math.random() * 2) * k,
-      1.4 + Math.random() * 1.6,
-      '#5a524a',
-      '#a39b8d',
-      [rv(24 * k), 8 + Math.random() * 26 * k, rv(24 * k)],
-      1.7,
-    );
-  for (let i = 0; i < 26 * k; i++)
-    chunk(x, y, z, (0.5 + Math.random() * 2) * Math.min(k, 1.4), cols[i % cols.length], [
-      rv(60 * k),
-      12 + Math.random() * 38 * k,
-      rv(60 * k),
-    ]);
+  const g = floorOf(x, z),
+    low = y - g < 9 * k,
+    sea = wet(x, z),
+    n = v => Math.max(1, Math.round(v));
+  flash(x, y, z, 34 * k, 0.16, '#ffd9a0', 5);
+  flash(x, y, z, 15 * k, 0.5, '#ff9a4a', 2.5);
+  lamp(x, y + 3 * k, z, 9, 60 * k, 1.1);
+  // The fireball: one big one, and smaller ones that catch just after it.
+  emit({ ...FIRE, x, y: y + 2.5 * k, z, r: 8.5 * k, grow: 0.75, life: 1.7 + 0.35 * k, heat: 1.2, rise: 3.5 * k, turn: rv(0.7), floor: low ? g : -999 });
+  for (let i = 0; i < n(3.2 * Math.min(1.3, k)); i++) {
+    const a = R() * 6.28,
+      d = up(4, 7.5) * k;
+    emit({ ...FIRE, x: x + Math.cos(a) * d, y: y + up(-1, 4) * k, z: z + Math.sin(a) * d, v: [Math.cos(a) * 16 * k, up(2, 14) * k, Math.sin(a) * 16 * k], r: up(3.4, 5.4) * k, grow: 0.8, life: up(1.3, 2.1), heat: 1, rise: 3 * k, drag: 2.4, wait: R() * 0.13, turn: rv(1.6), floor: low ? g : -999 });
+  }
+  // The cloud it leaves.
+  for (let i = 0; i < n(5 * k); i++) {
+    const h = i / (5 * k);
+    emit({ x: x + rv(6 * k), y: y + (2 + h * 8) * k, z: z + rv(6 * k), v: [rv(7 * k), (6 + h * 10) * k, rv(7 * k)], r: up(3.2, 4.6) * k, grow: 1.5, life: up(3.6, 6), c: '#25211e', to: '#6a655e', cover: 0.8, rise: 2.2 * k, drag: 1.1, wait: 0.7 + h * 0.5 + R() * 0.4, floor: low ? g : -999 });
+  }
+  if (low && sea) splash(x, z, 0.8 + k * 0.5, true);
+  else if (low)
+    // Dust thrown out along the ground.
+    for (let i = 0; i < n(7 * k); i++) {
+      const a = (i / n(7 * k)) * 6.28 + rv(0.5),
+        s = up(24, 38) * Math.sqrt(k);
+      emit({ x: x + Math.cos(a) * 3 * k, y: g + 1.5 * k, z: z + Math.sin(a) * 3 * k, v: [Math.cos(a) * s, up(1, 6), Math.sin(a) * s], r: up(1.8, 2.8) * k, grow: 2.2, life: up(1.8, 3.2), c: '#a3957a', to: '#b9b09c', cover: 0.62, drag: 2.6, floor: g });
+    }
+  for (let i = 0; i < 26 * Math.min(1.7, k); i++) {
+    const a = R() * 6.28,
+      e = up(-0.1, 1.4),
+      s = up(22, 78) * Math.sqrt(k);
+    spark(x, y, z, [Math.cos(a) * Math.cos(e) * s, Math.sin(e) * s, Math.sin(a) * Math.cos(e) * s], up(0.5, 1.7), up(0.08, 0.2) * Math.sqrt(k), R() < 0.3 ? '#ffcf80' : '#ff8a2c', 2.6);
+  }
+  for (let i = 0; i < 18 * Math.min(1.6, k); i++)
+    chunk(x + rv(3 * k), y + R() * 2 * k, z + rv(3 * k), up(0.35, 1.7) * Math.min(k, 1.5), cols[i % cols.length], [rv(66 * Math.sqrt(k)), up(9, 46) * Math.sqrt(k), rv(66 * Math.sqrt(k))], R() < 0.5 ? up(0.6, 1.6) : 0);
 }
-export const splash = (x, z, k = 1) => {
-  for (let i = 0; i < 12; i++)
-    puff(
-      x + rv(4),
-      1,
-      z + rv(4),
-      1.2 * k,
-      1 + Math.random() * 0.6,
-      '#ffffff',
-      '#d5e6e4',
-      [rv(8), 14 + Math.random() * 14 * k, rv(8)],
-      1.6,
-    );
-};
-// Their missiles and the tracers
+/** A small sharp burst in the air, as a gun's shell makes: a wink of fire and a dark ball of smoke. */
+export function flak(x, y, z, k = 1) {
+  flash(x, y, z, 5 * k, 0.12, '#ffce80', 4);
+  emit({ ...FIRE, x, y, z, r: 1.7 * k, grow: 0.5, life: 0.7, heat: 0.9, cover: 0.8 });
+  emit({ x, y, z, r: 1.5 * k, grow: 1.6, life: up(1.6, 2.8), c: '#2c2927', to: '#77736d', cover: 0.75, from: 10, wait: 0.1 });
+}
+/** One burning flare, thrown out to draw a missile away. */
+export function flare(x, y, z, v) {
+  spark(x, y, z, v, up(1.6, 2.6), 0.5, '#ffd9a0', 6);
+  emit({ x, y, z, v, r: 0.5, grow: 3, life: up(1.4, 2.4), c: '#efeae0', to: '#c9c4b9', cover: 0.5, drag: 1.4 });
+  lamp(x, y, z, 1.5, 20, 1);
+}
+/** Hot bits off something a shell has hit. */
+export function sparks(x, y, z, v = [0, 0, 0], n = 10) {
+  flash(x, y, z, 3.2, 0.1, '#ffe2a8', 4);
+  for (let i = 0; i < n; i++) spark(x, y, z, [v[0] + rv(56), v[1] + rv(48) + 6, v[2] + rv(56)], up(0.25, 0.7), 0.1);
+}
+
+// Foam left where something hit the water. The sea draws it: x, z, how old, how big.
+export const rings = [];
+/** Something hits the water. k: 1 is a shell, 2 a missile. dirty: with smoke and fire in it, so less white. */
+export function splash(x, z, k = 1, dirty = false) {
+  const y = heightAt(x, z) - 0.4,
+    col = { film: 'spray', up: true, c: '#e9efee', to: '#dbe4e4', drag: 1, floor: y };
+  rings.push({ x, z, t: 0, k });
+  if (rings.length > 6) rings.shift();
+  if (!dirty) emit({ ...col, x, y, z, r: 5.6 * k, grow: 0.12, life: 1.5 + 0.35 * k, cover: 0.95 });
+  for (let i = 0; i < 2 + k; i++) {
+    const a = R() * 6.28;
+    emit({ ...col, x: x + Math.cos(a) * 1.9 * k, y, z: z + Math.sin(a) * 1.9 * k, v: [Math.cos(a) * 2, 0, Math.sin(a) * 2], r: up(2.4, 4) * k, grow: 0.25, life: up(1, 1.5) + 0.2 * k, cover: 0.85, wait: R() * 0.12 });
+  }
+  // Mist that hangs after the water has fallen back.
+  for (let i = 0; i < 4 + 2 * k; i++) {
+    const a = R() * 6.28;
+    emit({ x: x + rv(2 * k), y: y + up(0.5, 3.5) * k, z: z + rv(2 * k), v: [Math.cos(a) * 7 * k, up(1, 5) * k, Math.sin(a) * 7 * k], r: up(1.1, 1.8) * k, grow: 1.8, life: up(1.5, 2.8), c: '#e6ecec', to: '#cfd9da', cover: 0.4, drag: 2.2, wait: 0.15, floor: y });
+  }
+}
+/** A little spout: a gun shell falling in the sea. */
+export function spout(x, z) {
+  const y = heightAt(x, z) - 0.2;
+  emit({ film: 'spray', up: true, c: '#e9efee', x, y, z, r: up(1.6, 2.6), grow: 0.1, life: up(0.7, 1), cover: 0.9, floor: y });
+}
+
+/**
+ * Smoke laid behind something moving, by distance, so it is unbroken however fast it goes or long the frame was.
+ * s: keeps where it had got to, one object for each trail. x, y, z: where the smoke starts now. gap: metres between puffs.
+ * make: (x, y, z, i) => what to emit there.
+ */
+export function trail(s, x, y, z, gap, make) {
+  if (s.tx !== undefined) {
+    const dx = x - s.tx,
+      dy = y - s.ty,
+      dz = z - s.tz,
+      d = Math.hypot(dx, dy, dz);
+    if (d < 80) {
+      let q = gap - (s.left || 0);
+      for (; q <= d; q += gap) make(s.tx + (dx * q) / d, s.ty + (dy * q) / d, s.tz + (dz * q) / d);
+      s.left = d - (q - gap);
+    }
+  }
+  s.tx = x;
+  s.ty = y;
+  s.tz = z;
+}
+/** The smoke an engine leaves. hard: 0 is a clean one, 1 a rocket cruising, 2 a booster flat out. back: which way it blows, times its speed. */
+export function exhaust(s, x, y, z, hard, back = [0, 0, 0]) {
+  const far = V.set(x, y, z).distanceTo(eye) > 500 ? 2 : 1; // from far off, fewer and bigger ones look the same
+  trail(s, x, y, z, (hard > 1.4 ? 1.9 : 2.7) * far, (x, y, z) =>
+    emit({
+      x: x + rv(0.5),
+      y: y + rv(0.5),
+      z: z + rv(0.5),
+      v: [back[0] + rv(4), back[1] + rv(4), back[2] + rv(4)],
+      r: (hard > 1.4 ? up(1, 2) : (0.4 + 0.35 * hard) * up(0.8, 1.4)) * Math.sqrt(far),
+      grow: hard > 1.4 ? 2.6 : 3.2,
+      life: hard > 1.4 ? up(3.6, 6) : up(2, 3.2),
+      c: hard > 1.4 ? '#efeae0' : '#e8e5de',
+      to: '#bdb8ae',
+      cover: hard > 1.4 ? 0.9 : 0.12 + 0.34 * hard,
+      drag: 2,
+      from: 11 + R() * 9,
+      floor: 0.2,
+    }),
+  );
+}
+/** Spray torn off the water by something quick and low. */
+export function skim(s, x, z, yaw, v, high) {
+  const cy = Math.cos(yaw),
+    sy = Math.sin(yaw),
+    k = Math.max(0, 1 - high / 22);
+  trail(s, x - cy * 7, 0, z - sy * 7, 5, (x, _, z) => {
+    for (const q of [-1, 1])
+      emit({ x: x - sy * q * 2.4, y: heightAt(x, z) + 0.3, z: z + cy * q * 2.4, v: [cy * v * 0.16 - sy * q * 8, up(2, 6) * k + 1, sy * v * 0.16 + cy * q * 8], r: 0.7 + k * 0.5, grow: 2.2, life: up(0.7, 1.2), c: '#e9f0f0', to: '#cfdcdc', cover: 0.2 + 0.4 * k, drag: 3, floor: 0 });
+  });
+}
+/** A fire that keeps burning. Call it every frame. size: 1 is a building. fierce: 1 at first, falling to 0 as it burns down. */
+export function pyre(s, dt, x, y, z, size, fierce) {
+  if (dt < 0.002) return;
+  const near = V.set(x, y, z).distanceTo(eye) < 700,
+    fire = fierce > 0.12;
+  if (fire) lamp(x, y + 3 * size, z, (2 + R()) * fierce, 26 * size);
+  for (s.lick = (s.lick || 0) - dt; fire && near && s.lick < 0; s.lick += 0.16)
+    emit({ ...FIRE, x: x + rv(8 * size), y: y + up(0.5, 2) * size, z: z + rv(8 * size), v: [0, 5, 0], r: up(1.5, 3) * size * (0.4 + 0.6 * fierce), grow: 0.8, life: up(0.8, 1.3), heat: 1.1, rise: 8 * size, turn: rv(0.6), from: up(1, 4), cover: 0.6 });
+  if (fire && near && R() < dt * 5 * fierce) spark(x + rv(8 * size), y + 3, z + rv(8 * size), [rv(6) - 4, up(12, 24), rv(6) - 3], up(0.8, 1.8), 0.09, '#ff8a30', 4);
+  // The column: black at the foot, greyer and wider as it climbs away down the wind.
+  for (s.plume = (s.plume || 0) - dt; s.plume < 0; s.plume += near ? 0.2 : 0.34)
+    emit({ x: x + rv(5 * size), y: y + 4 * size, z: z + rv(5 * size), v: [rv(3), 9 * size, rv(3)], r: up(2.2, 3.2) * size, grow: 3.4, life: up(6.5, 9), c: '#1b1816', to: '#5c5751', cover: 0.35 + 0.5 * fierce, rise: 7.5 * Math.sqrt(size), drag: 0.8, spin: 0.3 });
+}
+
+// The missiles the shore sends up, and the tracer.
 const sams = [...Array(8)].map(() => {
-    const g = new T.Group();
+    const g = new T.Group(),
+      fire = flame.makeFlame(0.75);
     cyl(g, dark, 0.5, 0.5, 6, 0, 0, 0, 8).rotation.z = -Math.PI / 2;
     mesh(new T.ConeGeometry(0.5, 1.6, 8).rotateZ(-Math.PI / 2), red, g, 3.8, 0, 0);
-    const f = new T.Mesh(new T.SphereGeometry(1.5, 8, 6), new T.MeshBasicMaterial({ color: '#ffb050' }));
-    f.position.x = -3.4;
-    g.add(f);
+    fire.group.position.x = -3;
+    g.add(fire.group);
     g.visible = false;
     scene.add(g);
-    return g;
+    return { g, fire, q: null };
   }),
-  NT = 40,
-  tr = new T.InstancedMesh(
-    new T.BoxGeometry(5, 0.35, 0.35),
-    new T.MeshBasicMaterial({ color: '#ffdf7a' }),
-    NT,
-  ),
+  NT = 48,
   Tq = [];
-tr.frustumCulled = false;
-scene.add(tr);
 // One burst of tracer from a site's guns at a missile.
 export function shootAt(f, site) {
   if (!muzzle(site, V)) return;
-  const d = Math.hypot(f.x - V.x, f.y - V.y, f.z - V.z),
+  const { x, y, z } = V,
+    d = Math.hypot(f.x - x, f.y - y, f.z - z),
     t = d / 420,
-    mx = f.x + Math.cos(f.yaw) * Math.cos(f.pitch) * f.v * t + rv(16) - V.x,
-    my = f.y + Math.sin(f.pitch) * f.v * t + rv(16) - V.y,
-    mz = f.z + Math.sin(f.yaw) * Math.cos(f.pitch) * f.v * t + rv(16) - V.z;
-  Tq.push({ x: V.x, y: V.y + 1, z: V.z, vx: mx / t, vy: my / t, vz: mz / t, l: 1.5 });
+    c = Math.cos(f.pitch) * f.v * t,
+    mx = f.x + Math.cos(f.yaw) * c + rv(16) - x,
+    my = f.y + Math.sin(f.pitch) * f.v * t + rv(16) - y,
+    mz = f.z + Math.sin(f.yaw) * c + rv(16) - z,
+    k = 6 / d; // out of the barrel, not the middle of the gun
+  // one in three goes off beside you
+  Tq.push({ x, y: y + 1, z, vx: mx / t, vy: my / t, vz: mz / t, l: 1.5, pop: R() < 0.33 ? t * up(0.9, 1.12) : 9 });
   if (Tq.length > NT) Tq.shift();
-  puff(V.x - 6, V.y + 1, V.z, 0.9, 0.15, '#fff0b0', '#ffb040');
+  flash(x + mx * k, y + 1 + my * k, z + mz * k, 3.4, 0.07, '#ffc873', 4);
+  lamp(x + mx * k, y + 2, z + mz * k, 2.5, 12, 0.08);
+  if (R() < 0.3) emit({ x: x + mx * k, y: y + 1, z: z + mz * k, r: 0.8, life: 1.6, c: '#cfc9bd', to: '#a8a498', cover: 0.45, grow: 2.5 });
 }
-export function tick(dt, flights, cam) {
+/** A tracer round: a hot streak that never gets too thin to see. */
+export const tracer = (x, y, z, vx, vy, vz, c = '#ffb640', long = 0.028) => {
+  glow.line(x, y, z, x - vx * long, y - vy * long, z - vz * long, 0.3, c, 1.3, 2.4, 5);
+};
+
+let eye = new T.Vector3();
+export function tick(dt, clock, flights, cam, high) {
+  eye = cam.position;
+  flame.tick(clock);
   const inc = flights.flatMap(f => f.inc);
-  sams.forEach((g, i) => {
-    const q = inc[i];
+  sams.forEach((s, i) => {
+    const { g, fire } = s,
+      q = inc[i];
     g.visible = !!q;
-    if (q) {
-      g.position.set(q.x, q.y, q.z);
-      g.rotation.set(0, -Math.atan2(q.dz, q.dx), Math.asin(Math.max(-1, Math.min(1, q.dy))), 'YZX');
-      if (dt > 0.004) puff(q.x - q.dx * 5, q.y - q.dy * 5, q.z - q.dz * 5, 0.9, 1.6, '#ffffff', '#c5bdaf');
+    if (!q) return void (s.q = null);
+    if (s.q !== q) {
+      // just left its rail
+      s.q = q;
+      s.tx = undefined;
+      if (q.t < 0.3)
+        for (let n = 0; n < 9; n++) emit({ x: q.x + rv(4), y: q.y - 2, z: q.z + rv(4), v: [rv(26), up(0, 5), rv(26)], r: up(1.4, 2.4), life: up(2.4, 4), c: '#e8e4da', to: '#b9b4a8', floor: floorOf(q.x, q.z) });
     }
+    g.position.set(q.x, q.y, q.z);
+    g.rotation.set(0, -Math.atan2(q.dz, q.dx), Math.asin(Math.max(-1, Math.min(1, q.dy))), 'YZX');
+    g.updateMatrixWorld();
+    fire.set(1.5);
+    fire.glare(1.5);
+    exhaust(s, q.x - q.dx * 6, q.y - q.dy * 6, q.z - q.dz * 6, 1.5, [-q.dx * 14, -q.dy * 14, -q.dz * 14]);
   });
-  for (let i = 0; i < NP; i++) {
-    const p = P[i];
-    if (p.l > 0) {
-      p.l -= dt;
-      const k = 1 - Math.max(0, p.l) / p.L;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.z += p.vz * dt;
-      const dr = Math.exp(-1.7 * dt);
-      p.vx *= dr;
-      p.vy *= dr;
-      p.vz *= dr;
-      O.position.set(p.x, p.y, p.z);
-      O.scale.setScalar(
-        p.l > 0
-          ? p.r *
-              (1 + k * p.grow) *
-              (k > 0.6 ? Math.sqrt((1 - k) / 0.4) : 1) *
-              Math.max(0, Math.min(1, (cam.position.distanceTo(O.position) - 9) / 30))
-          : 0,
-      );
-      O.rotation.set(i, i * 2, 0);
-      puffs.setColorAt(i, C.copy(p.a).lerp(p.b, Math.min(1, k * 1.7)));
-    } else O.scale.setScalar(0);
-    O.updateMatrix();
-    puffs.setMatrixAt(i, O.matrix);
-  }
-  puffs.instanceMatrix.needsUpdate = puffs.instanceColor.needsUpdate = true;
-  for (let i = 0; i < NB; i++) {
+  bits.visible = B.some(p => p.l > 0);
+  for (let i = 0; bits.visible && i < NB; i++) {
     const p = B[i];
     if (p.l > 0) {
       p.l -= dt;
@@ -186,37 +271,59 @@ export function tick(dt, flights, cam) {
       p.y += p.vy * dt;
       p.z += p.vz * dt;
       p.r += p.w * dt;
-      const g = coast ? Math.max(0, land(coast, p.x, p.z)) : 0;
-      if (p.y < g + p.s / 2) {
-        p.y = g + p.s / 2;
+      const h = under(p.x, p.z);
+      if (h < 0 && p.y < 0 && p.vy < 0) {
+        // into the sea
+        if (p.s > 0.9) spout(p.x, p.z);
+        p.l = 0;
+      } else if (p.y < h + p.s * 0.2) {
+        p.y = h + p.s * 0.2;
         p.vy *= -0.3;
         p.vx *= 0.6;
         p.vz *= 0.6;
         p.w *= 0.5;
       }
+      if (p.hot > 0 && p.s > 0.8 && Math.abs(p.vy) > 3 && (p.trail -= dt) < 0) {
+        p.trail = 0.07;
+        emit({ x: p.x, y: p.y, z: p.z, r: 0.32 * p.s, grow: 2.4, life: up(1, 1.7), c: '#3a3430', to: '#8a857c', cover: 0.5, drag: 2 });
+      }
+      p.hot -= dt * 0.8;
       O.position.set(p.x, p.y, p.z);
-      O.rotation.set(p.r, p.r * 0.7, 0);
-      O.scale.setScalar(p.s * Math.min(1, p.l));
+      O.rotation.set(p.r, p.r * 0.7, p.r * 0.4);
+      O.scale.setScalar(Math.max(0, p.s * Math.min(1, p.l)));
+      const e = Math.max(0, p.hot);
+      C.copy(p.c);
+      C.r += e * 4;
+      C.g += e * e * 1.3;
+      bits.setColorAt(i, C);
     } else O.scale.setScalar(0);
     O.updateMatrix();
     bits.setMatrixAt(i, O.matrix);
   }
-  bits.instanceMatrix.needsUpdate = true;
-  for (let i = 0; i < NT; i++) {
+  bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true;
+  for (let i = Tq.length; i--; ) {
     const q = Tq[i];
-    O.scale.setScalar(0);
-    if (q && q.l > 0) {
-      q.l -= dt;
-      q.x += q.vx * dt;
-      q.y += q.vy * dt;
-      q.z += q.vz * dt;
-      O.scale.setScalar(1);
-      O.position.set(q.x, q.y, q.z);
-      O.rotation.set(0, -Math.atan2(q.vz, q.vx), Math.atan2(q.vy, Math.hypot(q.vx, q.vz)), 'YZX');
-    }
-    O.updateMatrix();
-    tr.setMatrixAt(i, O.matrix);
+    q.l -= dt;
+    q.pop -= dt;
+    q.x += q.vx * dt;
+    q.y += q.vy * dt;
+    q.z += q.vz * dt;
+    if (q.pop < 0) flak(q.x, q.y, q.z, up(0.8, 1.3));
+    if (q.pop < 0 || q.l < 0) Tq.splice(i, 1);
+    else tracer(q.x, q.y, q.z, q.vx, q.vy, q.vz);
   }
-  O.rotation.order = 'XYZ';
-  tr.instanceMatrix.needsUpdate = true;
+  for (let i = rings.length; i--; ) if ((rings[i].t += dt) > 14) rings.splice(i, 1);
+  smoke.tick(dt, cam);
+  glow.tick(dt, cam, high);
+  lightUp();
+}
+// The strongest fire also lights the ship and the shore.
+const light = new T.PointLight('#ff9a45', 0, 0, 2);
+scene.add(light);
+function lightUp() {
+  const l = smoke.bright[0];
+  light.intensity = l ? l.now * l.reach * l.reach * 0.16 : 0;
+  if (!l) return;
+  light.position.set(l.x, l.y, l.z);
+  light.color.copy(l.c);
 }
