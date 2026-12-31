@@ -23,9 +23,9 @@ export default {
     ],
   },
   targets: [
-    { id: 'ostenguns', kind: 'nest', name: 'Osten guns', must: true, far: true, changes: [{ when: '!pair', extraguns: true }] },
+    { id: 'ostenguns', kind: 'nest', look: 'coastgun', name: 'Osten guns', must: true, far: true, changes: [{ when: '!pair', extraguns: true }] },
     { id: 'ostenbunker', kind: 'bunker', name: 'Osten bunker', must: true, far: true },
-    { id: 'shed', kind: 'hut', name: 'Long shed', must: false, far: true, ordered: 'fonar' },
+    { id: 'shed', kind: 'hut', look: 'shed', name: 'Long shed', must: false, far: true, ordered: 'fonar' },
   ],
   sets: [{ fact: 'papers', when: 'ostenguns !shed' }],
   threats: [{ on: 'leg', n: 2, from: 'ostenguns', kind: 'diver', delay: 20 }, { on: 'leg', n: 3, from: 'ostenguns', kind: 'skimmer', delay: 14 }],

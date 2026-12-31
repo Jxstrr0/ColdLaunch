@@ -22,7 +22,7 @@ export default {
   },
   targets: [
     { id: 'corran', kind: 'radar', name: 'Corran Point radar', must: true },
-    { id: 'corranguns', kind: 'nest', name: 'Corran ridge guns', must: true },
+    { id: 'corranguns', kind: 'nest', look: 'coastgun', name: 'Corran ridge guns', must: true },
     { id: 'cabin', kind: 'hut', name: 'Recording cabin', must: false, ordered: 'fonar' },
   ],
   threats: [{ on: 'leg', n: 2, from: 'corran', kind: 'skimmer', delay: 14 }, { on: 'leg', n: 2, from: 'corran', kind: 'diver', delay: 16 }],

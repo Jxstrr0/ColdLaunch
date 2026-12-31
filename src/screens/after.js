@@ -1,6 +1,6 @@
 // The moment a missile ends, then the card that shows why. If others are still flying, on to the next one instead.
 import { game, go } from '../game.js';
-import { $, sheet, on, topBar } from '../ui.js';
+import { $, sheet, on } from '../ui.js';
 import { circle } from '../camera.js';
 import { floorAt, spot } from '../sim/land.js';
 import { WHY, side, verdict } from '../charts.js';
@@ -18,7 +18,6 @@ export const after = {
   enter(q) {
     [f, t, card] = [q, 0, false];
     sheet('');
-    topBar([], false);
   },
   leave() {
     forget(f);
@@ -43,11 +42,12 @@ function why() {
   card = true;
   game.paused = true; // the ship waits while you read
   const win = f.end === 'hit';
-  topBar();
-  sheet(`<h1>${WHY[f.end][0]}</h1><p>${verdict(f)}</p>
-    <canvas id="chart" role="img" aria-label="Side view of the flight: the land, the height where radar could see you, and your path"></canvas>
-    <p>${f.taught.got} data${f.taught.first && !win ? ', most of it for learning something new' : ''}.</p>
-    <div class="row">${armed(game.run) ? `<button id="refit" style="flex:.8">${win ? 'Refit' : 'Change the next one'}</button>` : ''}<button class="go" id="bk">Back to the ship</button></div>`);
+  sheet(
+    `<h1 class="con-plate">${WHY[f.end][0]}</h1><p>${verdict(f)}</p>
+    <div class="con-screen chart"><canvas id="chart" role="img" aria-label="Side view of the flight: the land, the height where radar could see you, and your path"></canvas></div>
+    <p>${f.taught.got} data${f.taught.first && !win ? ', most of it for learning something new' : ''}.</p>`,
+    `${armed(game.run) ? `<button class="con-key" id="refit">${win ? 'Refit' : 'Change the next one'}</button>` : ''}<button class="con-key red" id="bk">Back to the ship</button>`,
+  );
   side($('#chart'), f);
   on('#bk', () => go(bridge));
   on('#refit', () => go(loadout, true));
