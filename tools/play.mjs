@@ -37,7 +37,7 @@ const shot = async l => {
       GAME.blind = false;
       GAME.frame(0.001);
       const c = document.querySelector('#c');
-      document.body.style.background = `url(${c.toDataURL()}) 0 0 / 100% 100%`;
+      document.querySelector('#window').style.background = `url(${c.toDataURL()}) 0 0 / 100% 100%`;
       c.style.visibility = 'hidden';
       await new Promise(r => setTimeout(r, 60));
     });
@@ -51,6 +51,8 @@ const shot = async l => {
       e.click();
     }, s),
   text = () => p.evaluate(() => document.querySelector('#sheet').innerText.replace(/\n+/g, ' | ')),
+  desk = () => p.evaluate(() => document.querySelector('#desk').innerText.replace(/\n+/g, ' | ')),
+  station = id => tap(`#tabs [data-tab="${id}"]`),
   // Let s seconds pass, or stop early when the screen changes to `until`. how flies the watched missile.
   run = (s, until, how) =>
     p.evaluate(
@@ -87,41 +89,54 @@ console.log(await text(), '\nsideways overflow', await flat());
 await tap('#next');
 await run(6);
 await shot('deck');
-console.log(await text());
-await tap('#take');
+console.log(await desk());
+await station('gun');
 await run(4);
 await shot('gun');
-await tap('#bk');
+await tap('[data-look="ship"]');
+await run(0.5);
+await shot('gun-from-outside');
+await station('missiles');
 await run(25);
-await tap('#fast');
+if (await p.$('#fast')) await tap('#fast');
 await run(3);
 await shot('deck-later');
-console.log(await text(), '\nsideways overflow', await flat());
 await tap('#fire');
+await p.waitForTimeout(250);
 for (const [d, l] of [[0.7, 'hatch'], [0.6, 'pop'], [0.65, 'tip']]) {
   await run(d);
   await shot('launch-' + l);
 }
-await tap('#more');
+await p.waitForTimeout(400);
+await tap('#fire');
+await p.waitForTimeout(250);
 await run(1.4);
 await shot('launch-second');
 console.log(await run(8, 'fly'));
 await run(2, '', 'low');
 await shot('fly');
-await tap('#view');
+await tap('[data-look="sensor"]');
 await run(1, '', 'low');
 await shot('sensor');
-await tap('#view');
-await tap('#ship');
-await run(1);
-await shot('deck-with-missiles');
-console.log(await text());
-await tap('[data-f]');
+await tap('[data-look="missile"]');
+await station('missiles');
+await tap('#fire');
+await p.waitForTimeout(250);
+await tap('[data-look="missile"]');
+await run(1.2, '', 'low');
+await shot('fly-while-launching');
 console.log(await run(60, 'after', 'low'));
 await run(0.7);
 await shot('end');
-console.log(await run(60, 'fly'), await run(60, 'after', 'low'));
-await run(5);
+console.log(await run(60, 'fly'));
+await station('missiles');
+for (let i = 0; i < 90 && !(await p.evaluate(() => !document.querySelector('#tv').hidden)); i++) await run(0.5);
+await shot('monitor');
+await run(3);
+await shot('monitor-end');
+await station('fly');
+for (let i = 0; i < 90 && !(await p.$('#bk')); i++) await run(2, '', 'low');
+await run(1);
 await shot('why');
 console.log(await text());
 await tap('#bk');

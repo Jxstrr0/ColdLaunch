@@ -1,63 +1,52 @@
-// What you read while flying: height, fuel, warnings, the box round the target.
+// What is drawn over the window: warnings, the ring round the target, and the names of places. Dials are on the desk.
 import * as T from 'three';
-import { $, km } from './ui.js';
+import { $, km, frame } from './ui.js';
 import { game, save } from './game.js';
 import { cam } from './camera.js';
 import { part } from './data/weapons.js';
-import { floorAt } from './sim/land.js';
+import { floorAt, spot } from './sim/land.js';
 import { guess, lineTo } from './sim/flight.js';
+
+frame.over.insertAdjacentHTML(
+  'beforeend',
+  `<div id="tags"></div><div id="fly"><div id="grain"></div><div id="cross"></div><div id="box"><span></span></div>
+    <div id="altl"></div><div id="warn" aria-live="polite"></div><div id="tip"></div></div>`,
+);
+frame.el.insertAdjacentHTML('beforeend', '<div id="knob"></div>'); // over the desk as well, because you can steer from there
 const P = new T.Vector3(),
-  TOP = 260; // metres at the top of the height bar
+  put = (e, s) => e.textContent !== s && (e.textContent = s);
 const say = (s, c = '') => {
-  const w = $('#warn');
-  if (w.textContent !== s) w.textContent = s;
-  w.className = c;
+  put($('#warn'), s);
+  $('#warn').className = c;
 };
-export function show(f) {
-  $('#fly').className = 'show';
-  $('#gad').style.display = part('gadget', f.b.gadget).uses ? '' : 'none';
-  $('#dive').disabled = false;
-  $('#grain').style.opacity = f.b.eye === 'old' ? 0.13 : 0;
-  eyes();
+// Outside view or sensor view. f: the missile you are looking from, if any.
+export function eyes(f) {
+  const nose = !!f && game.nose;
+  $('#fly').className = f ? (nose ? 'show nose' : 'show') : '';
+  if (!f) say('');
+  $('#grain').style.opacity = nose ? (f.b.eye === 'old' ? 0.2 : 0.05) : 0;
+  frame.canvas.style.filter = nose ? 'grayscale(1) sepia(.35) contrast(1.25) brightness(1.05)' : '';
 }
-export function hide() {
-  $('#fly').className = '';
-  $('#c').style.filter = '';
-  say('');
-}
-// Outside view or sensor view.
-export function eyes() {
-  $('#fly').classList.toggle('nose', game.nose);
-  $('#c').style.filter = game.nose ? 'grayscale(1) sepia(.35) contrast(1.25) brightness(1.05)' : '';
-}
-export function tick(f, dt) {
-  const sharp = f.b.eye === 'sharp',
-    L = lineTo(f),
-    up = v => Math.max(0, Math.min(1, 1 - v / TOP));
-  $('#mark').style.top = `calc(${up(f.y) * 100}% - ${up(f.y) * 5}px)`;
-  $('#red').style.height = sharp && f.floor < 9999 ? up(f.floor) * 100 + '%' : '0';
-  $('#altl').innerHTML =
-    `${Math.round(f.y - floorAt(f.m, f.x, f.z))} m up<br>${Math.round((f.v * 3.6) / 10) * 10} km/h`;
-  $('#fuel i').style.width = Math.max(0, (f.fuel / part('motor', f.b.motor).burn) * 100) + '%';
+export function tick(f) {
+  const clear = part('eye', f.b.eye).clear,
+    { w, h } = frame.size(),
+    L = lineTo(f);
   P.set(...guess(f)).project(cam);
-  const r = sharp ? 34 : Math.max(44, Math.min(150, 40 + L.d * 0.06)),
+  const r = clear ? 34 : Math.max(40, Math.min(120, 36 + L.d * 0.045)),
     b = $('#box'),
-    x = Math.max(24, Math.min(innerWidth - 24, ((P.x + 1) / 2) * innerWidth)),
-    y = Math.max(70, Math.min(innerHeight - 130, ((1 - P.y) / 2) * innerHeight));
-  b.className = sharp ? 'sharp' : '';
-  b.style.cssText = `display:${P.z < 1 ? 'block' : 'none'};left:${x}px;top:${y}px;width:${r}px;height:${r}px`;
-  b.firstChild.textContent = sharp
-    ? Math.round(L.d / 10) * 10 + ' m'
-    : 'About ' + km(Math.round(L.d / 300) * 300 || 200).replace('0.0', '0.1');
-  $('#dive small').textContent = f.dive ? 'Going in' : Math.round(Math.max(0, L.down) * 57.3) + '° down';
-  const g = part('gadget', f.b.gadget);
-  if (g.uses) {
-    $('#gad').innerHTML = `${g.name}<small>${f.uses ? f.uses + ' left' : 'Used'}</small>`;
-    $('#gad').disabled = !f.uses;
-  }
-  if (f.b.eye === 'old')
+    x = Math.max(24, Math.min(w - 24, ((P.x + 1) / 2) * w)),
+    y = Math.max(60, Math.min(h - 108, ((1 - P.y) / 2) * h));
+  b.className = clear ? 'sharp' : '';
+  b.style.cssText = `display:${P.z < 1 ? 'block' : 'none'};width:${r}px;height:${r}px;transform:translate(${x - r / 2}px,${y - r / 2}px)`;
+  put(
+    b.firstChild,
+    clear
+      ? Math.round(L.d / 10) * 10 + ' m'
+      : 'About ' + km(Math.round(L.d / 300) * 300 || 200).replace('0.0', '0.1'),
+  );
+  put($('#altl'), Math.round(f.y - floorAt(f.m, f.x, f.z)) + ' m up');
+  if (game.nose && f.b.eye === 'old')
     $('#grain').style.backgroundPosition = `${(Math.random() * 220) | 0}px ${(Math.random() * 220) | 0}px`;
-  game.struck = Math.max(0, (game.struck || 0) - dt);
   if (f.stall) say('Too slow, falling', 'hot');
   else if (f.guns) say('Guns!', 'hot');
   else if (f.inc.some(i => !i.fooled)) say('Missile coming', 'hot');
@@ -65,7 +54,27 @@ export function tick(f, dt) {
   else if (f.seen) say(f.lock > 0.6 ? 'They see you. Get low.' : 'Something sees you', 'hot');
   else if (f.fuel <= 0) say('Out of fuel, gliding');
   else say('');
-  $('#tip').textContent = save.flown < 3 && f.t < 6 ? 'Drag to steer. Let go to hold your height.' : '';
+  put($('#tip'), save.flown < 3 && f.t < 6 ? 'Drag to steer. Let go to hold your height.' : '');
+}
+// Names floating over the targets on the coast.
+const V = new T.Vector3();
+export function tags(sites, target) {
+  const box = $('#tags'),
+    { w, h } = frame.size();
+  while (box.children.length < sites.length)
+    box.append(Object.assign(document.createElement('div'), { className: 'tag' }));
+  [...box.children].forEach((e, i) => {
+    const m = sites[i];
+    if (!m || m.dead) return void (e.style.display = 'none');
+    const [x, y, z] = spot(m);
+    V.set(x, y + 40, z).project(cam);
+    const talking = $('#radio').classList.contains('on') || !$('#tv').hidden, // they need the top of the window
+      on = V.z < 1 && Math.abs(V.x) < 0.8 && V.y < (talking ? 1 - 230 / h : 0.6) && V.y > -0.4;
+    e.style.display = on ? '' : 'none';
+    put(e, m.name);
+    e.className = m === target ? 'tag on' : 'tag';
+    e.style.transform = `translate(${((V.x + 1) / 2) * w}px, ${((1 - V.y) / 2) * h}px) translate(-50%, -100%)`;
+  });
 }
 // Film grain for the old camera.
 {

@@ -1,14 +1,14 @@
 // The captain and the radar room talking. The words are the campaign's; this decides when each line shows.
 import { radio, PEOPLE } from './story.js';
 import { game } from './game.js';
-import { $ } from './ui.js';
+import { frame } from './ui.js';
 import * as A from './audio.js';
 let queue = [],
   left = 0;
 export function hush() {
   queue = [];
   left = 0;
-  $('#radio').className = '';
+  frame.say();
 }
 // Something happened. detail: { n, target } to match lines meant for one leg or one target.
 export function call(event, detail) {
@@ -18,14 +18,10 @@ export function call(event, detail) {
 }
 export function tick(dt) {
   if ((left -= dt) > 0) return;
-  const l = queue.shift(),
-    box = $('#radio');
-  if (!l) return void (box.className = '');
+  const l = queue.shift();
+  if (!l) return frame.say();
   const who = PEOPLE[l.who];
-  box.innerHTML = '<b></b><span></span>';
-  box.firstChild.textContent = who?.name || l.who;
-  box.lastChild.textContent = l.say;
-  box.className = 'show';
+  frame.say(who?.name || l.who, l.say);
   left = 1.6 + l.say.length * 0.045;
   A.squelch(who?.on === 'net');
 }

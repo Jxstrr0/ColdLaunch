@@ -1,0 +1,282 @@
+// The bridge: everything you do at sea, on one screen. The window shows the 3D world, and the desk under it holds one
+// station at a time: missiles, flying one, the gun, or the tracking plot. The ship sails on whichever you are at.
+//
+// While missiles are steered by hand, a launch leads straight to the flying station. A missile that flies itself never takes
+// the window: it is a line on the plot, and the small monitor shows its last seconds.
+import { fire, known, turnHome, LAUNCH } from '../sim/mission.js';
+import { inbound } from '../sim/defence.js';
+import { lineTo } from '../sim/flight.js';
+import { stageOf } from '../data/weapons.js';
+import { game, go } from '../game.js';
+import { frame, onStage, sheet } from '../ui.js';
+import { makeMonitor } from '../ui/monitor.js';
+import { paint } from '../ui/console.js';
+import * as A from '../audio.js';
+import * as hud from '../hud.js';
+import { cam, aroundShip, offTheBow, chase, nose, behind, follow } from '../camera.js';
+import { orbit, letGo, dive, extra, steerOn } from '../input.js';
+import { rollOf } from '../show.js';
+import { makeGunStation } from './gun.js';
+import { missileStation } from './missiles.js';
+import { pilotStation } from './pilot.js';
+import { trackStation } from './track.js';
+import { loadout } from './loadout.js';
+import { after } from './after.js';
+
+const LAST = 6; // seconds before the end that the monitor comes on
+// Does this missile need your hands on it?
+const hands = f => f.stage === 1 || !!f.taken;
+
+paint();
+export const tv = makeMonitor(frame);
+let run = null, // the mission these stations were set up for
+  missiles,
+  track,
+  view = 'ship', // ship, or along the gun
+  first = 0, // the missile to go to once this salvo is away
+  salvo = false,
+  t = 0, // seconds since the salvo began
+  wait = 0,
+  watched = null, // on the monitor
+  drawn = '';
+
+const handsOff = () => {
+  letGo();
+  hud.eyes(null);
+  A.air(0, 0.1);
+};
+const goTo = id => frame.show(id);
+const rooms = {
+  missiles: frame.add('missiles', 'Missiles', { desk: 352, open: () => ((game.f = null), change()) }),
+  fly: frame.add('fly', 'Fly', {
+    desk: 272,
+    open() {
+      const f = game.f || run.flights.find(hands) || run.flights[0];
+      if (!f) return goTo('missiles');
+      game.f = f;
+      letGo();
+      behind(f);
+      change();
+    },
+    close: handsOff,
+  }),
+  gun: frame.add('gun', 'Gun', {
+    desk: 306,
+    open() {
+      game.f = null;
+      view = 'gun';
+      frame.over.classList.add('aim');
+      gun.open(run);
+      gun.look('gun');
+      change();
+    },
+    close() {
+      view = 'ship';
+      frame.over.classList.remove('aim');
+      gun.close();
+    },
+    alert: () => gun.alert(run),
+  }),
+  track: frame.add('track', 'Track', { desk: 340, open: () => ((game.f = null), change()) }),
+};
+export const gun = makeGunStation(rooms.gun, { view: frame.over });
+const pilot = pilotStation(rooms.fly, { dive, use: extra });
+steerOn(rooms.fly.querySelector('.ps-dials')); // your thumb can steer from down here too
+
+export const bridge = {
+  // What the rest of the game calls it: 'fly' means the thumb is steering.
+  get name() {
+    return frame.now === 'fly' ? 'fly' : frame.now === 'gun' ? 'gun' : salvo ? 'launch' : 'deck';
+  },
+  desk: true,
+  enter(f) {
+    sheet('');
+    Object.assign(game, { paused: false, f: null });
+    if (run !== game.run) setUp();
+    salvo = false;
+    drawn = '';
+    missiles.draw();
+    if (!f) return frame.now === 'missiles' ? change() : goTo('missiles');
+    frame.show(null);
+    game.f = f;
+    goTo('fly');
+  },
+  leave() {
+    game.fast = false;
+    tv.hide();
+    hud.tags([]);
+    frame.looks([]);
+    if (frame.now === 'gun') frame.show(null);
+    handsOff(); // the dials stay, stopped at the last reading
+  },
+  frame(dt) {
+    t += dt;
+    // A hand-flown missile that ends in front of you gets its moment, and then the reason why.
+    if (frame.now === 'fly' && game.f?.end) return go(after, game.f);
+    if (game.f?.end) game.f = null;
+    if (salvo && !run.launches.length) landed();
+    if (game.f) (hud.tick(game.f), pilot.tick(game.f));
+    game.struck = Math.max(0, (game.struck || 0) - dt);
+    monitor();
+    if (frame.now === 'track') track.draw(watched);
+    if ((wait -= dt) > 0) return;
+    wait = 0.2;
+    choose();
+    missiles.draw();
+    if (frame.now !== 'track') track.draw(watched);
+    frame.tick();
+    bar();
+  },
+  camera(dt, T) {
+    const f = game.f;
+    if (f) game.nose ? nose(f, rollOf(f)) : chase(f, rollOf(f), dt);
+    else if (view === 'gun') gun.frame(dt, cam);
+    else {
+      if (frame.now === 'gun') gun.frame(dt, cam);
+      if (run.launches.length) offTheBow(t);
+      // Look over the ship at the coast, whichever way she is heading.
+      else aroundShip(Math.PI + 0.45 - run.ship.heading + orbit.a, 62, 17);
+      hud.tags(known(run), game.target);
+    }
+    if (f || view === 'gun') hud.tags([]);
+    if (tv.on) watched ? follow(watched, tv.cam) : offTheBow(T, tv.cam);
+  },
+};
+
+function setUp() {
+  run = game.run;
+  frame.show(null);
+  view = 'ship';
+  watched = null;
+  choose();
+  missiles = missileStation(rooms.missiles, run, {
+    fire: shoot,
+    refit: () => go(loadout, true),
+    home: () => turnHome(run),
+  });
+  track = trackStation(rooms.track, run, { watch });
+}
+// Keep a live target and a loaded hatch picked.
+function choose() {
+  const sites = known(run);
+  if (!game.target || game.target.dead || !sites.includes(game.target))
+    game.target = sites.find(m => m.must && !m.dead) || sites.find(m => !m.dead) || sites[0];
+  if (run.hatches[game.hatch].state !== 'ready') {
+    const next = run.hatches.findIndex(h => h.state === 'ready');
+    if (next >= 0) game.hatch = next;
+  }
+  if (run.flights.length || run.launches.length || inbound(run)) game.fast = false;
+}
+
+function shoot(i, m) {
+  if (!fire(run, i, m)) return false;
+  if (!salvo) ((salvo = true), (first = run.shots.length), (t = 0));
+  game.f = null;
+  change();
+  return true;
+}
+// Every launch is away. Go and fly the first one, if it needs flying and you are still here.
+function landed() {
+  salvo = false;
+  const f = run.shots.slice(first).find(f => !f.end && hands(f));
+  if (f && frame.now === 'missiles') ((game.f = f), goTo('fly'));
+  else change();
+}
+
+// The keys along the bottom of the window.
+function look(id) {
+  A.wake();
+  A.tick();
+  if (id === 'gun' || (id === 'ship' && frame.now === 'gun')) {
+    view = id;
+    gun.look(id === 'gun' ? 'gun' : 'outside');
+    return change();
+  }
+  if (id === 'ship') return frame.now === 'fly' ? goTo('missiles') : ((game.f = null), change());
+  game.nose = id === 'sensor';
+  // Pressed during a launch, it goes straight to the missile.
+  const l = run.launches[0];
+  if (!run.flights.length && l) return void (l.t = Math.max(l.t, LAUNCH.clear));
+  watch(game.f || run.flights[0]);
+}
+function watch(f) {
+  if (!f) return;
+  const same = f === game.f;
+  game.f = f;
+  if (hands(f) && frame.now !== 'fly') goTo('fly');
+  else if (!same || !game.nose) behind(f);
+  change();
+}
+// Redraw the view keys when what you can look at has changed.
+function change() {
+  const up = run.flights.length || run.launches.length,
+    lit = view === 'gun' ? 'gun' : !game.f ? 'ship' : game.nose ? 'sensor' : 'missile',
+    list =
+      frame.now === 'gun'
+        ? [
+            ['gun', 'Along the gun'],
+            ['ship', 'Ship'],
+          ]
+        : up
+          ? [
+              ['ship', 'Ship'],
+              ['missile', 'Missile'],
+              ['sensor', 'Sensor'],
+            ]
+          : [];
+  frame.looks(list, lit, look);
+  hud.eyes(game.f);
+  frame.tab('fly', {
+    off: !run.flights.length,
+    gone: !run.hatches.some(h => h.state !== 'empty' && stageOf(h.b) === 1) && !run.flights.some(hands),
+  });
+  frame.tab('gun', { gone: !run.gun.mounts.length });
+  frame.tab('track', { gone: !run.hatches.some(h => stageOf(h.b) > 1) });
+}
+
+// The small screen in the corner. While you fly, it shows the ship whenever something happens there. While you do anything
+// else, it shows the last seconds of whichever missile is about to arrive.
+function monitor() {
+  if (watched?.end) {
+    if (!watched.told)
+      (tv.stamp(/hit|hurt|fooled/.test(watched.end) ? 'Hit' : 'Missed', /hit|hurt/.test(watched.end)),
+        (watched.told = true));
+    if (!tv.on) watched = null;
+    return;
+  }
+  if (game.f) {
+    watched = null;
+    const busy =
+      run.launches.some(l => l.t > 0) || game.struck > 0 || run.threats.some(q => q.k.hurt && q.d < 700);
+    return busy ? tv.show('Ship', () => look('ship')) : tv.hide();
+  }
+  const close = f => lineTo(f).d < f.v * LAST;
+  if (watched && !run.flights.includes(watched)) watched = null;
+  watched ||= run.flights.find(close) || null;
+  if (watched) tv.show('Missile ' + watched.n, () => watch(watched));
+  else tv.hide();
+}
+
+// The plates along the top.
+function bar() {
+  const busy = run.flights.length || run.launches.length || inbound(run) || run.home !== null,
+    now = [
+      run.hull,
+      busy,
+      game.fast,
+      A.on,
+      run.flights.length,
+      run.launches.length > 0,
+      run.flights.some(hands),
+      salvo,
+    ].join();
+  if (now === drawn) return;
+  drawn = now;
+  onStage(
+    `<span class="con-plate${run.hull < 3 ? ' bad' : ''}">Hull ${Math.max(0, run.hull)} of ${run.kit.hull}</span>`,
+    busy
+      ? []
+      : [['fast', game.fast ? 'Normal speed' : 'Speed up', () => ((game.fast = !game.fast), (wait = 0))]],
+  );
+  change();
+}

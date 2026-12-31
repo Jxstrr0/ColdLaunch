@@ -36,10 +36,14 @@ export const game = {
 };
 
 // Screens. Each is { name, enter(arg), leave(), frame(dt), camera(dt) }, all optional but name. go() switches.
+// desk: true keeps the ship's desk under the picture.
 export let screen = { name: 'boot' };
+const told = [];
+export const onScreen = fn => told.push(fn);
 export function go(next, arg) {
   screen.leave?.();
   screen = next;
   document.body.className = next.name;
+  for (const fn of told) fn(next);
   next.enter?.(arg);
 }

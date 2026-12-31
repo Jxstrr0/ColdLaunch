@@ -1,0 +1,179 @@
+// The tracking station: the whole fight on one amber plot. Your missiles on their way, what is coming back, and how far the
+// coast can see. With missiles that fly themselves, this is where you follow them; the camera only shows the last seconds.
+import { spot } from '../sim/land.js';
+import { doing } from './guide.js';
+import { paintLand } from '../ui/glass.js';
+
+const AMBER = '#ffb44d',
+  RED = '#ff6a45',
+  MINE = '#fff1d0',
+  TRAIL = 40, // how many old positions a missile keeps, one a second
+  ROWS = 5;
+const warn = /Chased|Under fire|No link|Drifting/;
+
+// act.watch(f): show this missile on the camera.
+export function trackStation(el, run, act) {
+  el.className = 'ts';
+  el.innerHTML = `<div class="con-screen ts-glass"><canvas role="img"></canvas></div><div class="ts-list" role="group" aria-label="Missiles in the air"></div>`;
+  const map = el.querySelector('canvas'),
+    list = el.querySelector('.ts-list'),
+    paper = document.createElement('canvas'),
+    trails = new Map();
+  let W = 0,
+    H = 0,
+    k = 1,
+    x0 = 0,
+    mid = 0,
+    was = '',
+    marked = 0;
+  const X = p => W / 2 + (p.z - mid) * k,
+    Y = p => H - (p.x - x0) * k,
+    told = m => m.report || { x: m.L, z: spot(m)[2] };
+
+  // Out to sea at the bottom, the coast at the top, with the whole route and every target in the picture.
+  function fit() {
+    const w = map.clientWidth,
+      h = map.clientHeight;
+    if (!w || !h || (w === W && h === H)) return !!W;
+    [W, H] = [w, h];
+    const R = Math.min(2, devicePixelRatio || 1);
+    map.width = W * R;
+    map.height = H * R;
+    const pts = [
+        ...run.mission.route.map(([x, z]) => ({ x, z })),
+        ...run.sites.filter(m => !m.hidden).map(told),
+      ],
+      xs = pts.map(p => p.x),
+      zs = pts.map(p => p.z),
+      deep = Math.max(...xs) - Math.min(...xs) + 900,
+      wide = Math.max(...zs) - Math.min(...zs) + 900;
+    k = Math.min(H / deep, W / wide);
+    x0 = (Math.min(...xs) + Math.max(...xs)) / 2 - H / k / 2;
+    mid = (Math.min(...zs) + Math.max(...zs)) / 2;
+    paper.width = Math.ceil(W / 1.5);
+    paper.height = Math.ceil(H / 1.5);
+    paintLand(paper, run.sites, (i, j) => ({ x: x0 + (H - j * 1.5) / k, z: mid + (i * 1.5 - W / 2) / k }));
+    return true;
+  }
+
+  function plot(chosen) {
+    const g = map.getContext('2d'),
+      R = map.width / W;
+    g.setTransform(R, 0, 0, R, 0, 0);
+    g.drawImage(paper, 0, 0, W, H);
+    g.lineJoin = g.lineCap = 'round';
+    const ring = (p, r, dash) => {
+      g.setLineDash(dash);
+      g.beginPath();
+      g.arc(X(p), Y(p), r * k, 0, 7);
+      g.stroke();
+      g.setLineDash([]);
+    };
+    // the captain's route, still to come
+    g.strokeStyle = '#ffb44d66';
+    g.lineWidth = 1.5;
+    g.setLineDash([2, 5]);
+    g.beginPath();
+    g.moveTo(X(run.ship), Y(run.ship));
+    if (run.home === null)
+      for (const [x, z] of run.mission.route.slice(run.leg)) g.lineTo(X({ z }), Y({ x }));
+    g.stroke();
+    for (const m of run.sites) {
+      if (m.hidden && !m.dead) continue;
+      const p = told(m),
+        x = X(p),
+        y = Y(p);
+      g.strokeStyle = '#ff6a4599';
+      g.lineWidth = 1.2;
+      if (m.radar && !m.dead) ring(p, m.radar.r, [6, 5]);
+      g.lineWidth = 2;
+      g.strokeStyle = g.fillStyle = m.dead ? '#a9762f' : AMBER;
+      g.beginPath();
+      if (m.dead)
+        (g.moveTo(x - 5, y - 5),
+          g.lineTo(x + 5, y + 5),
+          g.moveTo(x + 5, y - 5),
+          g.lineTo(x - 5, y + 5),
+          g.stroke());
+      else (g.rect(x - 4.5, y - 4.5, 9, 9), g.fill());
+    }
+    // missiles: a trail and an arrowhead, ringed if you are watching it
+    const arrow = (x, y, a, s, col) => {
+      g.save();
+      g.translate(x, y);
+      g.rotate(a);
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(0, -s);
+      g.lineTo(s * 0.62, s * 0.7);
+      g.lineTo(-s * 0.62, s * 0.7);
+      g.fill();
+      g.restore();
+    };
+    for (const f of run.flights) {
+      g.strokeStyle = '#fff1d088';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      for (const p of trails.get(f) || []) g.lineTo(X(p), Y(p));
+      g.lineTo(X(f), Y(f));
+      g.stroke();
+      arrow(X(f), Y(f), f.yaw, 7, MINE);
+      if (f !== chosen) continue;
+      g.strokeStyle = MINE;
+      g.beginPath();
+      g.arc(X(f), Y(f), 11, 0, 7);
+      g.stroke();
+    }
+    for (const q of run.threats) arrow(X(q), Y(q), Math.atan2(q.vz, q.vx), 8, RED);
+    arrow(X(run.ship), Y(run.ship), run.ship.heading, 9, '#9fe0cf');
+    map.setAttribute(
+      'aria-label',
+      `Plot: ${run.flights.length} of your missiles in the air, ${run.threats.length} coming at the ship`,
+    );
+  }
+
+  // Once a frame while the station is open. chosen: the missile on the camera.
+  function draw(chosen) {
+    if (run.t - marked > 1) {
+      marked = run.t;
+      for (const f of run.flights) {
+        const t = trails.get(f) || [];
+        t.push({ x: f.x, z: f.z });
+        if (t.length > TRAIL) t.shift();
+        trails.set(f, t);
+      }
+      for (const f of trails.keys()) if (!run.flights.includes(f)) trails.delete(f);
+    }
+    if (el.offsetParent === null || !fit()) return;
+    plot(chosen);
+    // the list: what each one is doing, and how long it has left to fly
+    const rows = run.flights.slice(0, ROWS).map(f => {
+        const d = Math.hypot(f.m.L - f.x, spot(f.m)[2] - f.z);
+        return [f, doing(f), f.end ? '' : Math.round(d / Math.max(40, f.v)) + ' s'];
+      }),
+      html =
+        rows
+          .map(
+            ([f, what, left], i) =>
+              `<button data-f="${i}" class="con-key${f === chosen ? ' on' : ''}${warn.test(what) ? ' warn' : ''}"><b>${f.hatch + 1}</b><span>${what}<small>${left}</small></span></button>`,
+          )
+          .join('') || '<p class="con-screen">Nothing of ours in the air</p>';
+    if (html === was) return;
+    // Change words in place, so a key never disappears from under a thumb.
+    const keys = list.querySelectorAll('button');
+    if (rows.length && keys.length === rows.length)
+      rows.forEach(([f, what, left], i) => {
+        keys[i].className = `con-key${f === chosen ? ' on' : ''}${warn.test(what) ? ' warn' : ''}`;
+        keys[i].firstChild.textContent = f.hatch + 1;
+        keys[i].lastChild.firstChild.textContent = what;
+        keys[i].lastChild.lastChild.textContent = left;
+      });
+    else list.innerHTML = html;
+    was = html;
+  }
+  list.onclick = e => {
+    const b = e.target.closest('[data-f]');
+    if (b && run.flights[b.dataset.f]) act.watch(run.flights[b.dataset.f]);
+  };
+  return { draw };
+}
