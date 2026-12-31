@@ -276,8 +276,9 @@ void main(){
     float astern = -along - big.x * .8;
     // White water churned up behind, then two arms spreading from the bow.
     float churn = smoothstep(1.15, .2, side / (big.y * 1.05 + max(0., astern) * .06)) * smoothstep(-2., 7., astern) * exp(-max(0., astern) / (130. * grow));
-    float arm = back * .27, wide = 1.6 + back * .035, bow = back > 0. ? exp(-pow((side - arm - big.y * .12) / wide, 2.)) * exp(-back / (85. * grow)) : 0.;
-    float hug = smoothstep(big.y + 3.5, big.y - .5, side) * step(abs(along), big.x * .98);
+    float arm = back * .27, wide = 1.6 + back * .035, bow = smoothstep(side * .55 - .5, side * .55 + 5., back) * exp(-pow((side - arm - big.y * .12) / wide, 2.)) * exp(-max(back, 0.) / (85. * grow));
+    float beam = big.y * min(1., .1 + back / (big.x * .7)); // she narrows to a point at the bow, and the foam along her side with her
+    float hug = smoothstep(beam + 3.5, beam - .5, side) * smoothstep(-1.5, 2.5, back) * step(-along, big.x * .98);
     cover = max(cover, max(max(churn * 1.05, bow * .9), hug * .7) * go);
   }
   for (int i = 0; i < 6; i++) {

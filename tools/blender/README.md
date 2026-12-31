@@ -36,7 +36,7 @@ Changing only the paint? Skip `bake.py`. `look.py` makes quick pictures without 
 - Moving parts are their own nodes, each with its hinge at its own origin: `hatch_0` onwards (tip about z), `radar`,
   `gun_bow` and `gun_stern` (turn about y), `gun_bow_barrels` (tip about z, inside `gun_bow`) and `gun_bow_muzzle`.
 - One set of pictures for the whole ship: colour 2048, roughness and shade 1024, dents 1024, all WebP.
-- The boat is about 16,000 triangles and 1.8 MB. It draws in 12 pieces.
+- The boat is about 20,000 triangles and 1.8 MB, the cruiser 40,000 and 2 MB, a big target under 30,000 and 1.4 MB.
 - No real ship names, numbers or flags.
 
 ## The missiles
@@ -69,22 +69,34 @@ Outside shape and paint only. The body has to clear a 2 m hatch with its fins fo
 
 ## The cruiser and the target ships
 
-These are plainer than the boat and have their own two scripts, because most are only seen from the air.
+These have their own two scripts. They are seen from the launch camera's distance or closer, so give them the deck detail too.
 
     $B tools/blender/fleet_paint.py cruiser      # shape, paint and export in one go (two minutes)
     $B tools/blender/fleet_paint.py all          # every ship. QUICK=1 before it gives a rough, fast version
     node tools/fleetlook.mjs /tmp/look           # pictures in the game's own sea, whole, hit and bared
+    node tools/fleetlook.mjs /tmp/look 1 near-cruiser,stern-frigate night   # close up (near-, bow- or stern-), in one light
     node tools/ships.test.mjs                    # hatches and guns agree with src/data/ships.js, and ships can be hit
 
 | File | What it does |
 |---|---|
-| `fleet_shapes.py` | Hulls, masts, railings and windows for these ships. |
+| `fleet_shapes.py` | Hulls, masts, and a kit of deck gear: doors, vents, ladders, rafts, boats, wires, lamps. `block()` makes a deckhouse with its detail on. |
 | `cruiser.py` | The player's second ship. Hatches, guns, launchers and lids are named parts. |
 | `fleet.py` | The destroyer, frigate, command ship, missile boat, disguised barge, salvage ship and minesweeper. |
 | `fleet_paint.py` | Paints one sheet per ship and writes `assets/models/<name>.glb`. |
 
 Moving parts on a target: `radar_0` onwards (turn about y), `gun_0` onwards, `smoke_0` and `fire_0` (where they burn once hit), and
 `sheet_...` (the barge's painted sheets, which fall outwards). A mission makes one with `kind: 'ship'`: see `src/sim/ships.js`.
+
+## Paint, flags and lamps the game adds itself
+
+- `src/world/paint.js` draws what a picture is too coarse for: plate seams, dents between the frames, rust and dirt runs, the wet
+  band at the waterline, sky in the windows, and lit windows and pools of lamplight at night. How rusty each ship is: `PAINT`
+  in `src/world/ship.js`. So don't paint seams into the pictures.
+- It knows a window by where it sits in the picture. The fleet keeps 32 plain swatches in the bottom 2%, and the first two must stay
+  `glass` and `room`. The boat's strip is at the top, and glass is the fifth of 21.
+- `src/world/rig.js` hangs flags and lamps on empty nodes: `flag_e` ensign, `flag_p` pennant, `lamp_p`, `lamp_g`, `lamp_m`, `lamp_s`
+  and `lamp_r` for the sailing lights, and `lamp_d0` to `lamp_d5` for deck lamps, which also light the paint. The flag designs are invented.
+- Nothing tall at the bow or stern of the player's ships: it would stand in the gun sight.
 
 ## Before you commit a model
 

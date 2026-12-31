@@ -80,17 +80,20 @@ export function place({ x, z, heading }, moved, clock) {
   };
   const bow = kit.stem || 37,
     any = Math.random;
+  // How far out her side is at x. Mist is born clear of it by its own size, or her plates would cut it off along a hard edge.
+  const skin = x => Math.min(wide / 2, 1 + ((bow - x) / bow) * wide * 0.75);
   // A sheet of water peeling off the hull at x, on side k: up, outwards, and left behind.
   const sheet = (x, k, r, life, cover) => {
-    from(x, 0, k * (1 + ((bow - x) / bow) * wide * 0.75), V);
+    from(x, 0, k * (skin(x) + r * 0.3), V);
     const out = 3 + r * 1.6;
     emit({ film: 'spray', up: true, x: V.x, y: heightAt(V.x, V.z, clock) - 0.5, z: V.z, r, life, c: '#f1f4f2', to: '#dfe6e6', v: [-Math.sin(heading) * out * k + Math.cos(heading) * 4, 0, Math.cos(heading) * out * k + Math.sin(heading) * 4], grow: 0.35, cover, drag: 0.7, from: 2 + any() * 7, till: 17 + any() * 3, floor: heightAt(V.x, V.z, clock) - 0.5 });
     // and the mist it breaks into
-    if (r > 1.4) wash(x - any() * 3, r * 0.5, k * (2 + any() * 3), r * 0.45, life * 1.3, 2 + r * 1.5, k * out, 1.8, 0.4);
+    if (r > 1.4) wash(x - any() * 3, r * 0.5, k * (skin(x) + r * 1.1 + any() * 2), r * 0.45, life * 1.3, 2 + r * 1.5, k * out, 1.8, 0.4);
   };
   for (const k of [-1, 1]) {
     if (any() < moved * 0.85) sheet(bow - any() * 9 * big, k, (0.8 + any() * 1.3) * Math.sqrt(big), 0.7 + any() * 0.4, 0.8);
-    if (any() < moved * 0.5) wash(bow - any() * 9 * big, 0.6, k * (1.4 + any() * 2), 0.5 + any() * 0.4, 0.9 + any() * 0.5, 2 + any() * 3 * big, k * (6 + any() * 3), 2, 0.26);
+    const aft = any() * 9 * big;
+    if (any() < moved * 0.5) wash(bow - aft, 0.6, k * (skin(bow - aft) + 1.6 + any() * 2), 0.5 + any() * 0.4, 0.9 + any() * 0.5, 2 + any() * 3 * big, k * (6 + any() * 3), 2, 0.26);
   }
   if (any() < moved * 0.4) wash(2 - long / 2, 0.2, (any() - 0.5) * wide * 0.7, 1, 1.5, 1, 0, 1.6, 0.4);
   from(bow, 0, 0, V);
