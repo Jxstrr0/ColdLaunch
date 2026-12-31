@@ -5,10 +5,18 @@ import { openGame } from './page.mjs';
 const [, , from = 1, to = 5] = process.argv,
   tab = await openGame(),
   { p } = tab;
-await p.evaluate(at => (GAME.save.story.at = at - 1, GAME.go(GAME.screens.port)), +from);
+// Start with everything the story has handed over by then.
+await p.evaluate(async at => {
+  const { open, fresh } = await import('/campaign/campaign.js'),
+    { grant } = await import('/src/sim/research.js');
+  for (let i = 0; i < at - 1; i++) for (const g of open({ ...fresh(), at: i }).grants || []) grant(GAME.save.lab, g);
+  GAME.save.story.at = at - 1;
+  GAME.go(GAME.screens.port);
+}, +from);
 for (let n = +from; n <= +to; n++) {
   const told = await p.evaluate(async () => {
     const { reach, lineTo } = await import('/src/sim/flight.js'),
+      { stageOf } = await import('/src/data/weapons.js'),
       { range, known } = await import('/src/sim/mission.js'),
       { floorAt } = await import('/src/sim/land.js'),
       G = GAME,
@@ -33,10 +41,12 @@ for (let n = +from; n <= +to; n++) {
     seen.add(G.view);
     tap('#next');
     const run = G.game.run;
-    run.hatches.forEach((h, i) => (h.b = { ...h.b, ...S.load[i] }));
+    // on the small boat, use the builds above. Later ships keep what the crew loaded, with the warhead the job needs
+    const deep = run.sites.some(m => m.must && m.armour > 1);
+    run.hatches.forEach((h, i) => (h.b = run.hatches.length > 6 ? { ...h.b, head: h.long ? (deep ? 'deep' : 'heavy') : 'light' } : { ...h.b, ...S.load[i] }));
     let t = 0,
       stuck = 0;
-    while (G.view !== 'debrief' && t < 900) {
+    while (G.view !== 'debrief' && t < 1500) {
       t += 1 / 30;
       const f = G.game.f;
       if (f && !f.end && G.view === 'fly') {
@@ -53,8 +63,9 @@ for (let n = +from; n <= +to; n++) {
       if ($('#bk')) tap('#bk');
       if (G.view === 'deck' && !run.flights.length && !run.launches.length && run.home === null && (stuck += 1 / 30) > 1) {
         stuck = 0;
-        for (const m of known(run).filter(m => !m.dead && Math.abs(m.z - run.ship.z) < 350)) {
-          const h = run.hatches.find(h => h.state === 'ready' && !m.armour === (h.b.head !== 'heavy') && reach(h.b) * 0.97 > range(run, m))
+        const far = m => run.hatches.find(h => h.state === 'ready' && stageOf(h.b) > 2 && reach(h.b) * 0.95 > range(run, m));
+        for (const m of known(run).filter(m => !m.dead && (far(m) ? m.must : Math.abs(m.z - run.ship.z) < 350))) {
+          const h = far(m) || run.hatches.find(h => h.state === 'ready' && !m.armour === (h.b.head !== 'heavy') && reach(h.b) * 0.97 > range(run, m))
             || run.hatches.find(h => h.state === 'ready' && !m.armour && reach(h.b) * 0.97 > range(run, m));
           if (!h) continue;
           tap(`[data-t="${m.id}"]`);
@@ -62,6 +73,7 @@ for (let n = +from; n <= +to; n++) {
           step(0.25);
           tap('#fire');
           await new Promise(r => setTimeout(r, 220)); // the switch has a cover that lifts first
+          if ($('#ch-go')) tap('#ch-go'), seen.add('chart'); // the first draft of the route will do
           break;
         }
       }

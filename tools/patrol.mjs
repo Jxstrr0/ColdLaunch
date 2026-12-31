@@ -1,5 +1,5 @@
 // A computer weapons officer sails a whole mission many times, to check it can be won and isn't a gift.
-// node tools/patrol.mjs [tries] [mission number] [facts]
+// node tools/patrol.mjs [tries] [mission number] [facts, or - for all won] [only plans with this in their name]
 // Missions up to stage 2 are flown by hand or nudged. From stage 3 on the missiles find their own way, the computer only plans
 // each shot, and its gun crew and air defence look after the ship.
 import { open, fresh, grade } from '../campaign/campaign.js';
@@ -15,7 +15,7 @@ import { BASIC, faults, stageOf } from '../src/data/weapons.js';
 const TRIES = +process.argv[2] || 40,
   AT = (+process.argv[3] || 1) - 1,
   before = Array.from({ length: AT }, (_, at) => open({ ...fresh(), at })),
-  FACTS = process.argv[4]?.split(' ') ?? before.flatMap(m => m.targets.filter(t => t.must).map(t => t.id)), // the story so far, all won
+  FACTS = (process.argv[4] || '-') !== '-' ? process.argv[4].split(' ') : before.flatMap(m => m.targets.filter(t => t.must).map(t => t.id)), // the story so far, all won
   STAGE = open({ ...fresh(), at: AT }).stage || 1,
   // the ship has what the story has handed over by now, and by act two a careful player has the gun director too
   FIT = [...before, open({ ...fresh(), at: AT })].flatMap(m => m.grants || []).concat(STAGE > 2 ? 'director' : []);
@@ -60,6 +60,7 @@ const LATE = {
   'roof breaker with heat eye, in pairs': late({ head: 'deep', eye: 'heat' }, { head: 'deep', eye: 'heat' }),
   'roof breaker with heat eye, and answers': late({ head: 'deep', eye: 'heat' }, { head: 'deep', eye: 'heat' }, { ask: true }),
   'roof breaker with matcher, in pairs': late({ head: 'deep', eye: 'match' }, { head: 'deep', eye: 'match' }),
+  'roof breaker and decoys, in pairs': late({ head: 'deep' }, { head: 'deep', gadget: 'decoy' }),
   'decoys, in pairs': late({ gadget: 'decoy' }, { gadget: 'decoy', head: 'heavy' }),
   'kick, in pairs': late({ gadget: 'kick' }, { gadget: 'kick', head: 'heavy' }),
   'hugger, in pairs': late({ gadget: 'hug' }, { gadget: 'hug', head: 'heavy' }),
@@ -69,7 +70,7 @@ const LATE = {
 // Too heavy to fly? Leave out the extra, then the good camera.
 const light = b => [{}, { gadget: 'none' }, { gadget: 'none', eye: 'old' }].map(q => ({ ...b, ...q })).find(b => !faults(b).length);
 const lateLoads = (p, kit) => kit.hatches.map(h => (h.tube && STAGE > 3 ? light(p.z) : h.long ? light(p.v) : BASIC));
-// Send n at the first target that has none on the way. Ships move on while a missile flies, so aim about where it will be.
+// Send n at the first target that has none on the way.
 function salvo(run, p) {
   const busy = m => run.launches.some(l => l.m === m) || run.flights.some(f => f.aimed === m);
   for (const m of known(run).filter(m => m.must && !m.dead && !busy(m))) {
@@ -79,10 +80,9 @@ function salvo(run, p) {
         .sort((a, b) => !!b.tube - !!a.tube),
       kind = H.filter(h => h.b.brain === H[0].b.brain).slice(0, p.n);
     if (!kind.length || run.t < 15) continue;
-    const plan = planFor(m, p.way === 'auto' ? (m.armour ? 'top' : 'low') : p.way),
-      ahead = m.way ? (range(run, m) / 135) * m.way * (0.8 + Math.random() * 0.4) : 0;
-    plan.dest.x += Math.cos(m.heading) * ahead || 0;
-    plan.dest.z += Math.sin(m.heading) * ahead || 0;
+    const plan = planFor(m, p.way === 'auto' ? (m.armour ? 'top' : 'low') : p.way, run.ship);
+    plan.dest.x += (Math.random() - 0.5) * 150; // nobody draws it exactly
+    plan.dest.z += (Math.random() - 0.5) * 150;
     for (const h of kind) fire(run, h.i, m, stageOf(h.b) === 4 ? plan : { ...plan, dest: { ...plan.dest } });
   }
 }
@@ -105,13 +105,14 @@ function thumb(f, how) {
   return { x: 0, y: Math.max(-0.6, Math.min(0.9, (want - f.y) * 0.03 - f.pitch * 0.6)), held: true };
 }
 for (const [name, p] of Object.entries(STAGE > 2 ? LATE : PLANS)) {
+  if (!name.includes(process.argv[5] || '')) continue;
   const sum = { won: 0, all: 0, hull: 0, fired: 0, t: 0, stopped: 0, struck: 0, gun: 0 },
     ends = {};
   for (let k = 0; k < TRIES; k++) {
     const mission = placed(open({ ...fresh(), at: AT, facts: FACTS })),
       run = startRun(mission, STAGE > 2 ? lateLoads(p, SHIPS[mission.ship]) : loads(p, mission), { fit: FIT });
     const near = Math.max(...mission.route.map(r => r[0])); // as close as she ever gets
-    while (!run.done && run.t < 900) {
+    while (!run.done && run.t < 1500) {
       const f = run.flights[Math.floor(run.t / 2) % (run.flights.length || 1)]; // two seconds with each
       stepRun(run, 1 / 30, f, f && thumb(f, p.how));
       run.flights.forEach(extras);
