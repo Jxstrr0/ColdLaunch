@@ -416,7 +416,7 @@ def parents(o, stop):
 def make(name, size):
     bpy.ops.wm.read_factory_settings(use_empty=True); root = globals()[name](); bpy.context.view_layer.update(); bake(name, size); gather(root)
     f = os.path.join(OUT, name + '.glb')
-    bpy.ops.export_scene.gltf(filepath=f, export_format='GLB', export_image_format='JPEG', export_image_quality=86, export_extras=True, export_yup=True, export_animations=False, export_tangents=False)
+    bpy.ops.export_scene.gltf(filepath=f, export_format='GLB', export_image_format='WEBP', export_image_quality=88, export_extras=True, export_yup=True, export_animations=False, export_tangents=False)
     tris = sum(len(p.vertices) - 2 for o in bpy.context.scene.objects if o.type == 'MESH' for p in o.data.polygons)
     print(f'{name}: {os.path.getsize(f) / 1024:.0f} KB, {tris} triangles for every part together')
 

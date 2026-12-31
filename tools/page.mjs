@@ -6,7 +6,8 @@ import path from 'path';
 const { chromium } = createRequire(import.meta.url)('playwright'),
   root = path.resolve(import.meta.dirname, '..'),
   TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' };
-export async function openGame(w = 390, h = 760) {
+// net: a slower connection to pretend to be on. seen: told { url, size, at } as each file arrives.
+export async function openGame(w = 390, h = 760, { net, seen } = {}) {
 const srv = http
   .createServer((q, r) => {
     const f = path.join(root, q.url === '/' ? 'index.html' : q.url.split('?')[0]);
@@ -22,6 +23,15 @@ let errors = 0;
 p.setDefaultTimeout(8000);
 p.on('console', m => m.type() !== 'log' && !/GPU stall|GL Driver/.test(m.text()) && (errors++, console.log(m.type(), m.text().slice(0, 300))));
 p.on('pageerror', e => (errors++, console.log('ERR', e.message, e.stack?.slice(0, 500))));
+if (net || seen) {
+  const cdp = await p.context().newCDPSession(p),
+    names = {},
+    t0 = Date.now();
+  await cdp.send('Network.enable');
+  if (net) await cdp.send('Network.emulateNetworkConditions', { offline: false, ...net });
+  cdp.on('Network.requestWillBeSent', q => (names[q.requestId] = q.request.url.replace(/^http:..[^/]*/, '')));
+  cdp.on('Network.loadingFinished', q => seen?.({ url: names[q.requestId], size: q.encodedDataLength, at: Date.now() - t0 }));
+}
 await p.addInitScript(() => (window.requestAnimationFrame = () => 1));
 await p.goto(`http://localhost:${srv.address().port}/`);
 await p.waitForFunction(() => window.GAME && !document.querySelector('#boot'), null, { polling: 200, timeout: 60000 });
