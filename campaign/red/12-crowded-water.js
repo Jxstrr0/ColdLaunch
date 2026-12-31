@@ -1,7 +1,9 @@
 // Red and blue ships close together. The missile knows shapes, not flags.
 export default {
   id: 'm12', title: 'Crowded Water', side: 'red', ship: 'cruiser', light: 'dusk', sea: 'rough', stage: 4,
+  grants: ['sam2'],
   port: [
+    { who: 'captain', say: 'New launchers aft. They reach far out, before anything gets near us. Fonar must want this hull back.' },
     { who: 'engineer', say: 'Fonar asked for one change. The weapon will ask you for less time than before.' },
     { who: 'captain', say: 'Whose idea was that?' },
     { who: 'engineer', say: 'Someone who has never been asked anything.' },

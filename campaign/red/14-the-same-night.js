@@ -10,8 +10,8 @@ export default {
   threats: [
     { on: 'leg', n: 2, from: 'hunter1', kind: 'fast', delay: 20, count: 4 },
     { on: 'leg', n: 3, from: 'hunter2', kind: 'fast', delay: 16, count: 4 },
-    { on: 'flying', from: 'hunter1', kind: 'skimmer', delay: 5, count: 3 },
-    { on: 'flying', from: 'hunter2', kind: 'diver', delay: 6, count: 3 },
+    { on: 'flying', from: 'hunter1', kind: 'skimmer', delay: 5, count: 2 },
+    { on: 'flying', from: 'hunter2', kind: 'diver', delay: 9, count: 2 },   // small waves: the last choice needs a moment to think
   ],
   stand: { radar: 'watch' },
   brief: {
