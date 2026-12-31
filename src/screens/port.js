@@ -5,7 +5,7 @@ import { grant } from '../sim/research.js';
 import { reach } from '../sim/flight.js';
 import { startRun } from '../sim/mission.js';
 import { game, save, keep, go, loadFor } from '../game.js';
-import { $, sheet, on, ashore, talk } from '../ui.js';
+import { $, frame, sheet, on, ashore, talk } from '../ui.js';
 import * as show from '../show.js';
 import * as W from '../world/index.js';
 import { map } from '../charts.js';
@@ -33,6 +33,7 @@ export const port = {
       hatch: Math.max(0, game.run.hatches.findIndex(h => reach(h.b) > far)), // one that will get there
     });
     W.setShip(mission.ship);
+    frame.era = mission.act?.n || 1; // each act jumps ahead some years, and so does the desk
     show.open(game.run);
     for (const h of game.run.hatches) W.loadMissile(h.b.frame); // so they are here before the first hatch opens
     W.setWeather?.({ light: mission.light, sea: mission.sea }, 0);

@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { scene, mesh, box, cyl, std, rnd, seed, con, conD, army, dark, red, pale } from './kit.js';
 import { land, river, spot } from '../sim/land.js';
-import { puff } from './fx.js';
+import { pyre } from './fx.js';
 import { loader } from './models.js';
 import { mergeGeometries } from '../../vendor/three/utils/BufferGeometryUtils.js';
 const O = new T.Object3D(),
@@ -301,9 +301,8 @@ export function tick(dt, clock, flights) {
   for (const [m, v] of views) {
     const [x, y, z] = spot(m);
     if (m.dead) {
-      // Black smoke for a minute, so a site you have hit can be told from the sea.
-      if (v.burning > 0 && Math.random() < dt * 6)
-        puff(x + (Math.random() - 0.5) * 12, y + 3, z + (Math.random() - 0.5) * 12, 1.5, 4.5, Math.random() < 0.25 ? '#8a4a26' : '#26241f', '#6d6961', [7 + Math.random() * 5, 17 + Math.random() * 6, 3], 2.6);
+      // It burns for a minute, so a site you have hit can be told from the sea.
+      if (v.burning > 0 && v.burning < 58.6) pyre(v, dt, x, y + 1, z, 1, Math.min(1, v.burning / 45));
       v.burning -= dt;
       continue;
     }

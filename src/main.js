@@ -3,12 +3,13 @@ import * as W from './world/index.js';
 import * as S from './sim/flight.js';
 import { stepRun } from './sim/mission.js';
 import { game, save, screen, go } from './game.js';
-import { R, cam, onTarget, settle } from './camera.js';
+import { R, cam, feel, onTarget, settle } from './camera.js';
 import { watch } from './quality.js';
+import { turnNeedles } from './ui/console.js';
 import { inp, thumb, dive, extra } from './input.js';
 import * as show from './show.js';
 import * as radio from './radio.js';
-import { frame } from './ui.js';
+import { calm, frame } from './ui.js';
 import { open } from './story.js';
 import { spot } from './sim/land.js';
 import { port } from './screens/port.js';
@@ -40,9 +41,20 @@ export function tick(dt) {
   const f = game.f,
     end = f?.end && onTarget(f) ? spot(f.m) : f && [f.x, f.y, f.z];
   W.shine(...(f ? end : [at.x, 0, at.z]));
-  W.tick(dt * (screen.name === 'after' ? game.slow || 1 : 1), at, run?.flights || [], cam, run);
+  W.tick(dt * (screen.name === 'after' ? game.slow || 1 : 1), at, run?.flights || [], cam, run, R.domElement.height);
   screen.camera?.(dt, t);
+  rattle(dt);
   if (!GAME.blind) draw();
+}
+// A bang shakes the desk too, and every needle on it jumps.
+let shaken = 0;
+function rattle(dt) {
+  const k = calm ? 0 : Math.min(1, feel.quake);
+  turnNeedles(dt, k * 420);
+  if (!k && !shaken) return;
+  shaken = k;
+  const by = () => ((Math.random() - 0.5) * 5 * k).toFixed(1);
+  frame.el.querySelector('#station').style.transform = k ? `translate(${by()}px, ${by()}px)` : '';
 }
 function draw() {
   R.render(W.scene, cam);
