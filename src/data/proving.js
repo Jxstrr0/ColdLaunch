@@ -5,6 +5,7 @@
 //   jams   metres its jamming reaches (true = 1000)        twin   true: it can only fight one of your missiles at a time
 //   dummy  true: a fake. hot (0 to 1.2) is how warm it is   tough  hits it takes (a heavy warhead counts as 2, a roof breaker 3)
 //   moves  metres a second along the coast (true = 7)       armour 2 = buried deep, only a roof breaker gets in
+//   wants  what a sensible player would bring, so the check can see how often a good idea works
 //   off    metres the report is wrong by
 export const PROVING = [
   { id: 'radar', stage: 2, name: 'Radar post', from: 0, sites: [{ id: 'a', kind: 'radar', L: 1900, seed: 1, radar: { r: 1700 } }] },
@@ -26,26 +27,26 @@ export const PROVING = [
   },
   {
     id: 'station',
-    stage: 3,
+    stage: 3, wants: { eye: ['match'], way: ['low', 'top'] },
     name: 'Far station',
     from: -4400,
     sites: [
-      { id: 'a', kind: 'radar', L: 2300, seed: 1.9, ridge: { x: 1400, h: 95, w: 230 }, radar: { r: 3200 }, twin: true, guns: 0.8, off: 120 },
+      { id: 'a', kind: 'radar', L: 2300, seed: 1.9, ridge: { x: 1400, h: 95, w: 230 }, radar: { r: 3200 }, most: 3, twin: true, guns: 0.8, off: 120 },
       { id: 'b', kind: 'radar', dummy: true, z: 420, L: 2200, seed: 0.6 },
       { id: 'c', kind: 'radar', dummy: true, z: -460, L: 2420, seed: 2.8 },
     ],
   },
   {
     id: 'runner',
-    stage: 3,
+    stage: 3, wants: { way: ['low', 'top'] },
     name: 'Supply ship',
     from: -6300,
     sites: [{ id: 'a', kind: 'ship', L: 150, seed: 0.4, moves: 9, radar: { r: 1500 }, guns: 1.5, off: 50 }],
   },
-  { id: 'vault', stage: 3, name: 'Buried depot', from: -4400, sites: [{ id: 'a', kind: 'bunker', L: 2400, seed: 2.2, armour: 2, guns: 1, off: 40 }] },
+  { id: 'vault', stage: 3, wants: { head: ['deep'], way: ['top'] }, name: 'Buried depot', from: -4400, sites: [{ id: 'a', kind: 'bunker', L: 2400, seed: 2.2, armour: 2, guns: 1, off: 40 }] },
   {
     id: 'fort',
-    stage: 4,
+    stage: 4, wants: { eye: ['match'], head: ['heavy', 'deep'], way: ['low', 'top'] },
     name: 'Harbour fortress',
     from: -7200,
     sites: [

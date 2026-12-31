@@ -70,6 +70,7 @@ ok('the story can hand over stage 3 whole', grant(L2, 'stage3') && ['auto', 'top
 const all = newLab();
 all.data = 999;
 all.hits = { hand: 9, auto: 9, route: 9 };
+grant(all, 'sam1'); // only the story gives this one
 for (let i = 0; i < 9; i++) for (const p of NODES) learn(all, p.id);
 ok('every part can be researched', NODES.every(p => all.own.includes(p.id)));
 ok('ids are never shared between slots', new Set(NODES.map(p => p.id)).size === NODES.length);

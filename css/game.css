@@ -149,6 +149,12 @@ button.go {
     Arial,
     sans-serif;
 }
+.slots {
+  flex-wrap: wrap;
+}
+.slots.many button {
+  flex-basis: 21%;
+}
 .slots button {
   font-size: 15px;
   line-height: 1.15;

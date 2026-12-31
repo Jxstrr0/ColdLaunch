@@ -6,8 +6,9 @@
 .rs-list{flex:1;overflow-y:auto;margin:0 -4px;padding:4px 4px 14px;overscroll-behavior:contain}
 /* A cable runs down the page from stage to stage, live as far as you have got. */
 .rs-stage{position:relative;padding:0 0 20px 44px}
-.rs-stage:not(:last-child)::before{content:"";position:absolute;left:14px;top:20px;bottom:-14px;width:6px;background:#1d2b2a;box-shadow:inset 1px 0 #fff2}
-.rs-stage.lit:not(:last-child)::before{background:linear-gradient(90deg,#8e1c0c,#d8452b 45%,#8e1c0c)}
+.rs-stage:not(.rs-ship,:nth-last-child(2))::before{content:"";position:absolute;left:14px;top:20px;bottom:-14px;width:6px;background:#1d2b2a;box-shadow:inset 1px 0 #fff2}
+.rs-stage.lit::before{background:linear-gradient(90deg,#8e1c0c,#d8452b 45%,#8e1c0c)}
+.rs-ship{padding-top:18px;border-top:2px solid #0003}.rs-ship .rs-num{top:18px;background:radial-gradient(circle at 35% 30%,#a3b0ad,#5e6e6c 65%);color:#14201f}
 .rs-num{position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#6d6253,#3b2f26 65%);color:#d8ceb9;box-shadow:0 0 0 3px #17201f,0 0 0 4px #ffffff30;font:600 20px/1 Oswald,"Arial Narrow",sans-serif}
 .lit>.rs-num{background:radial-gradient(circle at 40% 35%,#fff3cf,#ffb44d 60%,#b96a10);color:#1f2322;box-shadow:0 0 0 3px #17201f,0 0 12px 3px #ffb44d80}
 .rs-head h2{margin:0;font-size:21px;line-height:34px}.rs-head p{margin:0 0 9px}

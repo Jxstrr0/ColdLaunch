@@ -1,17 +1,22 @@
 // The workshop: what goes in each hatch. Before sailing you fill all of them. At sea you can still refit any missile
 // that hasn't been fired, with the clock stopped.
-import { PARTS, SLOTS, limit, faults, part, weight } from '../data/weapons.js';
+import { BASIC, PARTS, SLOTS, limit, faults, part, weight } from '../data/weapons.js';
 import { canLearn, learn } from '../sim/research.js';
 import { reach } from '../sim/flight.js';
 import { game, save, keep, go } from '../game.js';
 import { sheet, on, topBar, km, calm } from '../ui.js';
 import * as A from '../audio.js';
 import * as W from '../world/index.js';
-import { aroundShip } from '../camera.js';
+import { aroundShip, cam } from '../camera.js';
+import * as T from 'three';
 import { orbit } from '../input.js';
 import { hatchButtons } from './hatches.js';
 import { bridge } from './bridge.js';
+import { visitLab } from './lab.js';
 
+// How big to show each missile so it fits across a phone, and how far its nose is from its middle.
+const SIZE = { rubanok: [1.1, 4], topolka: [0.85, 5.3], kochan: [0.68, 6.9] },
+  V = new T.Vector3();
 let slot = 'head',
   shown = null, // the missile floating over the deck
   sailing = false;
@@ -31,18 +36,23 @@ export const loadout = {
   },
   camera(dt, t) {
     aroundShip(1.02 + (calm ? 0 : Math.sin(t * 0.22) * 0.3) + orbit.a, innerWidth >= 900 ? 60 : 76, 23);
-    const wide = innerWidth >= 900,
-      s = game.run.ship;
-    const big = (W.kit.long || 72) / 72; // a bigger ship is seen from further off, so the missile hangs further out and is drawn bigger
-    W.from((wide ? 9 : 5) * big, (wide ? 19.5 : 17) * Math.sqrt(big) + Math.sin(t * 0.9) * 0.3, 9 * big, shown.group.position);
-    shown.group.scale.setScalar(1.7 * big);
-    shown.group.rotation.set(0, -s.heading, 0.22);
+    // Hang the missile between you and the ship, side on, turning a little so you see all of it. Dragging turns it too.
+    const g = shown.group,
+      { frame } = game.run.hatches[game.hatch].b,
+      side = Math.atan2(W.from(3, 9, 0, V).z - cam.position.z, V.x - cam.position.x) + Math.PI / 2;
+    g.position.copy(V).sub(cam.position).setLength(24).add(cam.position);
+    g.position.y += 0.6 + Math.sin(t * 0.9) * 0.15;
+    g.rotation.set(0, -side + (calm ? 0.35 : 0.45 * Math.sin(t * 0.4)) + orbit.a * 2, 0.14);
+    g.translateX((-(shown.tail + SIZE[frame][1]) / 2) * SIZE[frame][0]); // a long motor puts the middle further back
   },
 };
-// Parts worth showing: the ones you have, and the ones data alone will buy. The research tree shows the rest.
-const choices = s => PARTS[s].filter(p => save.lab.own.includes(p.id) || !canLearn(save.lab, p.id).locked);
+// Parts worth showing: the ones you have, and the ones data alone will buy, if they go in this hatch and on this missile.
+// The research tree shows the rest.
+const goes = (s, p, h) => (s === 'frame' ? p.hatch === 'any' || h[p.hatch] : !p.fits || p.fits.includes(h.b.frame));
+const choices = (s, h) =>
+  PARTS[s].filter(p => goes(s, p, h) && (save.lab.own.includes(p.id) || !canLearn(save.lab, p.id).locked));
 // A slot with only one choice isn't a choice. Short hatches only take the short motor.
-const slots = h => Object.keys(PARTS).filter(s => choices(s).length > 1 && (s !== 'motor' || h.long));
+const slots = h => Object.keys(PARTS).filter(s => choices(s, h).length > 1 && (s !== 'motor' || h.long));
 
 function draw() {
   const run = game.run,
@@ -57,14 +67,15 @@ function draw() {
   if (!shown) shown = W.makeMissile(b);
   shown.shape(b);
   shown.burn(0);
-  topBar();
+  shown.group.scale.setScalar(SIZE[b.frame][0]);
+  topBar(sailing ? [] : [['lab-open', 'Research', () => visitLab(draw)]]);
   sheet(`${hatchButtons(run)}
-    <div class="row slots">${S.map(s => `<button data-s="${s}" class="${s === slot ? 'on' : ''}">${SLOTS[s]}<small>${part(s, b[s]).name}</small></button>`).join('')}</div>
-    ${choices(slot)
+    <div class="row slots${S.length > 5 ? ' many' : ''}">${S.map(s => `<button data-s="${s}" class="${s === slot ? 'on' : ''}">${SLOTS[s]}<small>${part(s, b[s]).name}</small></button>`).join('')}</div>
+    ${choices(slot, h)
       .map(p => {
         const own = save.lab.own.includes(p.id),
           c = canLearn(save.lab, p.id);
-        return `<button class="opt ${part(slot, b[slot]).id === p.id ? 'on' : ''}" data-p="${p.id}" ${own || c.ok ? '' : 'disabled'}>${p.name}<small>${p.say}</small><em>${own ? p.kg + ' kg' : 'Research: ' + c.cost + ' data'}</em></button>`;
+        return `<button class="opt ${part(slot, b[slot]).id === p.id ? 'on' : ''}" data-p="${p.id}" ${own || c.ok ? '' : 'disabled'}>${p.name}<small>${p.say}</small><em>${own ? (slot === 'frame' ? `Lifts ${p.limit} kg` : p.kg + ' kg') : 'Research: ' + c.cost + ' data'}</em></button>`;
       })
       .join('')}
     <div class="fact"><span>Weight</span><b class="${wrong.length ? 'bad' : ''}">${wrong[0] || `${kg} of ${max} kg`}</b></div>
@@ -84,7 +95,9 @@ function draw() {
   on('[data-p]', d => {
     const p = part(slot, d.p);
     if (!save.lab.own.includes(p.id)) learn(save.lab, p.id) && A.good();
+    if (!save.lab.own.includes(p.id)) return draw();
     b[slot] = p.id;
+    for (const s in PARTS) if (!goes(s, part(s, b[s]), h)) b[s] = BASIC[s]; // a new missile can't carry everything the old one did
     remember();
     draw();
   });

@@ -11,6 +11,7 @@ import { map } from '../charts.js';
 import { aroundShip } from '../camera.js';
 import { orbit } from '../input.js';
 import { loadout } from './loadout.js';
+import { visitLab } from './lab.js';
 
 export const port = {
   name: 'port',
@@ -20,10 +21,7 @@ export const port = {
     if (!mission) return noMore();
     for (const g of mission.grants || []) grant(save.lab, g); // the story hands these over
     keep();
-    game.run = startRun(mission, loadFor(mission.ship), { fit: save.lab.own });
-    Object.assign(game, { heard: {}, paused: true, fast: false, f: null, nose: false, target: null, hatch: 0 });
-    W.setShip(mission.ship);
-    show.open(game.run);
+    ready(mission);
     W.setWeather?.({ light: mission.light, sea: mission.sea }, 0);
     topBar();
     mission.port?.length ? scene(mission) : briefing(mission);
@@ -32,6 +30,14 @@ export const port = {
     aroundShip(1.02 + Math.sin(t * 0.12) * 0.2 + orbit.a, 78, 21);
   },
 };
+// Set the patrol up. Done again if you fit something to the ship before sailing.
+function ready(m) {
+  game.run = startRun(m, loadFor(m.ship), { fit: [...save.lab.own] });
+  Object.assign(game, { heard: {}, paused: true, fast: false, f: null, nose: false, target: null, hatch: 0 });
+  W.setShip(m.ship);
+  show.open(game.run);
+  for (const h of game.run.hatches) W.loadMissile(h.b.frame); // so they are here before the first hatch opens
+}
 function scene(m) {
   sheet(`<h1>${m.title}</h1>${talk(m.port, PEOPLE)}<button class="go wide" id="next">Briefing</button>`);
   on('#next', () => briefing(m));
@@ -42,8 +48,9 @@ function briefing(m) {
     ${talk(m.brief.lines, PEOPLE)}
     <h2>What we know</h2>
     <ul class="intel">${m.brief.intel.map(i => `<li>${i.say}${i.sure ? '' : ' <em>Not confirmed.</em>'}</li>`).join('')}</ul>
-    <button class="go wide" id="next">Load the hatches</button>`);
+    <div class="row"><button id="lab-open" style="flex:.7">Research<small>${save.lab.data} data</small></button><button class="go" id="next">Load the hatches</button></div>`);
   map($('#map'), game.run);
+  on('#lab-open', () => visitLab(() => (ready(m), topBar(), briefing(m))));
   on('#next', () => go(loadout));
 }
 // The closing scene of an act, over the ship you came home in.
