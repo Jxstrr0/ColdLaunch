@@ -95,11 +95,17 @@ p {
   margin: 5px 6px;
 }
 
-/* People talking, on the glass. */
+/* People talking, on the glass. The one whose voice you hear is brighter. */
 .talk {
   display: grid;
   gap: 10px;
   line-height: 1.4;
+}
+.talk p.on {
+  color: #ffe9c4;
+  margin-left: -9px;
+  padding-left: 6px;
+  border-left: 3px solid #ffb44d;
 }
 .talk b {
   display: block;

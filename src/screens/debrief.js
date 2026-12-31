@@ -2,6 +2,7 @@
 import { PEOPLE, record, ending } from '../story.js';
 import { result } from '../sim/mission.js';
 import { game, save, keep, go } from '../game.js';
+import * as voice from '../voice.js';
 import { $, sheet, on, ashore, talk } from '../ui.js';
 import { WHY, side, verdict } from '../charts.js';
 import { aroundShip } from '../camera.js';
@@ -29,6 +30,7 @@ export const debrief = {
     told = NODES.some(n => canLearn(save.lab, n.id).ok) ? lesson('research') : null;
     ashore();
     draw(run);
+    voice.read(end.lines);
     A.weather('calm', run.mission.light); // alongside again
     A.print();
   },
