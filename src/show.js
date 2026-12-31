@@ -135,7 +135,7 @@ function air(f, dt) {
 }
 
 // Sounds of defending the ship.
-const DEFENCE = { incoming: () => A.alarm(), 'gun-hit': () => A.tink(), stopped: () => A.boom(0.5), 'drone-down': () => A.boom(0.4), struck: () => A.boom(1) };
+const DEFENCE = { incoming: () => A.alarm(), 'gun-hit': () => A.tink(), stopped: () => A.boom(0.5), 'drone-down': () => A.boom(0.4), struck: () => A.boom(1), cover: () => A.whoosh() };
 let shells = 0;
 function happen(run, e) {
   W.gunEvent(e);
