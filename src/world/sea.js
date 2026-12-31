@@ -139,10 +139,10 @@ const own = {
   horizon: { value: v3('#a9b0ae') },
   sunCol: { value: v3('#000') },
   sunDir: { value: new T.Vector3(0.5, 0.6, -0.6).normalize() },
-  // The ship's wake: where it is, which way it points, how fast it goes and how long the hull is.
-  ship: { value: new T.Vector4(0, 0, 1, 0) },
-  shipSize: { value: new T.Vector3(36, 6, 0) },
-  bend: { value: 0 },
+  // Wakes. Yours is first, then up to three others. where: x, z and the way the bow points. size: half the length, half the
+  // width, speed, and how hard she is turning.
+  where: { value: [...Array(4)].map(() => new T.Vector4(0, 0, 1, 0)) },
+  size: { value: [new T.Vector4(36, 6, 0, 0), ...[...Array(3)].map(() => new T.Vector4())] },
 };
 const uniforms = Object.assign(T.UniformsUtils.merge([T.UniformsLib.lights, T.UniformsLib.fog]), own);
 
@@ -186,7 +186,7 @@ void main(){
 #include <shadowmask_pars_fragment>
 #include <fog_pars_fragment>
 varying vec3 vP; varying float vCalm, vHigh;
-uniform float wind; uniform sampler2D noise; uniform vec3 deep, lit, foam, zenith, horizon, sunCol, sunDir, shipSize; uniform vec4 ship; uniform float bend;
+uniform float wind; uniform sampler2D noise; uniform vec3 deep, lit, foam, zenith, horizon, sunCol, sunDir; uniform vec4 where[4], size[4];
 ${SHARED}
 void main(){
   vec2 p = vP.xz; vec3 look = cameraPosition - vP; float far = length(look); look /= far;
@@ -209,16 +209,17 @@ void main(){
   vec3 col = mix(water, sky, mirror) + sunCol * pow(max(dot(r, sunDir), 0.), 90.) * shade * (.4 + a.b);
   // Foam: breaking crests, long streaks blown down the wind, the shoreline and the wake.
   float grain = clamp(.5 + (a.b * .5 + b.b * .5 - .5) * 1.5 + (f.b - .5) * .7 * close, 0., 1.), white = smoothstep(1.2, 1.7 + vCalm, crest * 1.25 + ((grain - .5) * 2.6 + (c.b - .5) * .9) * min(1.2, vCalm)) * min(1., .25 + wind * .75);
-  vec2 w = vec2(dot(p, vec2(.82, .57)), dot(p, vec2(-.57, .82))); float streak = texture2D(noise, w / vec2(150., 17.) + vec2(time * .012, 0.)).b;
-  white = max(white, smoothstep(.62, .95, streak) * smoothstep(.42, .7, grain) * (.55 - .3 * close) * wind * calm);
+  vec2 w = vec2(dot(p, vec2(.82, .57)), dot(p, vec2(-.57, .82))); float streak = texture2D(noise, w / vec2(330., 15.) + vec2(time * .012, 0.)).b;
+  white = max(white, smoothstep(.62, .95, streak) * smoothstep(.42, .7, grain) * (.5 - .25 * close) * mix(.35, 1., near) * wind * calm);
   float d = depthAt(p); white = max(white, smoothstep(2.6, .2, d + sin(time * .8 + p.x * .05) * .45 - (grain - .5) * 2.6) * .8);
-  if (shipSize.z > .2) {
-    vec2 q = p - ship.xy; float along = dot(q, ship.zw), back = shipSize.x - along, tail = clamp(-along, 0., 160.), side = abs(dot(q, vec2(-ship.w, ship.z)) - bend * tail * tail * .5), go = min(1., shipSize.z / 9.);
-    float astern = -along - shipSize.x * .8;
+  for (int i = 0; i < 4; i++) {
+    vec4 at = where[i], big = size[i]; vec2 q = p - at.xy; if (big.z < .2 || dot(q, q) > 360000.) continue;
+    float along = dot(q, at.zw), back = big.x - along, tail = clamp(-along, 0., 160.), side = abs(dot(q, vec2(-at.w, at.z)) - big.w * tail * tail * .5), go = min(1., big.z / 9.), grow = big.x / 36.;
+    float astern = -along - big.x * .8;
     // White water churned up behind, then two arms spreading from the bow.
-    float churn = smoothstep(1., 0., side / (shipSize.y * 1.05 + max(0., astern) * .06)) * smoothstep(-2., 7., astern) * exp(-max(0., astern) / 130.);
-    float arm = back * .27, wide = 1.6 + back * .035, bow = back > 0. ? exp(-pow((side - arm - shipSize.y * .12) / wide, 2.)) * exp(-back / 85.) : 0.;
-    float hug = smoothstep(shipSize.y + 3.5, shipSize.y - .5, side) * step(abs(along), shipSize.x * .98);
+    float churn = smoothstep(1., 0., side / (big.y * 1.05 + max(0., astern) * .06)) * smoothstep(-2., 7., astern) * exp(-max(0., astern) / (130. * grow));
+    float arm = back * .27, wide = 1.6 + back * .035, bow = back > 0. ? exp(-pow((side - arm - big.y * .12) / wide, 2.)) * exp(-back / (85. * grow)) : 0.;
+    float hug = smoothstep(big.y + 3.5, big.y - .5, side) * step(abs(along), big.x * .98);
     white = max(white, clamp((churn * 1.5 + bow * 1.15 + hug * .75) * go * (.25 + grain * 1.45) - .28, 0., 1.));
   }
   // Up close, thin foam breaks into lace.
@@ -291,12 +292,20 @@ let gone = 0,
   turned = 0,
   faced = 0;
 export function wake(x, z, heading, moved, long = 72, wide = 12) {
-  own.shipSize.value.x = long / 2;
-  own.shipSize.value.y = wide / 2;
-  own.ship.value.set(x, z, Math.cos(heading), Math.sin(heading));
+  own.size.value[0].x = long / 2;
+  own.size.value[0].y = wide / 2;
+  own.where.value[0].set(x, z, Math.cos(heading), Math.sin(heading));
   gone = moved;
   turned = moved > 0.01 ? Math.atan2(Math.sin(heading - faced), Math.cos(heading - faced)) / moved : 0;
   faced = heading;
+}
+/** Wakes for up to three other ships, each { x, z, heading, speed, long, wide }. Call it every frame; [] clears them. */
+export function wakes(ships) {
+  for (let i = 0; i < 3; i++) {
+    const q = ships[i];
+    if (q) own.where.value[i + 1].set(q.x, q.z, Math.cos(q.heading), Math.sin(q.heading));
+    own.size.value[i + 1].set((q?.long || 0) / 2, (q?.wide || 0) / 2, q?.speed || 0, 0);
+  }
 }
 export function tick(dt, clock, cam, place) {
   if (place && place !== coast) {
@@ -307,6 +316,7 @@ export function tick(dt, clock, cam, place) {
   sea.position.set(cam.position.x, 0, cam.position.z);
   if (dt < 0.002) return;
   const k = 1 - Math.exp(-1.5 * dt);
-  own.shipSize.value.z += (gone / dt - own.shipSize.value.z) * k;
-  own.bend.value += (Math.max(-0.012, Math.min(0.012, turned)) - own.bend.value) * k;
+  const mine = own.size.value[0];
+  mine.z += (gone / dt - mine.z) * k;
+  mine.w += (Math.max(-0.012, Math.min(0.012, turned)) - mine.w) * k;
 }
