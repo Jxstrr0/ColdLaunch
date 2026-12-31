@@ -13,6 +13,7 @@ import * as T from 'three';
 import { counter, dial } from '../ui/console.js';
 import { cover, covers } from '../sim/cover.js';
 import { radarOut } from '../sim/damage.js';
+import { feel } from '../camera.js';
 import { gunAt, sway, nearest, leadOn, swing, inbound } from '../sim/defence.js';
 const P = new T.Vector3(),
   calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
@@ -175,7 +176,7 @@ export function makeGunStation(el, { view }) {
         pitch = G.pitch + w.pitch,
         c = Math.cos(pitch),
         dir = [c * Math.cos(yaw), Math.sin(pitch), c * Math.sin(yaw)],
-        shake = G.trigger && !G.hot && G.rounds > 0 && !calm ? 0.0032 : 0,
+        shake = calm ? 0 : Math.max(feel.quake * 0.03, G.trigger && !G.hot && G.rounds > 0 ? 0.0032 : 0),
         j = () => (Math.random() - 0.5) * shake;
       if (cam.fov !== FOV) (cam.fov = FOV), cam.updateProjectionMatrix();
       cam.up.set(0, 1, 0);

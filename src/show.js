@@ -164,7 +164,11 @@ const DEFENCE = {
   'gun-hit': e => A.tink(e.q),
   stopped: e => A.crack(0.9, e.q),
   'drone-down': e => A.crack(0.7, e.q),
-  struck: () => A.hit(),
+  struck(e, run) {
+    A.hit();
+    feel.quake = Math.max(feel.quake, 1);
+    if (run.gun.sighting) W.shock(W.woundAt(e.q.at), cam);
+  },
   lost: () => A.boom(0.8),
   'hatch-out': () => A.broke('hatch'),
   'gun-out': () => A.broke('gun'),
@@ -176,7 +180,7 @@ let shells = 0;
 function happen(run, e) {
   W.gunEvent(e);
   if (!run.demo) hear(e);
-  DEFENCE[e.on]?.(e);
+  DEFENCE[e.on]?.(e, run);
   if (e.on === 'flying') {
     // hand the missile over from its launch to its flight
     const l = [...seenBy.keys()].find(q => q.h?.i === e.f.hatch && q.from);

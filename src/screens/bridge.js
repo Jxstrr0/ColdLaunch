@@ -159,7 +159,7 @@ export const bridge = {
       hud.tags(known(run), game.target);
     }
     if (f || view === 'gun') hud.tags([]);
-    if (tv.on) watched ? follow(watched, tv.cam) : offTheBow(T, tv.cam);
+    if (tv.on) watched ? follow(watched, tv.cam, dt) : offTheBow(T, tv.cam);
   },
 };
 

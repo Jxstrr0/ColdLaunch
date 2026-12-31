@@ -6,7 +6,7 @@
 //   tv.show('Hatch 3', tap)     switch it on. tap: what pressing it does
 //   tv.draw(renderer, scene, ready)   once a frame, after the main picture. Place tv.cam first. ready() gets the world ready
 //                               for tv.cam, and gives back what puts it right again
-//   tv.stamp('Hit')             stop on the last picture with a word across it, then switch off
+//   tv.stamp('Hit')             put a word across the top, watch what is left of it for a moment, then switch off
 //   tv.hide()
 import * as T from 'three';
 import * as A from '../audio.js';
@@ -102,9 +102,10 @@ export function makeMonitor(frame) {
     stamp(text, good = true) {
       if (el.hidden || held) return;
       A.clunk();
+      name.textContent = name.textContent.split(',')[0]; // no more distance to count
       word.textContent = text;
       word.className = good ? '' : 'bad';
-      held = setTimeout(hide, 1700);
+      held = setTimeout(hide, 2600);
     },
     hide,
     // bad: 0 to 1, how much of the picture is lost to noise.
@@ -112,7 +113,7 @@ export function makeMonitor(frame) {
       if (el.hidden || !box) return;
       const clear = renderer.autoClear,
         shade = renderer.shadowMap.autoUpdate;
-      if (!held && n++ % EVERY === 0) {
+      if (n++ % EVERY === 0) {
         const back = ready?.();
         renderer.shadowMap.autoUpdate = false;
         renderer.setRenderTarget(film);
