@@ -25,6 +25,7 @@ export default {
     { id: 'corranguns', kind: 'nest', name: 'Corran ridge guns', must: true },
     { id: 'cabin', kind: 'hut', name: 'Recording cabin', must: false, ordered: 'fonar' },
   ],
+  threats: [{ on: 'leg', n: 2, from: 'corran', kind: 'skimmer', delay: 14 }, { on: 'leg', n: 2, from: 'corran', kind: 'diver', delay: 16 }],
   radio: [
     { on: 'start', who: 'captain', say: 'Storm is coming up behind us. It may be the only friend we have today.' },
     { on: 'leg', n: 2, who: 'blue', say: 'Eastern boat, {blue} again. You are about to destroy the only thing that proves I told you the truth.' },

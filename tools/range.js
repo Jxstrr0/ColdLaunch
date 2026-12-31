@@ -6,7 +6,7 @@ import { startRun, stepRun } from '../src/sim/mission.js';
 import { leadOn } from '../src/sim/defence.js';
 import { SIGHTS } from '../src/data/guns.js';
 import { BASIC } from '../src/data/weapons.js';
-import first from '../src/missions/first.js';
+import { range } from './range-mission.js';
 import { gunView } from '../src/screens/gun.js';
 const ask = new URLSearchParams(location.search),
   shot = (kind, delay) => ({ on: 'start', from: kind === 'drone' ? undefined : 'radar', kind, delay }),
@@ -24,7 +24,7 @@ let run, built;
 function again() {
   const inGun = !run || gun.active;
   gun.close();
-  run = startRun({ ...first, route: first.route.slice(1), targets: first.targets.map(t => ({ ...t, shells: 0 })), threats: WAVES[ask.get('wave') || 'both'] }, Array(6).fill(BASIC));
+  run = startRun(range(WAVES[ask.get('wave') || 'both']), Array(6).fill(BASIC));
   run.gun.sight = SIGHTS[ask.get('sight') || 'ring'];
   if (!built) W.build(run.sites), (built = run.sites);
   if (inGun) gun.open(run);

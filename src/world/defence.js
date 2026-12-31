@@ -2,9 +2,11 @@
 import * as T from 'three';
 import { scene, mesh, box, cyl, std, rv, dark, pale } from './kit.js';
 import { ship, mounts } from './ship.js';
+import { sway } from '../sim/defence.js';
 import { puff, blast, splash, chunk } from './fx.js';
 const O = new T.Object3D(),
   V = new T.Vector3(),
+  Q = new T.Quaternion(),
   blue = std('#2f5d8c'),
   orange = std('#d8702a');
 const glow = c => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, fog: false });
@@ -32,7 +34,7 @@ function model(kind) {
   scene.add(g);
   return { g, flame, q: null, smoke: 0 };
 }
-const POOL = { skimmer: [], diver: [], drone: [] };
+const POOL = {}; // kind -> models
 const dress = q => {
   const list = (POOL[q.kind] ||= []);
   let m = list.find(m => m.q === q) || list.find(m => !m.q);
@@ -55,15 +57,27 @@ let fired = 0,
 
 export function tick(dt, run, cam) {
   const G = run.gun;
-  G.lift = ship.position.y;
   guns ||= mounts();
   G.mounts.forEach((m, i) => {
     const o = guns[i];
     if (!o?.turn) return;
     const on = i === G.mount,
-      yaw = on ? G.yaw - run.ship.heading : m.face; // the idle one looks straight ahead or astern
-    o.turn.rotation.y = on ? -yaw : o.turn.rotation.y + Math.atan2(Math.sin(-yaw - o.turn.rotation.y), Math.cos(-yaw - o.turn.rotation.y)) * Math.min(1, dt * 2);
-    o.tip.rotation.z = on ? G.pitch : o.tip.rotation.z * (1 - Math.min(1, dt * 2));
+      w = on ? sway(run) : null,
+      ease = on ? 1 : Math.min(1, dt * 2); // the idle one drifts back to looking straight ahead or astern
+    let yaw = -m.face,
+      pitch = 0;
+    if (on) {
+      // the ship leans, the barrels don't: turn the aim into the ship's own terms
+      const p = G.pitch + w.pitch,
+        a = G.yaw + w.yaw;
+      V.set(Math.cos(p) * Math.cos(a), Math.sin(p), Math.cos(p) * Math.sin(a)).applyQuaternion(Q.copy(ship.quaternion).invert());
+      yaw = Math.atan2(-V.z, V.x);
+      pitch = Math.asin(V.y);
+    }
+    const was = o.turn.rotation.y;
+    o.turn.rotation.y = was + Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was)) * ease;
+    o.tip.rotation.z += (pitch - o.tip.rotation.z) * ease;
+    if (on) G.lift = o.tip.getWorldPosition(V).y - m.y;
   });
   // muzzle flash and a wisp of smoke
   lit -= dt;
@@ -71,9 +85,9 @@ export function tick(dt, run, cam) {
   if (G.fired > fired) {
     fired = G.fired;
     lit = 0.035;
-    guns[G.mount]?.muzzle?.getWorldPosition(V);
+    guns[G.mount]?.muzzle?.localToWorld(V.set(0, 0, fired % 2 ? 0.45 : -0.45));
     flash.position.copy(V);
-    flash.scale.setScalar(0.35 + Math.random() * 0.35);
+    flash.scale.setScalar(0.16 + Math.random() * 0.2);
     flash.rotation.set(Math.random() * 6, Math.random() * 6, 0);
     if (fired % 3 === 0) puff(V.x, V.y, V.z, 0.6, 0.9, '#d8d2c4', '#a8a498', [Math.cos(G.yaw) * 14, 3, Math.sin(G.yaw) * 14], 2);
   }

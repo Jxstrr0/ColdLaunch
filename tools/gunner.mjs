@@ -4,26 +4,25 @@ import { startRun, stepRun } from '../src/sim/mission.js';
 import { nearest, leadOn, gunAt, sway } from '../src/sim/defence.js';
 import { SIGHTS } from '../src/data/guns.js';
 import { BASIC } from '../src/data/weapons.js';
-import first from '../src/missions/first.js';
+import { range } from './range-mission.js';
 const TRIES = +process.argv[2] || 60,
   dt = 1 / 30,
   one = (kind, n = 0) => ({ on: 'start', from: 'radar', kind, delay: n });
 const WAVES = {
   'one low': [one('skimmer')],
   'one high': [one('diver')],
+  'one fast': [one('fast')],
   'one of each': [one('skimmer'), one('diver', 2)],
   'practice drone': [{ on: 'start', kind: 'drone', delay: 2 }],
 };
 // shake: how far off the thumb wanders, in radians. lag: how late the eyes are, in seconds.
 const HANDS = { crew: null, 'new player': { shake: 0.012, lag: 0.35 }, 'good player': { shake: 0.006, lag: 0.2 } };
-// start close in, with no shells from shore
-const shelled = m => ({ ...m, route: m.route.slice(1), targets: m.targets.map(t => ({ ...t, shells: 0 })) });
 for (const [wave, threats] of Object.entries(WAVES))
   for (const [who, h] of Object.entries(HANDS))
     for (const sight of h ? Object.keys(SIGHTS) : ['ring']) {
       const sum = { up: 0, got: 0, rounds: 0, near: 0, warn: 0 };
       for (let k = 0; k < TRIES; k++) {
-        const run = startRun({ ...shelled(first), threats }, Array(6).fill(BASIC));
+        const run = startRun(range(threats), Array(6).fill(BASIC));
         run.gun.sight = SIGHTS[sight];
         let last = 0,
           seen = [],

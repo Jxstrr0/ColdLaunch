@@ -6,6 +6,7 @@
 //   gun.frame(dt, run, cam)               every frame while open: puts the camera there and draws the sight
 //   gun.on(e)                             every event from run.ev, open or not
 import * as T from 'three';
+import { dial } from '../ui/console.js';
 import { gunAt, sway, nearest, leadOn, swing } from '../sim/defence.js';
 const P = new T.Vector3(),
   calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
@@ -20,10 +21,11 @@ export function gunView(host) {
   el.hidden = true;
   el.innerHTML = `<div class="pad" aria-label="Hold to fire, drag to aim"></div><div class="sight">${SIGHT}</div><div class="lead"></div>
     <div class="mark"><span></span></div><div class="turn"></div><div class="call" aria-live="polite"></div>
-    <div class="dials"><div class="heat"><span>Barrels</span><div><i></i></div></div><div class="rounds"><b></b><span>shells</span></div></div>`;
+    <div class="dials"><div class="heat"></div><div class="rounds con-screen"><b></b> shells</div></div>`;
   host.append(el);
   const $ = q => el.querySelector(q),
     pad = $('.pad'),
+    heat = dial($('.heat'), { label: 'HEAT', max: 100, big: 25, red: 75, quick: true }),
     thumb = { id: null, x: 0, y: 0, dx: 0, dy: 0, t: 0, up: 9 },
     keys = new Set();
   let run = null,
@@ -116,8 +118,8 @@ export function gunView(host) {
     at = (node, x, y) => (node.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`);
   function draw(dt, G, q, lead, g, cam) {
     if ((said -= dt) < 0) say(G.rounds <= 0 ? 'Out of shells' : G.hot ? 'Too hot. Let it cool.' : '', 0);
-    put('heat', Math.round(Math.min(1, G.heat) * 50), v => ($('.heat i').style.transform = `scaleX(${v / 50})`));
-    put('hot', G.hot, v => el.classList.toggle('hot', v));
+    put('heat', Math.round(Math.min(1, G.heat) * 50), v => heat(v * 2, G.hot ? 'TOO HOT' : ''));
+    put('hot', G.hot, () => (shown.heat = null));
     put('rounds', G.rounds, v => ($('.rounds b').textContent = v));
     put('few', G.rounds < 100, v => el.classList.toggle('few', v));
     let see = false;

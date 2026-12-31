@@ -50,8 +50,9 @@ export function gunAt(run, i = run.gun.mount) {
   return { x: x + m.x * Math.cos(a), y: m.y + (run.gun.lift || 0), z: z + m.x * Math.sin(a) };
 }
 // How the sea is throwing the barrels about, in radians.
+const SWELL = { calm: 0.3, moderate: 0.6, rough: 1, heavy: 1.5 };
 export function sway(run) {
-  const k = (run.mission.swell ?? 1) * (1 - run.gun.sight.steady) * 0.012;
+  const k = (SWELL[run.mission.sea] ?? 1) * (1 - run.gun.sight.steady) * 0.012;
   return { yaw: k * Math.sin(run.t * 0.83), pitch: k * (Math.sin(run.t * 1.3) + 0.5 * Math.sin(run.t * 2.1)) };
 }
 // Where to aim so a shell and q arrive together.
