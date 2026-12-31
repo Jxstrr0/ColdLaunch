@@ -36,7 +36,7 @@ export const after = {
     const others = game.run.flights;
     if (others.length ? t > 2 : t > 3.4) others.length ? go(bridge, others[0]) : why();
   },
-  camera: () => circle(f, t, card ? -18 : 8),
+  camera: () => circle(f, t, 6),
 };
 function why() {
   card = true;
@@ -45,7 +45,7 @@ function why() {
   sheet(
     `<h1 class="con-plate">${WHY[f.end][0]}</h1><p>${verdict(f)}</p>
     <div class="con-screen chart"><canvas id="chart" role="img" aria-label="Side view of the flight: the land, the height where radar could see you, and your path"></canvas></div>
-    <p>${f.taught.got} data${f.taught.first && !win ? ', most of it for learning something new' : ''}.</p>`,
+    <div class="con-screen strip"><span>${f.taught.first && !win ? 'Learned something new' : 'Learned'}</span><b>${f.taught.got} data</b></div>`,
     `${armed(game.run) ? `<button class="con-key" id="refit">${win ? 'Refit' : 'Change the next one'}</button>` : ''}<button class="con-key red" id="bk">Back to the ship</button>`,
   );
   side($('#chart'), f);
