@@ -58,7 +58,7 @@ function rattle(dt) {
 }
 function draw() {
   R.render(W.scene, cam);
-  tv.draw(R, W.scene);
+  tv.draw(R, W.scene, () => (W.around(tv.cam), () => W.around(cam)));
 }
 // A new size empties the picture, so fill it again before anyone sees.
 frame.onsize(() => last && draw());

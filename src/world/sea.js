@@ -331,13 +331,15 @@ export function lights(bright, rings) {
   });
   own.rings.value.forEach((v, i) => (rings[i] ? v.set(rings[i].x, rings[i].z, rings[i].t, rings[i].k) : v.set(0, 0, 0, 0)));
 }
+/** Put the water under a camera. There is only one sheet of it, so a second camera has to ask before it looks. */
+export const under = cam => sea.position.set(cam.position.x, 0, cam.position.z);
 export function tick(dt, clock, cam, place) {
   if (place && place !== coast) {
     coast = place;
     sound();
   }
   now = own.time.value = clock;
-  sea.position.set(cam.position.x, 0, cam.position.z);
+  under(cam);
   if (dt < 0.002) return;
   const k = 1 - Math.exp(-1.5 * dt);
   const mine = own.size.value[0];

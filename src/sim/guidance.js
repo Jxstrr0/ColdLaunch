@@ -31,6 +31,8 @@ export function report(m, dice = Math.random) {
     r = (m.off || 0) * (0.5 + dice() * 0.5);
   return { x: m.L + Math.cos(a) * r, z: spot(m)[2] + Math.sin(a) * r };
 }
+// On a drawn route and hasn't picked anything out yet, so all it knows is the place you gave it.
+export const searching = f => f.stage > 2 && !f.mark;
 export const PACE = 140; // roughly how fast a long shot goes, metres a second
 // A plan for a shot at m. Say where it is fired from and a long shot gets a sensible first draft: ahead of a ship under way,
 // and in through the mouth of the inlet for anything ashore, because behind the hills it would see nothing until too late.

@@ -6,6 +6,7 @@
 import { fire, known, turnHome, LAUNCH } from '../sim/mission.js';
 import { inbound } from '../sim/defence.js';
 import { lineTo } from '../sim/flight.js';
+import { searching } from '../sim/guidance.js';
 import { faults, stageOf } from '../data/weapons.js';
 import { game, go } from '../game.js';
 import { frame, km, plates, sheet } from '../ui.js';
@@ -24,11 +25,12 @@ import { openChart } from './chart.js';
 import { loadout } from './loadout.js';
 import { after } from './after.js';
 
-const LAST = 6; // seconds before the end that the monitor comes on
+const LAST = 6, // seconds before the end that the monitor comes on
+  BLAST = 0.9; // seconds it keeps filming after
 // Does this missile need your hands on it?
 const hands = f => f.stage === 1 || !!f.taken;
 // About to arrive, so worth watching.
-const close = f => lineTo(f).d < f.v * LAST;
+const close = f => Math.min(lineTo(f).d, searching(f) ? Math.hypot(f.plan.dest.x - f.x, f.plan.dest.z - f.z) : 1e9) < f.v * LAST;
 // Nothing needs you for now, so time can run fast. A planned missile on its long way over the sea needs nobody.
 const quiet = () =>
   !run.launches.length && !inbound(run) && !run.flights.some(f => f.stage < 3 || f.dive || close(f));
@@ -44,6 +46,7 @@ let run = null, // the mission these stations were set up for
   t = 0, // seconds since the salvo began
   wait = 0,
   watched = null, // on the monitor
+  ended = 0, // seconds since that one ended
   drawn = '';
 
 const handsOff = () => {
@@ -126,7 +129,7 @@ export const bridge = {
     guide.tick(game.f);
     if (game.f) (hud.tick(game.f), pilot.tick(game.f));
     game.struck = Math.max(0, (game.struck || 0) - dt);
-    monitor();
+    monitor(dt);
     if (frame.now === 'track') track.draw(watched);
     if ((wait -= dt) > 0) return;
     wait = 0.2;
@@ -274,14 +277,17 @@ function change() {
 
 // The small screen in the corner. While you fly, it shows the ship whenever something happens there. While you do anything
 // else, it shows the last seconds of whichever missile is about to arrive.
-function monitor() {
+function monitor(dt) {
   if (watched?.end) {
-    if (!watched.told)
+    // Let the blast fill the picture first, then say what it was. The next one in doesn't wait for long.
+    ended += dt;
+    if (!watched.told && ended > BLAST)
       (tv.stamp(/hit|hurt|fooled/.test(watched.end) ? 'Hit' : 'Missed', /hit|hurt/.test(watched.end)),
         (watched.told = true));
-    if (!tv.on) watched = null;
-    return;
+    if (tv.on && !(ended > BLAST + 0.7 && run.flights.some(close))) return;
+    watched = null;
   }
+  ended = 0;
   if (game.f) {
     watched = null;
     const busy =
@@ -291,7 +297,7 @@ function monitor() {
   if (watched && !run.flights.includes(watched)) watched = null;
   watched ||= run.flights.find(close) || null;
   if (watched)
-    tv.show(`Missile ${watched.n}${frame.era > 1 ? ', ' + km(lineTo(watched).d) : ''}`, () => watch(watched));
+    tv.show(`Hatch ${watched.hatch + 1}${frame.era > 1 ? ', ' + km(lineTo(watched).d) : ''}`, () => watch(watched));
   else tv.hide();
 }
 
