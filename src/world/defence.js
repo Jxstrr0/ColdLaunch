@@ -4,6 +4,7 @@ import { scene, mesh, box, cyl, std, rv, dark, pale } from './kit.js';
 import { ship, mounts, refits } from './ship.js';
 import { sway } from '../sim/defence.js';
 import * as cover from './cover.js';
+import { woundAt } from './damage.js';
 import { blast, splash, spout, chunk, sparks, exhaust, tracer } from './fx.js';
 import { emit, lamp } from './smoke.js';
 import { line, spot } from './glow.js';
@@ -58,6 +59,8 @@ export function tick(dt, run) {
   G.mounts.forEach((m, i) => {
     const o = guns[i];
     if (!o?.turn) return;
+    for (const part of o.turn.children) if (part.isMesh) part.visible = !(i === G.mount && G.sighting);
+    if (m.out) return void (o.tip.rotation.z += (-0.09 - o.tip.rotation.z) * Math.min(1, dt * 2)); // hit: it stops where it was and droops
     const on = i === G.mount,
       w = on ? sway(run) : null,
       ease = on ? 1 : Math.min(1, dt * 2); // the idle one drifts back to looking straight ahead or astern
@@ -71,7 +74,6 @@ export function tick(dt, run) {
       yaw = Math.atan2(-V.z, V.x);
       pitch = Math.asin(V.y);
     }
-    for (const part of o.turn.children) if (part.isMesh) part.visible = !(on && G.sighting);
     const was = o.turn.rotation.y;
     o.turn.rotation.y = was + Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was)) * ease;
     o.tip.rotation.z += (pitch - o.tip.rotation.z) * ease;
@@ -127,5 +129,9 @@ export function happened(e) {
     for (let i = 0; i < 6; i++) chunk(q.x, q.y, q.z, 0.8 + Math.random(), '#2b3130', [q.vx * 0.5 + rv(30), 8 + rv(20), q.vz * 0.5 + rv(30)], 1.5);
     if (q.y < 25) splash(q.x + q.vx * 0.2, q.z + q.vz * 0.2, 1.3);
   }
-  if (e.on === 'struck') blast(q.x, Math.max(5, q.y), q.z, 1.2, ['#7f8f90', '#7c3f2e', '#2b3130']), splash(q.x, q.z, 1.6);
+  if (e.on === 'struck') {
+    const at = woundAt(q.at);
+    blast(at.x, at.y, at.z, 1.2, ['#7f8f90', '#7c3f2e', '#2b3130']);
+    splash(q.x, q.z, 1.6);
+  }
 }

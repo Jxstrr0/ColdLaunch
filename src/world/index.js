@@ -23,6 +23,8 @@ export { emit };
 import { place } from './ship.js';
 import * as ships from './ships.js';
 import * as defence from './defence.js';
+import * as damage from './damage.js';
+export { woundAt } from './damage.js';
 export { happened as gunEvent } from './defence.js';
 
 /** The smoke is in. The ship is in once setShip() says so. */
@@ -46,7 +48,7 @@ export function tick(dt, at, flights, cam, run, high) {
   coast.tick(dt, clock, flights);
   ships.hide(harbour.docked());
   ships.tick(dt, clock, flights);
-  if (run) defence.tick(dt, run);
+  if (run) defence.tick(dt, run), damage.tick(dt, run, clock);
   harbour.tick(dt, clock);
   coast.show(!harbour.docked());
   plants.tick(cam);

@@ -91,6 +91,8 @@
   z-index: 5;
 }
 #tabs { display: flex; gap: 7px; }
+/* She has been hit too often: the lights are out. */
+#desk[inert] { filter: brightness(.42) saturate(.6); }
 /* A missile that asks something asks it here, above the station. A phone's desk grows to make room. */
 #ask { display: grid; }
 #ask:not(:has(> :not([hidden]))) { display: none; }
