@@ -15,6 +15,7 @@ import * as hud from '../hud.js';
 import { cam, aroundShip, offTheBow, chase, nose, behind, follow } from '../camera.js';
 import { orbit, letGo, dive, extra, steerOn } from '../input.js';
 import { rollOf } from '../show.js';
+import * as W from '../world/index.js';
 import { makeGunStation } from './gun.js';
 import { missileStation } from './missiles.js';
 import { pilotStation } from './pilot.js';
@@ -99,6 +100,7 @@ export const bridge = {
   desk: true,
   enter(f) {
     sheet('');
+    W.leave(); // out of the home port, if that is where she was
     Object.assign(game, { paused: false, f: null });
     if (run !== game.run) setUp();
     salvo = run.launches.length > 0; // you may have left while one was still on its way out

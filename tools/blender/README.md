@@ -23,6 +23,10 @@ Changing only the paint? Skip `bake.py`. `look.py` makes quick pictures without 
 | `boat.py` | The player's boat: its shape, moving parts and markings. |
 | `shore.py` | Every shore target, its wreck, and the trucks, tents and towers around it. |
 | `ground.py` | The worn ground under a target, and the scorch mark after a hit. |
+| `harbour.py` | The home port: quay, breakwater, cranes, workshops, offices. |
+| `land.py` | The grain of the ground: grass, rock and sand in one small picture. |
+| `nature.py` | Trees, a bush, two boulders, and the flat pictures of the trees for far away. |
+| `pack.py` | Makes `shore.glb` and `harbour.glb` a good third smaller. Run it straight after `export.py` for those two, instead of `squeeze.py`. |
 | `bake.py`, `paint.py`, `export.py` | Shared by everything. Give them the ship's file name, or `shore`. `bake.py shore --shape` stops at the bare shape. |
 | `look_plots.py` | A sheet of small pictures, one for each shore piece. Faces seen from behind come out red. |
 
@@ -52,7 +56,16 @@ Outside shape and paint only. The body has to clear a 2 m hatch with its fins fo
   sit inside it: `dish`, `tracker`, `jam_head`. The flak gun is `aagun`, then `aagun_turn`, then `aagun_tip`.
 - In the file the pieces stand on a grid, well apart. The game puts each one where it belongs.
 - Which target gets which model: `lookOf` in `src/world/coast.js`. A mission can pick one with `look: 'coastgun'`.
-- Military sites only, and nobody in sight. All 34 pieces share one set of pictures: about 39,000 triangles and 3.7 MB.
+- Military sites only, and nobody in sight. All 34 pieces share one set of pictures: about 39,000 triangles and 2.2 MB once packed.
+
+## The land and the home port
+
+- `src/world/ground.js` draws the ground and works out grass, rock, sand and forest floor by itself. Its heights are `land()` in
+  `src/sim/land.js`, the same ones the flights are judged by. Only the mountains behind the last target are for show.
+- `src/world/plants.js` draws trees: real shapes within 190 m of the camera, flat pictures further off.
+- `src/world/harbour.js` lays out the home port round wherever the ship is, and takes it away when she sails. `put()` places a
+  piece: metres ahead along the quay, metres inland, and a turn. The quay's front is z = 0 and the pieces face +z, the water.
+- The lit windows in `lights()` follow the rows in `rooms()` of `harbour.py`. Change both together.
 
 ## The cruiser and the target ships
 
