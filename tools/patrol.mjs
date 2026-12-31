@@ -105,7 +105,7 @@ function thumb(f, how) {
   return { x: 0, y: Math.max(-0.6, Math.min(0.9, (want - f.y) * 0.03 - f.pitch * 0.6)), held: true };
 }
 for (const [name, p] of Object.entries(STAGE > 2 ? LATE : PLANS)) {
-  const sum = { won: 0, all: 0, hull: 0, fired: 0, t: 0, stopped: 0, struck: 0, gun: 0 },
+  const sum = { won: 0, all: 0, hull: 0, fired: 0, t: 0, stopped: 0, struck: 0, gun: 0, sunk: 0 },
     ends = {};
   for (let k = 0; k < TRIES; k++) {
     const mission = placed(open({ ...fresh(), at: AT, facts: FACTS })),
@@ -141,8 +141,9 @@ for (const [name, p] of Object.entries(STAGE > 2 ? LATE : PLANS)) {
     sum.t += run.t;
     sum.stopped += r.stopped;
     sum.struck += r.struck;
+    sum.sunk += r.sunk;
     for (const s of run.shots) ends[s.m.id + ' ' + s.end] = (ends[s.m.id + ' ' + s.end] || 0) + 1;
   }
   const a = v => (v / TRIES).toFixed(1);
-  console.log(`${name}: won ${sum.won}/${TRIES}, everything ${sum.all}, hull left ${a(sum.hull)}, fired ${a(sum.fired)}, ${a(sum.t)} s, stopped ${a(sum.stopped)} and took ${a(sum.struck)} in ${a(sum.gun)} s of defending`, ends);
+  console.log(`${name}: won ${sum.won}/${TRIES}, everything ${sum.all}, hull left ${a(sum.hull)}, sunk ${sum.sunk}, fired ${a(sum.fired)}, ${a(sum.t)} s, stopped ${a(sum.stopped)} and took ${a(sum.struck)} in ${a(sum.gun)} s of defending`, ends);
 }

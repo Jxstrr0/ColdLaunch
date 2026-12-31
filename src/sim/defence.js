@@ -14,6 +14,7 @@ import { GUNS, SIGHTS } from '../data/guns.js';
 import { THREATS } from '../data/threats.js';
 import { spot, floorAt } from './land.js';
 import { startCover, stepCover } from './cover.js';
+import { startDamage, radarOut } from './damage.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -30,7 +31,7 @@ export function startDefence(run) {
   run.gun = {
     kind,
     sight: SIGHTS[run.fit.includes('director') ? 'director' : 'ring'],
-    mounts: run.kit.mounts || [],
+    mounts: (run.kit.mounts || []).map(m => ({ ...m })), // out: hit, and being repaired
     mount: 0,
     manned: false,
     trigger: false,
@@ -46,6 +47,7 @@ export function startDefence(run) {
     crew: { t: 0 },
   };
   startCover(run);
+  startDamage(run);
 }
 export const inbound = run => run.threats.some(q => q.k.hurt);
 // The one to worry about: the one you picked on the scope, or else whatever is closest.
@@ -79,16 +81,16 @@ const bearing = (run, q) => {
   return { yaw: Math.atan2(q.z - g.z, q.x - g.x), pitch: Math.atan2(q.y - g.y, Math.hypot(q.x - g.x, q.z - g.z)) };
 };
 
-// Returns how much hull was lost.
+// Returns those that got through this time. Each knows where it hit: at, in the ship's own terms.
 export function stepDefence(run, dt) {
   listen(run, dt);
   for (const q of run.threats) come(run, q, dt);
   stepCover(run, dt);
   if (run.gun.mounts.length) lay(run, dt);
   shells(run, dt);
-  const lost = run.threats.reduce((a, q) => a + (q.end === 'struck' ? q.k.hurt : 0), 0);
+  const struck = run.threats.filter(q => q.end === 'struck');
   run.threats = run.threats.filter(q => !q.end);
-  return lost;
+  return struck;
 }
 
 // Has something happened that sends one our way?
@@ -173,6 +175,7 @@ function come(run, q, dt) {
     across = dx * Math.sin(a) - dz * Math.cos(a);
   if (Math.abs(along) < (run.kit.long || 76) / 2 && Math.abs(across) < (run.kit.wide || 14) / 2 && q.y < 14) {
     q.end = 'struck';
+    q.at = { x: along, y: q.y, z: (Math.sign(across) || 1) * (run.kit.wide || 12) * 0.5 };
     run.struck++;
     run.ev.push({ on: 'struck', q, n: k.hurt });
   } else if (q.t > 45) q.end = 'gone';
@@ -184,18 +187,19 @@ function lay(run, dt) {
     K = G.kind;
   if (!G.manned) crew(run, dt);
   // use the mount that can turn that way, and don't dither between the two
-  const off = i => Math.abs(wrap(G.want.yaw - run.ship.heading - G.mounts[i].face));
-  if (off(G.mount) > K.arc) {
-    const i = G.mounts.findIndex((m, i) => off(i) <= K.arc);
+  const can = i => !G.mounts[i].out && Math.abs(wrap(G.want.yaw - run.ship.heading - G.mounts[i].face)) <= K.arc;
+  if (!can(G.mount)) {
+    const i = G.mounts.findIndex((m, i) => can(i));
     if (i >= 0) G.mount = i;
   }
+  G.mute = !can(G.mount); // the only gun that could point there is broken
   G.want.pitch = clamp(G.want.pitch, K.down, K.up);
   G.yaw = wrap(G.yaw + clamp(wrap(G.want.yaw - G.yaw), -K.turn * dt, K.turn * dt));
   G.pitch += clamp(G.want.pitch - G.pitch, -K.turn * dt, K.turn * dt);
-  G.heat = Math.max(0, G.heat - K.cool * dt * (G.trigger && !G.hot ? 0.15 : 1));
+  G.heat = Math.max(0, G.heat - K.cool * dt * (G.trigger && !G.hot && !G.mute ? 0.15 : 1));
   if (G.hot && G.heat < 0.3) G.hot = false;
   G.next -= dt;
-  if (!G.trigger || G.hot || G.rounds <= 0) return void (G.next = Math.max(0, G.next));
+  if (!G.trigger || G.hot || G.mute || G.rounds <= 0) return void (G.next = Math.max(0, G.next));
   while (G.next <= 0 && G.rounds > 0 && !G.hot) {
     G.next += 1 / K.rate;
     shoot(run);
@@ -228,9 +232,10 @@ function crew(run, dt) {
   if (!q || (!q.k.hurt && q.t < 14)) return; // practice is yours first
   const L = leadOn(run, q),
     off = (q.luck ??= Math.random() * G.skill * (G.sight.lead ? 0.7 : 1)), // each time, they are out by this much, in radians
+    blind = radarOut(run) ? 1.5 : 1, // by eye alone they are further out
     a = q.ph + 0.25 * Math.sin(c.t * 1.7);
-  G.want.yaw = L.yaw + off * Math.cos(a);
-  G.want.pitch = L.pitch + off * 0.7 * Math.sin(a);
+  G.want.yaw = L.yaw + off * blind * Math.cos(a);
+  G.want.pitch = L.pitch + off * blind * 0.7 * Math.sin(a);
   G.trigger = q.d < 800 && q.d > 170 && c.t % 1.7 < 1; // too fast for them right at the end
 }
 // Roughly point the gun at what is coming, for when nobody's thumb is on it. Close, but not on.
