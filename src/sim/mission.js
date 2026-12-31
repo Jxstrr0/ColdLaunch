@@ -39,6 +39,7 @@ export const EVENTS = [
   'hull-low', // { }
   'last-missile', // { } the last hatch is empty
   'turn-home', // { }
+  'crippled', // { } the hull is gone, so she turns for home at once. This comes instead of turn-home
   'end', // { }
 ];
 // The launch, in seconds: hatch opens, missile is thrown out, tips over, lights, and is clear.
@@ -114,10 +115,10 @@ export function fire(run, i, m, plan) {
 }
 // Anything left to fire, now or soon?
 export const armed = run => run.hatches.some(h => h.state === 'ready' || h.state === 'loading');
-export function turnHome(run) {
+export function turnHome(run, why = 'turn-home') {
   if (run.home !== null) return;
   run.home = 0;
-  run.ev.push({ on: 'turn-home' });
+  run.ev.push({ on: why });
 }
 
 // Move everything on by dt. watched is the missile under the player's thumb, inp what the thumb is doing.
@@ -211,8 +212,8 @@ function shore(run, dt) {
 function hurt(run, n) {
   const was = run.hull;
   run.hull -= n;
-  if (was > 2 && run.hull <= 2) run.ev.push({ on: 'hull-low' });
-  if (run.hull <= 0) turnHome(run);
+  if (was > 2 && run.hull <= 2 && run.hull > 0) run.ev.push({ on: 'hull-low' });
+  if (run.hull <= 0) turnHome(run, 'crippled');
 }
 
 function fly(run, f, dt, inp) {
