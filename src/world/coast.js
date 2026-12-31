@@ -5,7 +5,7 @@ import * as T from 'three';
 import { scene, mesh, box, cyl, std, rnd, seed, con, conD, army, dark, red, pale } from './kit.js';
 import { land, river, spot } from '../sim/land.js';
 import { puff } from './fx.js';
-import { GLTFLoader } from '../../vendor/three/loaders/GLTFLoader.js';
+import { loader } from './models.js';
 import { mergeGeometries } from '../../vendor/three/utils/BufferGeometryUtils.js';
 const O = new T.Object3D(),
   C = new T.Color(),
@@ -18,7 +18,7 @@ export let coast = null; // the place on show: a list of sites from makePlace()
 // The model, once it is here: every piece by name, and the pictures for the ground.
 let kit = null;
 export const ready = Promise.all([
-  new GLTFLoader().loadAsync(new URL('../../assets/models/shore.glb', import.meta.url).href),
+  loader.loadAsync(new URL('../../assets/models/shore.glb', import.meta.url).href),
   ...['ground', 'scorch'].map(n => new T.TextureLoader().loadAsync(new URL(`../../assets/models/${n}.webp`, import.meta.url).href)),
 ])
   .then(([{ scene: model }, ...pics]) => {

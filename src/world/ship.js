@@ -8,7 +8,7 @@ import { SHIPS } from '../data/ships.js';
 import { heightAt, ride, wake } from './sea.js';
 import { span } from './sky.js';
 import { puff } from './fx.js';
-import { GLTFLoader } from '../../vendor/three/loaders/GLTFLoader.js';
+import { loader } from './models.js';
 export const ship = new T.Group();
 ship.rotation.order = 'YZX';
 scene.add(ship);
@@ -195,7 +195,6 @@ export let refits = 0;
 /** What you are serving on: its entry in data/ships.js. The cameras read long and view from it. */
 export let kit = SHIPS.boat;
 
-const loader = new GLTFLoader();
 /** A model from assets/models, ready to cast shadows. ships.js uses it too. */
 export const loadModel = name =>
   loader.loadAsync(new URL(`../../assets/models/${name}.glb`, import.meta.url).href).then(({ scene: model }) => {
