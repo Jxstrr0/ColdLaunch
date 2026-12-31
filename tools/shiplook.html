@@ -3,7 +3,7 @@
 <script type="module">
 // A bare page for looking at the ship in the game's own sea and light, without playing. tools/shiplook.mjs drives it.
 import * as T from 'three'; import * as W from '../src/world/index.js'; import { place } from '../src/world/ship.js';
-import * as coast from '../src/world/coast.js'; import { makePlace, spot, land } from '../src/sim/land.js';
+import * as plants from '../src/world/plants.js'; import * as coast from '../src/world/coast.js'; import { makePlace, spot, land } from '../src/sim/land.js';
 import * as sea from '../src/world/sea.js'; import * as sky from '../src/world/sky.js'; import * as fx from '../src/world/fx.js';
 const R = new T.WebGLRenderer({ canvas: c, antialias: true }); R.shadowMap.enabled = true; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
 R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); const cam = new T.PerspectiveCamera(50, innerWidth / innerHeight, .5, 6000); let clock = 0;
@@ -17,12 +17,12 @@ window.LOOK = async ({ weather = 'clearing', t = 3, eye, at, fov = 50, lids = []
 };
 // A target on shore, whole or hit, from eye (metres from it). crude: as the first missiles' camera shows it.
 window.SHORE = async ({ target, hit, weather = 'clearing', eye, at = [0, 6, 0], fov = 50, crude, t = 1, foe }) => {
-  const model = await W.shoreReady; W.setWeather(weather);
+  const model = await W.shoreReady && await W.landReady; W.setWeather(weather);
   const m = makePlace([{ L: 1900, seed: 1, ...target }])[0], [x, , z] = spot(m); W.build([m]); if (hit) m.dead = true, W.wreck(m);
   c.style.filter = crude ? 'grayscale(1) sepia(.35) contrast(1.25) brightness(1.05)' : '';
   cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(x + eye[0], Math.max(eye[1], land(m, x + eye[0], z + eye[2]) + 3), z + eye[2]); cam.lookAt(x + at[0], at[1], z + at[2]); cam.updateMatrixWorld();
   for (const end = clock + t; clock < end;) { clock += 1 / 15; coast.tick(1 / 15, clock, foe ? [{ x: x + foe[0], y: foe[1], z: z + foe[2] }] : []); fx.tick(1 / 15, clock, [], cam); }
-  sky.tick(1 / 15, clock, cam); sea.tick(1 / 15, clock, cam, coast.coast); W.shine(x, 0, z); R.render(W.scene, cam);
+  plants.tick(cam); sky.tick(1 / 15, clock, cam); sea.tick(1 / 15, clock, cam, coast.coast); W.shine(x, 0, z); R.render(W.scene, cam);
   return { model, calls: R.info.render.calls, triangles: R.info.render.triangles };
 };
 document.title = 'ready';

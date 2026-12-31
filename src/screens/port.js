@@ -37,6 +37,7 @@ export const port = {
     W.setShip(mission.ship);
     frame.era = mission.act?.n || 1; // each act jumps ahead some years, and so does the desk
     show.open(game.run);
+    W.dock(game.run.ship, /night|dusk|dawn|storm|fog/.test(mission.light));
     for (const h of game.run.hatches) W.loadMissile(h.b.frame); // so they are here before the first hatch opens
     W.setWeather?.({ light: mission.light, sea: mission.sea }, 0);
     warm();
@@ -70,6 +71,7 @@ export const actEnd = {
   name: 'port',
   enter() {
     const e = ending(save.story);
+    if (game.run) W.dock(game.run.ship, true);
     ashore();
     sheet(`<h1 class="con-plate">${e.title}</h1>${talk(e.lines, PEOPLE)}`, next('Go on'));
     on('#next', () => go(port));

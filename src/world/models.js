@@ -16,3 +16,33 @@ export const loader = {
 };
 /** Call fn with every model as it arrives, before anyone uses it. camera.js gets the graphics chip ready for it there. */
 export const onModel = fn => (warm = fn);
+
+/** Every piece of a file made small by tools/blender/pack.py, by name, with its points back in metres. They are nested as in the file. */
+export function unpack(model) {
+  const pieces = {};
+  model.traverse(q => {
+    if (!q.isMesh) return;
+    pieces[q.name] = q;
+    const { position: p, normal: n, uv } = q.geometry.attributes,
+      k = q.userData.metres,
+      wide = (a, size, k = 1) => {
+        const out = new Float32Array(a.count * size);
+        for (let i = 0; i < a.count; i++) {
+          out[i * size] = a.getX(i) * k;
+          out[i * size + 1] = a.getY(i) * k;
+          if (size > 2) out[i * size + 2] = a.getZ(i) * k;
+        }
+        return new T.BufferAttribute(out, size);
+      };
+    if (!k) return;
+    q.geometry.setAttribute('position', wide(p, 3, k));
+    q.geometry.setAttribute('normal', wide(n, 3));
+    q.geometry.setAttribute('uv', wide(uv, 2));
+    q.geometry.boundingSphere = q.geometry.boundingBox = null;
+  });
+  return pieces;
+}
+/** Give back the graphics memory of some paints' pictures. They are sent again by themselves the next time they are drawn. */
+export const forget = (...paints) => {
+  for (const p of paints) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) p[k]?.dispose();
+};
