@@ -5,7 +5,7 @@
 // that gets through can sink her. Then run.damage.lost counts the seconds until run.sunk.
 //
 //   run.damage = {
-//     hits: [{ x, z, y, n, side, t }]   where she was hit, in metres from her middle: x ahead, z to starboard. For the picture
+//     hits: [{ x, z, y, big, side, t }]   where she was hit, in metres from her middle: x ahead, z to starboard. For the picture
 //     out: [{ kind, i, name, left, need }]   what is broken, in the order it will be repaired. kind: hatch, gun or radar
 //     lean     how far she leans, in radians, to starboard if positive
 //     pace     her speed, as a share of full speed
@@ -22,7 +22,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function startDamage(run) {
   run.damage = { hits: [], out: [], lean: 0, pump: 0, pace: 1, lost: null };
-  run.sunk = false;
+  run.beaten = run.sunk = false; // beaten: one more shell would be too many, so she went home
 }
 export const isOut = (run, kind, i) => run.damage.out.some(o => o.kind === kind && (i === undefined || o.i === i));
 export const radarOut = run => isOut(run, 'radar');
@@ -70,7 +70,7 @@ export function hit(run, n, at, big) {
     side = Math.sign(at.z) || 1;
   if (D.lost !== null) return false;
   run.hull = Math.max(big ? 0 : Math.min(1, was), was - n);
-  D.hits.push({ ...at, n: big ? Math.max(2, n) : 1, side, t: run.t });
+  D.hits.push(Object.assign(at, { big, side, t: run.t })); // the same object as in the event, so the bang goes where the mark is
   D.pump += (side * n * 0.3) / run.kit.hull;
   if (run.hull <= 0) {
     D.lost = 0;
@@ -82,7 +82,7 @@ export function hit(run, n, at, big) {
   if (was > 2 && run.hull <= 2) run.ev.push({ on: 'hull-low' });
   if (Math.random() < K.odds) knockOut(run, at, K.fix);
   if (Math.random() < K.more) knockOut(run, at, K.fix);
-  return !big && run.hull <= 1;
+  return !big && (run.beaten = run.hull <= 1);
 }
 
 export function stepDamage(run, dt) {
@@ -96,7 +96,7 @@ export function stepDamage(run, dt) {
     return;
   }
   // the pumps win back most of a lean, but not all of it
-  const rest = D.hits.reduce((a, h) => a + h.side * h.n, 0) * (0.09 / run.kit.hull);
+  const rest = D.hits.reduce((a, h) => a + h.side * (h.big ? 2 : 1), 0) * (0.09 / run.kit.hull);
   D.pump = ease(D.pump, rest, 0.03);
   D.lean = ease(D.lean, Math.max(-0.17, Math.min(0.17, D.pump)), 0.3);
   D.pace = ease(D.pace, run.hull / run.kit.hull < BAD ? SLOW : 1, 0.15);

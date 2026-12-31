@@ -67,6 +67,10 @@
 
 /* The gun's own messages go low in the window, because voices come in at the top. */
 #over .gun-view .call { top: auto; bottom: 64px; }
+/* With room to spare, above the ring: the barrels fill the bottom of a wide window. */
+@media (min-width: 760px) and (min-aspect-ratio: 1/1) and (min-height: 600px) {
+  #over .gun-view .call { top: 13%; bottom: auto; }
+}
 
 /* A tall desk, beside the window on a wide screen: stack things and make them bigger. */
 @container (min-height: 470px) {

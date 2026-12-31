@@ -37,7 +37,7 @@ function draw(run) {
     `<h1 class="con-plate">${TITLE[end.grade]}</h1>${talk(end.lines, PEOPLE)}
     <div class="con-screen facts"><span>Destroyed</span><b>${down.join(', ') || 'Nothing'}</b>
       ${lost.length ? `<span>Still standing</span><b class="bad">${lost.join(', ')}</b>` : ''}
-      <span>Hull</span><b class="${run.hull < 3 ? 'bad' : ''}">${Math.max(0, run.hull)} of ${run.kit.hull}</b>
+      <span>Hull</span><b class="${run.hull < 3 ? 'bad' : ''}">${Math.max(0, run.hull)} of ${run.kit.hull}${run.beaten ? ', forced home' : ''}</b>
       <span>Learned from ${S.length} ${S.length === 1 ? 'missile' : 'missiles'}</span><b>${data} data</b></div>
     ${
       S.length

@@ -4,6 +4,7 @@ import { scene, mesh, box, cyl, std, rv, glow, dark, pale } from './kit.js';
 import { ship, mounts, refits } from './ship.js';
 import { sway } from '../sim/defence.js';
 import * as cover from './cover.js';
+import { woundAt } from './damage.js';
 import { puff, blast, splash, chunk } from './fx.js';
 const O = new T.Object3D(),
   V = new T.Vector3(),
@@ -136,5 +137,9 @@ export function happened(e) {
     for (let i = 0; i < 6; i++) chunk(q.x, q.y, q.z, 0.8 + Math.random(), '#2b3130', [q.vx * 0.5 + rv(30), 8 + rv(20), q.vz * 0.5 + rv(30)]);
     if (q.y < 25) splash(q.x + q.vx * 0.2, q.z + q.vz * 0.2, 1.3);
   }
-  if (e.on === 'struck') blast(q.x, Math.max(5, q.y), q.z, 1.2, ['#7f8f90', '#7c3f2e', '#2b3130']), splash(q.x, q.z, 1.6);
+  if (e.on === 'struck') {
+    const at = woundAt(q.at);
+    blast(at.x, at.y, at.z, 1.2, ['#7f8f90', '#7c3f2e', '#2b3130']);
+    splash(q.x, q.z, 1.6);
+  }
 }

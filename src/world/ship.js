@@ -9,6 +9,7 @@ import { heightAt, ride, wake } from './sea.js';
 import { span } from './sky.js';
 import { puff } from './fx.js';
 import { loader } from './models.js';
+import { scarred } from './scars.js';
 export const ship = new T.Group();
 ship.rotation.order = 'YZX';
 scene.add(ship);
@@ -46,6 +47,8 @@ export const from = (x, y, z, out = new T.Vector3()) => {
 // Put the ship where the captain has it. moved is how far it went this frame, for the wake.
 const V = new T.Vector3(),
   sit = { y: 0, pitch: 0, roll: 0 };
+/** What damage does to how she lies: lean to starboard and nose up in radians, down in metres. Set by damage.js. */
+export const hurt = { lean: 0, nose: 0, down: 0 };
 let last = 0;
 export function place({ x, z, heading }, moved, clock) {
   // She heaves and rolls on the waves under her, but heavily: a hull this long doesn't follow every bump.
@@ -57,8 +60,8 @@ export function place({ x, z, heading }, moved, clock) {
   sit.y += (r.y * 0.8 - sit.y) * k;
   sit.pitch += (r.pitch * 0.75 - sit.pitch) * k;
   sit.roll += (r.roll * 0.6 - sit.roll) * k;
-  ship.position.set(x, sit.y, z);
-  ship.rotation.set(sit.roll, -heading, sit.pitch);
+  ship.position.set(x, sit.y - hurt.down, z);
+  ship.rotation.set(sit.roll + hurt.lean, -heading, sit.pitch + hurt.nose);
   wake(x, z, heading, moved, long, wide);
   aboard.radars.forEach((r, i) => (r.rotation.y = clock * [1.6, -0.9, 0.35, 0.5][i]));
   const wash = (x, y, z, r, life, c0, c1, up, side, grow) => {
@@ -196,13 +199,14 @@ export let refits = 0;
 export let kit = SHIPS.boat;
 
 /** A model from assets/models, ready to cast shadows. ships.js uses it too. */
-export const loadModel = name =>
+export const loadModel = (name, mark) =>
   loader.loadAsync(new URL(`../../assets/models/${name}.glb`, import.meta.url).href).then(({ scene: model }) => {
     model.traverse(o => {
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = true;
       o.material.side = T.FrontSide;
       if (o.material.map) o.material.map.anisotropy = 4;
+      if (mark) mark(o.material);
     });
     return model;
   });
@@ -224,7 +228,7 @@ export async function setShip(name) {
   wanted = name;
   if (!KITS[name]) {
     KITS[name] = { group: null, lids: [], radars: [] };
-    KITS[name].loaded = loadModel(name)
+    KITS[name].loaded = loadModel(name, scarred)
       .then(model => {
         const at = n => model.getObjectByName(n);
         for (const { node } of SHIPS[name].mounts) pivot(at(node)), pivot(at(node + '_barrels'));
@@ -259,6 +263,7 @@ export const ready = loader
         const { geometry, material } = model.getObjectByName(name);
         material.side = T.FrontSide;
         material.map.anisotropy = 4;
+        scarred(material);
         return mesh(geometry, material, new T.Group());
       },
       // Empties a pivot of its plain shapes, moves it to where the model has it, and fills it again.

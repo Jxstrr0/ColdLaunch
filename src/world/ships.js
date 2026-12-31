@@ -44,7 +44,7 @@ const orange = std('#d8702a'),
   raft = new T.TorusGeometry(1.7, 0.6, 6, 12).rotateX(Math.PI / 2),
   tent = new T.ConeGeometry(1.6, 1.5, 8),
   boat = new T.CapsuleGeometry(1.1, 4.5, 3, 8).rotateZ(Math.PI / 2);
-function boatsAway(s) {
+export function boatsAway(s) {
   s.boats = [0, 1, 2, 3, 4].map(i => {
     const g = new T.Group();
     if (i) mesh(raft, black, g, 0, 0.3, 0), mesh(tent, orange, g, 0, 1.2, 0);
@@ -117,7 +117,8 @@ function burn(s, dt) {
     if (m.dead && s.age < 60) puff(at.x + rv(9) * size, at.y + 1, at.z + rv(8) * size, 1.3 * size, 0.7, '#ffcf6a', '#d9481c', [3, 12, rv(3)], 0.9);
   }
 }
-function lower(s, dt, clock, x, z) {
+// The player's own ship uses this too. s: { m: { heading, hull: { wide } }, down, boats }
+export function lower(s, dt, clock, x, z) {
   if (s.down < 0.12) return;
   if (!s.boats) boatsAway(s);
   const c = Math.cos(s.m.heading),

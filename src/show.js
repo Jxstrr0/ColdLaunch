@@ -33,7 +33,7 @@ export function frame(run, dt) {
   A.sail(dt);
   for (const h of run.hatches) if (h.state === 'loading') loading.add(h);
     else if (loading.delete(h)) A.load();
-  for (const h of run.hatches) if (h.state !== 'opening') W.hatch(h.i, h.state === 'empty' ? 1 : 0);
+  for (const h of run.hatches) if (h.state !== 'opening') W.hatch(h.i, h.state === 'empty' ? 1 : h.state === 'out' ? 0.12 : 0);
   for (const l of run.launches) if (l.t > 0) lift(run, l, dt);
   for (const f of run.flights) air(f, dt);
   if (!game.f || game.f.end) A.air(0, 0.1);
@@ -173,22 +173,23 @@ function happen(run, e) {
   }
   if (e.on === 'target-hit' || e.on === 'miss' || e.on === 'hurt') ended(e.f);
   if (e.on === 'splash' || e.on === 'shiphit') {
-    const s = run.ship,
-      near = e.on === 'shiphit' ? 14 : 90;
+    const s = run.ship;
     A.far(e.target && { x: e.target.L, z: spot(e.target)[2] });
     if (e.on === 'splash') {
-      const at = { x: s.x + 30 + rnd(near), z: s.z + rnd(near * 1.6) };
+      const at = { x: s.x + 30 + rnd(90), z: s.z + rnd(144) };
       W.splash(at.x, at.z, 1.5);
       A.splash(0.9, at);
     } else {
-      W.blast(s.x + rnd(near), 7, s.z + rnd(near), 0.5, ['#7f8f90', '#7c3f2e']);
+      const at = W.woundAt(e.at);
+      W.blast(at.x, at.y, at.z, 0.5, ['#7f8f90', '#7c3f2e']);
       feel.quake = 1.4;
       game.struck = 1.6;
       A.hit(0.75);
       if (navigator.vibrate) navigator.vibrate(120);
     }
   }
-  radio.call(e.on, { n: e.n, target: e.target?.id });
+  // once she is beaten, only what happens next matters
+  if ((!run.beaten && run.damage.lost === null) || (e.on !== 'shiphit' && e.on !== 'struck')) radio.call(e.on, { n: e.n, target: e.target?.id });
 }
 
 // A missile's last moment, wherever you are looking.
