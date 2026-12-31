@@ -61,23 +61,14 @@ export function tick(dt, run) {
     if (!o?.turn) return;
     for (const part of o.turn.children) if (part.isMesh) part.visible = !(i === G.mount && G.sighting);
     if (m.out) return void (o.tip.rotation.z += (-0.09 - o.tip.rotation.z) * Math.min(1, dt * 2)); // hit: it stops where it was and droops
-    const on = i === G.mount,
-      w = on ? sway(run) : null,
-      ease = on ? 1 : Math.min(1, dt * 2); // the idle one drifts back to looking straight ahead or astern
-    let yaw = -m.face,
-      pitch = 0;
-    if (on) {
-      // the ship leans, the barrels don't: turn the aim into the ship's own terms
-      const p = G.pitch + w.pitch,
-        a = G.yaw + w.yaw;
-      V.set(Math.cos(p) * Math.cos(a), Math.sin(p), Math.cos(p) * Math.sin(a)).applyQuaternion(Q.copy(ship.quaternion).invert());
-      yaw = Math.atan2(-V.z, V.x);
-      pitch = Math.asin(V.y);
-    }
-    const was = o.turn.rotation.y;
-    o.turn.rotation.y = was + Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was)) * ease;
-    o.tip.rotation.z += (pitch - o.tip.rotation.z) * ease;
-    if (on) G.lift = o.tip.getWorldPosition(V).y - m.y;
+    // the ship leans, the barrels don't: turn the aim into the ship's own terms
+    const w = sway(run),
+      p = G.pitch + w.pitch,
+      a = run.ship.heading + m.face + m.yaw + w.yaw;
+    V.set(Math.cos(p) * Math.cos(a), Math.sin(p), Math.cos(p) * Math.sin(a)).applyQuaternion(Q.copy(ship.quaternion).invert());
+    o.turn.rotation.y = Math.atan2(-V.z, V.x);
+    o.tip.rotation.z = Math.asin(V.y);
+    if (i === G.mount) G.lift = o.tip.getWorldPosition(V).y - m.y;
   });
   cover.tick(dt, run);
   // muzzle flash, a tongue of fire and a wisp of smoke

@@ -159,7 +159,7 @@ export function makeGunStation(el, { view }) {
     G.manned = !theirs;
     if (theirs) return;
     G.trigger = (held && thumb.t > 0.1) || keys.has(' ');
-    if (thumb.up > 0.7) swing(run);
+    if (thumb.up > (near ? 0.7 : 4)) swing(run);
   }
 
   function frame(dt, cam) {
@@ -191,7 +191,7 @@ export function makeGunStation(el, { view }) {
   }
   const at = (node, x, y) => (node.style.transform = `translate(${(((x + 1) / 2) * size.w).toFixed(1)}px,${(((1 - y) / 2) * size.h).toFixed(1)}px)`);
   function draw(dt, G, q, lead, g, cam, outside) {
-    if ((said -= dt) < 0) say(G.mute ? 'This gun is out. The crew is on it.' : G.rounds <= 0 ? 'Out of shells' : G.hot ? 'Too hot. Let it cool.' : '', 0);
+    if ((said -= dt) < 0) say(G.mute ? 'Both guns are out. The crew is on it.' : G.short ? 'The other gun is out. This one can’t turn that far.' : G.rounds <= 0 ? 'Out of shells' : G.hot ? 'Too hot. Let it cool.' : '', 0);
     put('hot', G.hot, () => (shown.heat = null));
     put('heat', Math.round(Math.min(1, G.heat) * 50), v => heat(v * 2, G.hot ? 'TOO HOT' : ''));
     put('rounds', G.rounds, count);
@@ -255,11 +255,11 @@ export function makeGunStation(el, { view }) {
     c.setTransform(k, 0, 0, k, r * k, r * k);
     c.clearRect(-r, -r, w, w);
     const up = -Math.PI / 2,
-      face = up + G.mounts[G.mount].face;
+      { face, arc } = G.mounts[G.mount];
     c.fillStyle = '#ffb44d1c'; // where this mount can turn, out to where shells burn out
     c.beginPath();
     c.moveTo(0, 0);
-    c.arc(0, 0, ((G.kind.speed * G.kind.life) / FAR) * r, face - G.kind.arc, face + G.kind.arc);
+    c.arc(0, 0, ((G.kind.speed * G.kind.life) / FAR) * r, up + face - arc, up + face + arc);
     c.fill();
     c.strokeStyle = '#ffb44d55';
     c.lineWidth = 1;

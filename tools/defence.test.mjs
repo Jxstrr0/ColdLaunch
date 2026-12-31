@@ -1,7 +1,7 @@
 // Checks the ship's guns and what comes at her.  node tools/defence.test.mjs
 import { startRun, stepRun, result } from '../src/sim/mission.js';
 import { cover, covers } from '../src/sim/cover.js';
-import { FITS, SAMS } from '../src/data/guns.js';
+import { FITS, GUNS, SAMS } from '../src/data/guns.js';
 import { nearest, leadOn } from '../src/sim/defence.js';
 import { SHIPS } from '../src/data/ships.js';
 import { THREATS } from '../src/data/threats.js';
@@ -49,6 +49,16 @@ ok('holding the trigger overheats the gun', run.gun.fired > 30 && run.gun.fired 
 run = go([]);
 sail(run, 3, r => (idle(r), (r.gun.want.yaw = r.ship.heading + Math.PI)));
 ok('the stern mount takes over astern', run.gun.mount === 1);
+for (const [n, s] of Object.entries(SHIPS)) if (s.mounts?.length > 1) ok(`${n}: her guns cover the whole way round`, s.mounts.reduce((a, m) => a + (m.arc ?? GUNS[s.gun].arc), 0) > Math.PI + 0.3);
+// Swing it all over the place, on a whole ship and on one with a gun out: it must never point through her.
+const off = r => Math.abs(Math.atan2(Math.sin(r.gun.yaw - r.ship.heading - r.gun.mounts[r.gun.mount].face), Math.cos(r.gun.yaw - r.ship.heading - r.gun.mounts[r.gun.mount].face)));
+for (const out of [null, 0, 1]) {
+  run = go([]);
+  if (out !== null) run.gun.mounts[out].out = true;
+  let far = -9, wrong = 0;
+  sail(run, 40, r => (idle(r), (r.gun.want.yaw = r.ship.heading + Math.floor(r.t / 2) * 2.3), (far = Math.max(far, off(r) - r.gun.mounts[r.gun.mount].arc)), r.t > 0.1 && (wrong ||= r.gun.mount === out)));
+  ok(`it never aims through the ship (${out === null ? 'both guns' : ['bow', 'stern'][out] + ' gun out'})`, far < 0.01 && !wrong);
+}
 run = go([low]);
 for (const h of run.hatches) h.state = 'empty';
 ok('the patrol is not over while something is inbound', (sail(run, 10, idle), !run.done) && (sail(run, 60, idle), run.done));

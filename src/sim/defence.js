@@ -31,7 +31,7 @@ export function startDefence(run) {
   run.gun = {
     kind,
     sight: SIGHTS[run.fit.includes('director') ? 'director' : 'ring'],
-    mounts: (run.kit.mounts || []).map(m => ({ ...m })), // out: hit, and being repaired
+    mounts: (run.kit.mounts || []).map(m => ({ arc: kind.arc, ...m, yaw: 0 })), // yaw: how far it is turned from its face. out: hit, and being repaired
     mount: 0,
     manned: false,
     trigger: false,
@@ -48,6 +48,18 @@ export function startDefence(run) {
   };
   startCover(run);
   startDamage(run);
+  rest(run);
+  for (const m of run.gun.mounts) m.yaw = turned(run, m);
+}
+// How far a mount has to turn from its face to point where the gun is wanted. It stops short of aiming through the ship.
+const turned = ({ gun: G, ship }, m) => clamp(wrap(G.want.yaw - ship.heading - m.face), -m.arc, m.arc);
+// Nothing coming: level, and out over the water on the side the coast is (it lies towards +x). Not along her own deck.
+function rest(run) {
+  const G = run.gun,
+    s = -Math.sin(run.ship.heading);
+  if (!G.side || Math.abs(s) > 0.2) G.side = s < 0 ? -1 : 1;
+  G.want.yaw = run.ship.heading + G.side * 1.2;
+  G.want.pitch = 0.05;
 }
 export const inbound = run => run.threats.some(q => q.k.hurt);
 // The one to worry about: the one you picked on the scope, or else whatever is closest.
@@ -187,14 +199,22 @@ function lay(run, dt) {
     K = G.kind;
   if (!G.manned) crew(run, dt);
   // use the mount that can turn that way, and don't dither between the two
-  const can = i => !G.mounts[i].out && Math.abs(wrap(G.want.yaw - run.ship.heading - G.mounts[i].face)) <= K.arc;
-  if (!can(G.mount)) {
-    const i = G.mounts.findIndex((m, i) => can(i));
+  const can = m => !m.out && Math.abs(wrap(G.want.yaw - run.ship.heading - m.face)) <= m.arc;
+  if (!can(G.mounts[G.mount])) {
+    let i = G.mounts.findIndex(can);
+    if (i < 0 && G.mounts[G.mount].out) i = G.mounts.findIndex(m => !m.out);
     if (i >= 0) G.mount = i;
   }
-  G.mute = !can(G.mount); // the only gun that could point there is broken
+  const M = G.mounts[G.mount];
+  G.mute = !!M.out; // both guns are broken
+  G.short = !G.mute && !can(M); // the only gun that could point there is broken
+  if (G.short && !G.manned) G.trigger = false;
+  // Both crews follow the aim, so the other gun is ready when it takes over. Each turns within its own arc, the long way
+  // round if it must.
+  for (const m of G.mounts) if (!m.out) m.yaw += clamp(turned(run, m) - m.yaw, -K.turn * dt, K.turn * dt);
+  if (!can(M)) G.want.yaw = run.ship.heading + M.face + turned(run, M);
   G.want.pitch = clamp(G.want.pitch, K.down, K.up);
-  G.yaw = wrap(G.yaw + clamp(wrap(G.want.yaw - G.yaw), -K.turn * dt, K.turn * dt));
+  G.yaw = wrap(run.ship.heading + M.face + M.yaw);
   G.pitch += clamp(G.want.pitch - G.pitch, -K.turn * dt, K.turn * dt);
   G.heat = Math.max(0, G.heat - K.cool * dt * (G.trigger && !G.hot && !G.mute ? 0.15 : 1));
   if (G.hot && G.heat < 0.3) G.hot = false;
@@ -229,7 +249,8 @@ function crew(run, dt) {
     c = G.crew;
   c.t += dt;
   G.trigger = false;
-  if (!q || (!q.k.hurt && q.t < 14)) return; // practice is yours first
+  if (!q) return rest(run);
+  if (!q.k.hurt && q.t < 14) return; // practice is yours first
   const L = leadOn(run, q),
     off = (q.luck ??= Math.random() * G.skill * (G.sight.lead ? 0.7 : 1)), // each time, they are out by this much, in radians
     blind = radarOut(run) ? 1.3 : 1, // by eye alone they are further out
@@ -238,10 +259,10 @@ function crew(run, dt) {
   G.want.pitch = L.pitch + off * blind * 0.7 * Math.sin(a);
   G.trigger = q.d < 800 && q.d > 170 && c.t % 1.7 < 1; // too fast for them right at the end
 }
-// Roughly point the gun at what is coming, for when nobody's thumb is on it. Close, but not on.
+// Roughly point the gun at what is coming, for when nobody's thumb is on it. Close, but not on. Nothing? Back to rest.
 export function swing(run, now = false) {
   const q = nearest(run);
-  if (!q) return;
+  if (!q) return rest(run);
   const b = bearing(run, q),
     G = run.gun;
   if (Math.hypot(wrap(b.yaw - G.want.yaw), b.pitch - G.want.pitch) < (now ? 0.06 : 0.16)) return;
