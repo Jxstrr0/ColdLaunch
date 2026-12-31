@@ -12,6 +12,8 @@ const AMBER = '#ffb44d',
   RED = '#f0583a',
   MINE = '#fff1d0';
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+// A heading as an angle on the page, where the coast (+x) is up.
+const turned = h => Math.atan2(-Math.cos(h), Math.sin(h));
 const km = d => (d / 1000).toFixed(1) + ' km';
 const told = m => m.report || { x: m.L, z: river(m, m.L) };
 
@@ -114,18 +116,24 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       if (m.off) ring(p, m.off, [3, 3], '#ffb44d26');
       g.fillStyle = m.friendly ? '#9fd6c4' : AMBER;
       g.beginPath();
-      if (m.kind === 'ship') g.ellipse(X(p), Y(p), 8, 3.5, 0, 0, 7);
+      if (m.kind === 'ship') g.ellipse(X(p), Y(p), 8, 3.5, turned(m.heading), 0, 7);
       else g.rect(X(p) - 5, Y(p) - 5, 10, 10);
       g.fill();
-      if (m.moves) {
-        const to = { x: p.x, z: p.z + (m.moves === true ? 7 : m.moves) * 60 }; // where it will be in a minute
+      if (m.moves && !(m.kind === 'ship' && !m.way)) {
+        // an arrow to where it will be in a minute
+        const [h, v] = m.kind === 'ship' ? [m.heading, m.way] : [Math.PI / 2, m.moves === true ? 7 : m.moves],
+          L = v * 60 * k;
+        g.save();
+        g.translate(X(p), Y(p));
+        g.rotate(turned(h));
         g.beginPath();
-        g.moveTo(X(p) + 9, Y(p));
-        g.lineTo(X(to), Y(to));
-        g.lineTo(X(to) - 5, Y(to) - 4);
-        g.moveTo(X(to), Y(to));
-        g.lineTo(X(to) - 5, Y(to) + 4);
+        g.moveTo(9, 0);
+        g.lineTo(L, 0);
+        g.lineTo(L - 5, -4);
+        g.moveTo(L, 0);
+        g.lineTo(L - 5, 4);
         g.stroke();
+        g.restore();
       }
       // its name, unless that would land on top of another one
       const w = g.measureText(m.name || '').width,
