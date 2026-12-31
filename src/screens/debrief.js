@@ -22,7 +22,7 @@ export const debrief = {
     topBar();
     draw(run);
   },
-  camera: (dt, t) => aroundShip(2.4 + Math.sin(t * 0.12) * 0.2 + orbit.a, 84, 20, -19),
+  camera: (dt, t) => aroundShip(2.4 + Math.sin(t * 0.12) * 0.2 + orbit.a, 84, 20),
 };
 function draw(run) {
   const S = run.shots,

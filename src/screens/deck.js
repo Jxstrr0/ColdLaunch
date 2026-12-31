@@ -58,7 +58,7 @@ export const deck = {
   },
   camera(dt, t) {
     // Look over the ship at the coast, whichever way she is heading.
-    aroundShip(Math.PI + 0.45 - game.run.ship.heading + orbit.a, innerWidth >= 900 ? 66 : 88, 24, -13);
+    aroundShip(Math.PI + 0.45 - game.run.ship.heading + orbit.a, innerWidth >= 900 ? 66 : 88, 24);
     tags();
   },
 };
@@ -128,7 +128,7 @@ function tags() {
     if (!m || m.dead) return void (e.style.display = 'none');
     const [x, y, z] = spot(m);
     V.set(x, y + 40, z).project(cam);
-    const on = V.z < 1 && Math.abs(V.x) < 1.1 && V.y < 0.8 && V.y > -0.2;
+    const on = V.z < 1 && Math.abs(V.x) < 0.75 && V.y < 0.62 && V.y > -0.2;
     e.style.display = on ? '' : 'none';
     e.textContent = m.name;
     e.className = m === game.target ? 'tag on' : 'tag';

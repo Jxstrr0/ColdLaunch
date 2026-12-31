@@ -44,15 +44,19 @@ const lens = fov => {
   cam.up.set(0, 1, 0);
 };
 
-// Round the ship, looking at it from angle a (0 is dead ahead of the bow). lift leaves room for the card below.
-export function aroundShip(a, dist, high, lift) {
+// Round the ship, looking at it from angle a (0 is dead ahead of the bow). The ship sits in the middle of whatever
+// the card below leaves free, and further off when that is only a strip.
+export function aroundShip(a, dist, high) {
+  const free = wide() ? 1 : 1 - $('#sheet').offsetHeight / innerHeight;
+  dist *= Math.max(1, 0.5 / free);
+  high *= Math.max(1, 0.5 / free);
   const c = Math.cos(a) * dist,
     s = Math.sin(a) * dist;
   from(c, high, s, cam.position);
   cam.position.y += jog(feel.quake);
   lens(58);
-  from(3, wide() ? 9 : lift, 0, V);
-  cam.lookAt(V);
+  cam.lookAt(from(3, 9, 0, V));
+  cam.rotateX(-Math.atan((1 - free) * Math.tan((cam.fov * Math.PI) / 360)));
   if (wide()) cam.translateX(-11);
 }
 // The launch, seen from off the bow, from the seaward side so the coast is behind the ship.

@@ -30,7 +30,7 @@ export const loadout = {
     shown = null;
   },
   camera(dt, t) {
-    aroundShip(1.02 + (calm ? 0 : Math.sin(t * 0.22) * 0.3) + orbit.a, innerWidth >= 900 ? 60 : 76, 23, -19);
+    aroundShip(1.02 + (calm ? 0 : Math.sin(t * 0.22) * 0.3) + orbit.a, innerWidth >= 900 ? 60 : 76, 23);
     const wide = innerWidth >= 900,
       s = game.run.ship;
     W.from(wide ? 9 : 5, (wide ? 19.5 : 17) + Math.sin(t * 0.9) * 0.3, 9, shown.group.position);

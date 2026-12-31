@@ -24,7 +24,7 @@ let errors = 0;
 p.setDefaultTimeout(8000);
 p.on('console', m => m.type() !== 'log' && !/GPU stall|GL Driver/.test(m.text()) && (errors++, console.log(m.type(), m.text().slice(0, 300))));
 p.on('pageerror', e => (errors++, console.log('ERR', e.message, e.stack?.slice(0, 500))));
-await p.addInitScript(() => (window.requestAnimationFrame = f => ((window.__raf = f), 1)));
+await p.addInitScript(() => (window.requestAnimationFrame = () => 1));
 await p.goto(`http://localhost:${srv.address().port}/`);
 await p.waitForFunction(() => window.GAME && !document.querySelector('#boot'), null, { polling: 200, timeout: 60000 });
 await p.waitForTimeout(300);
@@ -32,7 +32,15 @@ await p.waitForTimeout(300);
 const T0 = Date.now();
 let n = 0;
 const shot = async l => {
-    await p.evaluate(() => ((GAME.blind = false), GAME.frame(0.001)));
+    // Headless Chromium sometimes leaves the 3D picture out behind a scrolling card, so show a copy of it as the page's background.
+    await p.evaluate(async () => {
+      GAME.blind = false;
+      GAME.frame(0.001);
+      const c = document.querySelector('#c');
+      document.body.style.background = `url(${c.toDataURL()}) 0 0 / 100% 100%`;
+      c.style.visibility = 'hidden';
+      await new Promise(r => setTimeout(r, 60));
+    });
     if (process.env.TIME) console.log(l, ((Date.now() - T0) / 1000).toFixed(1));
     await p.screenshot({ path: `${out}/${String(n++).padStart(2, '0')}-${l}.jpg`, type: 'jpeg', quality: 85 });
   },

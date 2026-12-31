@@ -19,13 +19,14 @@ export const on = (q, fn) =>
         fn(e.dataset);
       }),
   );
-// The top bar: pills on the left, then any buttons [id, label, action], then sound.
+// The top bar: hull at sea or data on a card, then any buttons [id, label, action], then sound.
 export function topBar(buttons = [], pills = true) {
   const run = game.run;
   $('#top').innerHTML =
     (pills
-      ? `<div class="pill">Data ${save.lab.data}</div>` +
-        (run ? `<div class="pill ${run.hull < 3 ? 'bad' : ''}">Hull ${Math.max(0, run.hull)}</div>` : '')
+      ? screen.name === 'deck'
+        ? `<div class="pill ${run.hull < 3 ? 'bad' : ''}">Hull ${Math.max(0, run.hull)}</div>`
+        : `<div class="pill">Data ${save.lab.data}</div>`
       : '') +
     `<div class="right">${buttons.map(([id, label]) => `<button id="${id}">${label}</button>`).join('')}` +
     `<button id="snd">${A.on ? 'Sound on' : 'Sound off'}</button></div>`;

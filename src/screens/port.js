@@ -28,7 +28,7 @@ export const port = {
     mission.port?.length ? scene(mission) : briefing(mission);
   },
   camera(dt, t) {
-    aroundShip(1.02 + Math.sin(t * 0.12) * 0.2 + orbit.a, 78, 21, -19);
+    aroundShip(1.02 + Math.sin(t * 0.12) * 0.2 + orbit.a, 78, 21);
   },
 };
 function scene(m) {
