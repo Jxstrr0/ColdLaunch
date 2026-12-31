@@ -21,7 +21,8 @@ export const debrief = {
     end = record(save.story, result(run));
     save.story = end.state;
     keep();
-    pick = run.shots.find(f => f.end !== 'hit') || run.shots[0];
+    const S = ended(run);
+    pick = S.find(f => f.end !== 'hit') || S[0];
     ashore();
     draw(run);
     A.weather('calm', run.mission.light); // alongside again
@@ -29,8 +30,10 @@ export const debrief = {
   },
   camera: (dt, t) => aroundShip(2.4 + Math.sin(t * 0.12) * 0.2 + orbit.a, 84, 20),
 };
+// If she was lost, some may still have been on their way.
+const ended = run => run.shots.filter(f => f.end);
 function draw(run) {
-  const S = run.shots,
+  const S = ended(run),
     data = S.reduce((a, f) => a + (f.taught?.got || 0), 0),
     lost = run.sites.filter(m => m.must && !m.dead).map(m => m.name);
   const down = run.sites.filter(m => m.dead).map(m => m.name);
@@ -52,7 +55,7 @@ function draw(run) {
   if (S.length) side($('#chart'), pick);
   on('[data-n]', d => {
     const at = $('#sheet .body').scrollTop;
-    pick = S[d.n - 1];
+    pick = S.find(f => f.n === +d.n);
     draw(run);
     $('#sheet .body').scrollTop = at;
   });

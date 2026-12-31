@@ -17,6 +17,7 @@ const SHELL = { odds: 0.5, more: 0, fix: [14, 22] }, // odds: chance that it kno
   MISSILE = { odds: 1, more: 0.3, fix: [18, 30] },
   BAD = 0.34, // with less than this share of her hull left, she slows down
   SLOW = 0.7,
+  MOST = 3, // broken at once. After that a hit only costs hull
   GOING = 12; // seconds from the last hit until it is over
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -44,6 +45,7 @@ function working(run) {
   return list;
 }
 function knockOut(run, at, [a, b]) {
+  if (run.damage.out.length >= MOST) return;
   // whatever is nearest to the hit, more or less
   const o = working(run)
     .map(o => [Math.hypot(o.x - at.x, o.z - at.z) + Math.random() * (run.kit.long || 72) * 0.25, o])
