@@ -17,6 +17,7 @@ export const debrief = {
   enter() {
     const run = game.run;
     Object.assign(game, { paused: true, f: null });
+    run.damage.home = true; // fires out, everybody back aboard
     end = record(save.story, result(run));
     save.story = end.state;
     keep();

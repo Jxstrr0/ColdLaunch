@@ -188,6 +188,7 @@ function happen(run, e) {
       if (navigator.vibrate) navigator.vibrate(120);
     }
   }
+  if (e.on === 'lost') radio.hush(); // nothing else matters now
   // once she is beaten, only what happens next matters
   // and when a hit knocks something out, what broke is the news
   const out = run.ev.some(e => /^(hatch|gun|radar)-out$/.test(e.on));

@@ -50,11 +50,12 @@ export function tick(dt, run, clock) {
   }
   const big = (kit.long || 72) / 72,
     show = D.hits.slice(-MOST),
-    lost = D.lost !== null;
+    lost = D.lost !== null && !D.home;
   if (lost) gone += dt;
   const sink = 1 - Math.exp(-gone / 14); // she settles, and stays there
-  hurt.lean = D.lean;
-  hurt.down = sink * 1.9 * big ** 0.6;
+  if (D.home) gone = Math.min(gone, 5); // pumped out alongside, but still low in the water
+  hurt.lean = D.home ? D.lean * 0.4 : D.lean;
+  hurt.down = sink * 2.4 * big ** 0.6;
   hurt.nose = sink * 0.028;
   ship.updateMatrixWorld();
   marks.uShip.value.copy(ship.matrixWorld).invert();
@@ -65,7 +66,8 @@ export function tick(dt, run, clock) {
     marks.uScar.value[i].set(p.x, p.y, p.z, (h.big ? 2.1 : 1.05) * big ** 0.35);
     marks.uHeat.value[i] = Math.exp(-h.age / (h.big ? 9 : 4)) * (0.85 + Math.sin(clock * 9 + i) * 0.15);
   });
-  if (dt < 0.002) return;
+  if (D.home && rafts?.boats) scene.remove(...rafts.boats), (rafts = null);
+  if (dt < 0.002 || D.home) return;
   // fires: the newest few hits, each burning down. A ship that is lost burns on.
   const bad = lost || run.hull / run.kit.hull < 0.34,
     worst = bad && (show.findLast(h => h.big) || show[show.length - 1]);

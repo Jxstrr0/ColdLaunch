@@ -61,6 +61,7 @@ for (let n = +from; n <= +to; n++) {
       G.frame(1 / 30);
       seen.add(G.view);
       if ($('#bk')) tap('#bk');
+      if (G.view === 'lost' && $('#on')) tap('#on');
       if (G.view === 'deck' && !run.flights.length && !run.launches.length && run.home === null && (stuck += 1 / 30) > 1) {
         stuck = 0;
         const far = m => run.hatches.find(h => h.state === 'ready' && stageOf(h.b) > 2 && reach(h.b) * 0.95 > range(run, m));
