@@ -38,7 +38,7 @@ export function tick(dt) {
   const f = game.f,
     end = f?.end && onTarget(f) ? spot(f.m) : f && [f.x, f.y, f.z];
   W.shine(...(f ? end : [at.x, 0, at.z]));
-  W.tick(dt * (screen.name === 'after' ? game.slow || 1 : 1), at, run?.flights || [], cam, run);
+  W.tick(dt * (screen.name === 'after' ? game.slow || 1 : 1), at, run?.flights || [], cam, run, R.domElement.height);
   screen.camera?.(dt, t);
   if (!GAME.blind) draw();
 }

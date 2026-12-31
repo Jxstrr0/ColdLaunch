@@ -1,12 +1,14 @@
 // What comes at the ship, the ship's own guns turning and firing, and their tracer.
 import * as T from 'three';
-import { scene, mesh, box, cyl, std, rv, glow, dark, pale } from './kit.js';
+import { scene, mesh, box, cyl, std, rv, dark, pale } from './kit.js';
 import { ship, mounts, refits } from './ship.js';
 import { sway } from '../sim/defence.js';
 import * as cover from './cover.js';
-import { puff, blast, splash, chunk } from './fx.js';
-const O = new T.Object3D(),
-  V = new T.Vector3(),
+import { blast, splash, spout, chunk, sparks, exhaust, tracer } from './fx.js';
+import { emit, lamp } from './smoke.js';
+import { line, spot } from './glow.js';
+import { makeFlame } from './flame.js';
+const V = new T.Vector3(),
   Q = new T.Quaternion(),
   blue = std('#2f5d8c'),
   orange = std('#d8702a');
@@ -27,37 +29,30 @@ function model(kind) {
     box(f, paint, 1.3, 1.2, 0.09, -2, 1, 0);
     box(f, drone ? dark : blue, 1.1, drone ? 3 : 1.5, 0.09, 0.2, drone ? 1.8 : 1.1, 0);
   }
-  const flame = new T.Mesh(new T.SphereGeometry(1, 8, 6), glow('#ffb45c'));
-  flame.position.x = -3.4;
-  g.add(flame);
+  const flame = makeFlame(drone ? 0.35 : 0.7);
+  flame.group.position.x = -2.8;
+  g.add(flame.group);
   g.visible = false;
   scene.add(g);
-  return { g, flame, q: null, smoke: 0 };
+  return { g, flame, q: null };
 }
 const POOL = {}; // kind -> models
 const dress = q => {
   const list = (POOL[q.kind] ||= []);
   let m = list.find(m => m.q === q) || list.find(m => !m.q);
   if (!m) list.push((m = model(q.kind)));
+  if (m.q !== q) m.tx = undefined; // a new trail
   m.q = q;
   return m;
 };
 
-const NS = 48,
-  tracer = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: '#ffe08a', fog: false }), NS);
-tracer.frustumCulled = false;
-scene.add(tracer);
-const flash = new T.Mesh(new T.IcosahedronGeometry(1, 0), glow('#ffd27a'));
-flash.visible = false;
-scene.add(flash);
 let fired = 0,
-  lit = 0,
   guns = [],
   kit = null,
   fitted = -1,
   wet = null;
 
-export function tick(dt, run, cam) {
+export function tick(dt, run) {
   const G = run.gun;
   if (kit !== run.kit || fitted !== refits) (kit = run.kit), (fitted = refits), (guns = mounts(kit.mounts).filter(g => g.turn)); // another ship, other guns
   G.mounts.forEach((m, i) => {
@@ -82,34 +77,27 @@ export function tick(dt, run, cam) {
     o.tip.rotation.z += (pitch - o.tip.rotation.z) * ease;
     if (on) G.lift = o.tip.getWorldPosition(V).y - m.y;
   });
-  cover.tick(dt, run, cam);
-  // muzzle flash and a wisp of smoke
-  lit -= dt;
+  cover.tick(dt, run);
+  // muzzle flash, a tongue of fire and a wisp of smoke
   if (G.fired < fired) fired = G.fired; // a new mission
   if (G.fired > fired) {
     fired = G.fired;
-    lit = 0.035;
     guns[G.mount]?.muzzle?.localToWorld(V.set(0, 0, fired % 2 ? 0.45 : -0.45));
-    flash.position.copy(V);
-    flash.scale.setScalar(0.16 + Math.random() * 0.2);
-    flash.rotation.set(Math.random() * 6, Math.random() * 6, 0);
-    if (fired % 3 === 0) puff(V.x, V.y, V.z, 0.6, 0.9, '#d8d2c4', '#a8a498', [Math.cos(G.yaw) * 14, 3, Math.sin(G.yaw) * 14], 2);
+    const c = Math.cos(G.pitch),
+      x = Math.cos(G.yaw) * c,
+      y = Math.sin(G.pitch),
+      z = Math.sin(G.yaw) * c,
+      near = G.sighting, // your eye is right behind it
+      l = (near ? 0.8 : 1.4) * (1 + Math.random());
+    if (dt > 0) {
+      line(V.x, V.y, V.z, V.x + x * l, V.y + y * l, V.z + z * l, near ? 0.2 : 0.5, '#ffb45a', near ? 1.3 : 2.4, 1, 4);
+      spot(V.x, V.y, V.z, near ? 0.55 : 2.4, '#ff9a40', near ? 0.9 : 1.6, 2, 6);
+      lamp(V.x, V.y, V.z, near ? 1.5 : 3.5, 12, 0.06);
+      if (fired % 2 === 0) emit({ x: V.x + x, y: V.y + y, z: V.z + z, v: [x * 16, y * 16 + 1, z * 16], r: 0.4, grow: 3.2, life: 0.8 + Math.random() * 0.6, c: '#d8d2c4', to: '#a8a498', cover: 0.4, drag: 3 });
+    }
   }
-  flash.visible = lit > 0;
-  for (let i = 0; i < NS; i++) {
-    const s = run.shells[i];
-    if (s) {
-      // stretch with distance, so a tracer is still a visible streak a kilometre out
-      O.position.set(s.x, s.y, s.z);
-      const k = Math.max(0.6, cam.position.distanceTo(O.position) / 260);
-      O.rotation.set(0, -Math.atan2(s.vz, s.vx), Math.atan2(s.vy, Math.hypot(s.vx, s.vz)), 'YZX');
-      O.scale.set(6 + k * 3, 0.24 * k + 0.08, 0.24 * k + 0.08);
-    } else O.scale.setScalar(0);
-    O.updateMatrix();
-    tracer.setMatrixAt(i, O.matrix);
-  }
-  tracer.instanceMatrix.needsUpdate = true;
-  if (run.wet !== wet) for (const s of (wet = run.wet) || []) if (Math.random() < 0.6) puff(s.x, 1, s.z, 1.3, 0.8, '#ffffff', '#d5e6e4', [rv(3), 11, rv(3)], 1.5);
+  for (const s of run.shells) tracer(s.x, s.y, s.z, s.vx, s.vy, s.vz, '#ffb040', 0.02);
+  if (run.wet !== wet) for (const s of (wet = run.wet) || []) if (Math.random() < 0.7) spout(s.x, s.z);
 
   for (const list of Object.values(POOL)) for (const m of list) if (!run.threats.includes(m.q)) (m.q = null), (m.g.visible = false);
   for (const q of run.threats) {
@@ -117,23 +105,26 @@ export function tick(dt, run, cam) {
     m.g.visible = true;
     m.g.position.set(q.x, q.y, q.z);
     m.g.rotation.set(0, -q.yaw, q.pitch);
-    // the engine never shrinks below a few pixels, so you can always find it
-    m.flame.scale.setScalar((0.9 + Math.random() * 0.3) * Math.max(q.k.hurt ? 1.1 : 0.7, cam.position.distanceTo(m.g.position) / (q.k.hurt ? 330 : 480)));
-    if (!q.k.hurt || (m.smoke -= dt) > 0 || dt < 0.004) continue;
-    m.smoke = 0.045;
+    m.g.updateMatrixWorld();
+    const hot = q.k.hurt ? 1.2 : 0.6;
+    m.flame.set(hot);
+    m.flame.glare(hot);
+    // its glare never shrinks below a few pixels, so you can always find it
+    spot(q.x, q.y, q.z, 1.6, '#ffb45c', q.k.hurt ? 1.6 : 0.9, q.k.hurt ? 5 : 3.5, 5);
+    if (!q.k.hurt || dt < 0.002) continue;
     const c = Math.cos(q.pitch);
-    puff(q.x - 5 * c * Math.cos(q.yaw), q.y - 5 * Math.sin(q.pitch), q.z - 5 * c * Math.sin(q.yaw), 1, 2, '#ffffff', '#c5bdaf');
+    exhaust(m, q.x - 5 * c * Math.cos(q.yaw), q.y - 5 * Math.sin(q.pitch), q.z - 5 * c * Math.sin(q.yaw), 1);
   }
 }
 // Bangs for the things sim/defence.js reports.
 export function happened(e) {
   const { q } = e;
   cover.happened(e);
-  if (e.on === 'gun-hit') for (let i = 0; i < 4; i++) puff(q.x + rv(2), q.y + rv(2), q.z + rv(2), 0.8, 0.35, '#fff3c0', '#ff9a3c', [q.vx * 0.5 + rv(20), rv(20), q.vz * 0.5 + rv(20)], 1.5);
+  if (e.on === 'gun-hit') sparks(q.x, q.y, q.z, [q.vx * 0.5, 0, q.vz * 0.5], 8);
   if (e.on === 'stopped' || e.on === 'drone-down') {
     blast(q.x, q.y, q.z, q.k.hurt ? 0.9 : 0.5, ['#d9dccd', q.k.hurt ? '#2f5d8c' : '#d8702a', '#2b3130']);
     // what is left keeps going a little way
-    for (let i = 0; i < 6; i++) chunk(q.x, q.y, q.z, 0.8 + Math.random(), '#2b3130', [q.vx * 0.5 + rv(30), 8 + rv(20), q.vz * 0.5 + rv(30)]);
+    for (let i = 0; i < 6; i++) chunk(q.x, q.y, q.z, 0.8 + Math.random(), '#2b3130', [q.vx * 0.5 + rv(30), 8 + rv(20), q.vz * 0.5 + rv(30)], 1.5);
     if (q.y < 25) splash(q.x + q.vx * 0.2, q.z + q.vz * 0.2, 1.3);
   }
   if (e.on === 'struck') blast(q.x, Math.max(5, q.y), q.z, 1.2, ['#7f8f90', '#7c3f2e', '#2b3130']), splash(q.x, q.z, 1.6);

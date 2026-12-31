@@ -142,6 +142,10 @@ const own = {
   // Wakes. Yours is first, then up to three others. where: x, z and the way the bow points. size: half the length, half the
   // width, speed, and how hard she is turning.
   where: { value: [...Array(4)].map(() => new T.Vector4(0, 0, 1, 0)) },
+  // Foam where something hit the water: x, z, how old, how big. Fires near the water: where, how bright, and their colour.
+  rings: { value: [...Array(6)].map(() => new T.Vector4()) },
+  fires: { value: [...Array(2)].map(() => new T.Vector4()) },
+  fireCol: { value: [...Array(2)].map(() => new T.Color(0, 0, 0)) },
   size: { value: [new T.Vector4(36, 6, 0, 0), ...[...Array(3)].map(() => new T.Vector4())] },
 };
 const uniforms = Object.assign(T.UniformsUtils.merge([T.UniformsLib.lights, T.UniformsLib.fog]), own);
@@ -186,7 +190,7 @@ void main(){
 #include <shadowmask_pars_fragment>
 #include <fog_pars_fragment>
 varying vec3 vP; varying float vCalm, vHigh;
-uniform float wind; uniform sampler2D noise; uniform vec3 deep, lit, foam, zenith, horizon, sunCol, sunDir; uniform vec4 where[4], size[4];
+uniform float wind; uniform sampler2D noise; uniform vec3 deep, lit, foam, zenith, horizon, sunCol, sunDir; uniform vec4 where[4], size[4], rings[6], fires[2]; uniform vec3 fireCol[2];
 ${SHARED}
 void main(){
   vec2 p = vP.xz; vec3 look = cameraPosition - vP; float far = length(look); look /= far;
@@ -222,9 +226,19 @@ void main(){
     float hug = smoothstep(big.y + 3.5, big.y - .5, side) * step(abs(along), big.x * .98);
     white = max(white, clamp((churn * 1.5 + bow * 1.15 + hug * .75) * go * (.25 + grain * 1.45) - .28, 0., 1.));
   }
+  for (int i = 0; i < 6; i++) {
+    vec4 q = rings[i]; if (q.w <= 0.) continue; float d = length(p - q.xy), R = q.w * (3.2 + 7. * (1. - exp(-q.z * 1.3))); if (d > R * 1.4) continue;
+    float old = exp(-q.z * .28), edge = exp(-pow((d - R) / (.7 + R * .12), 2.)) * exp(-q.z * .9);
+    white = max(white, clamp(edge * .9 + smoothstep(R, R * .35, d) * old * 1.2 * (.2 + grain * 1.5) - (1. - old) * .35, 0., 1.));
+  }
   // Up close, thin foam breaks into lace.
   white = clamp(white, 0., 1.); white *= mix(1., smoothstep(.0, .16, abs(f.b - .5) + white * .22 - .06), close * .85);
   col = mix(col, foam * (.62 + .38 * shade) * (.8 + .3 * grain), white * .9);
+  // Firelight: a glittering path towards the fire, and a glow on the water right under it.
+  for (int i = 0; i < 2; i++) {
+    vec3 d = fires[i].xyz - vP; float l = length(d), k = fires[i].w * fires[i].w; d /= l;
+    if (fireCol[i].r > 0.) col += fireCol[i] * (k / (k + l * l) * max(0., dot(n, d)) * (.02 + .22 * white) + k / (k + l * l * .12) * pow(max(dot(r, d), 0.), 60.) * .55);
+  }
   gl_FragColor = vec4(col, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -306,6 +320,15 @@ export function wakes(ships) {
     if (q) own.where.value[i + 1].set(q.x, q.z, Math.cos(q.heading), Math.sin(q.heading));
     own.size.value[i + 1].set((q?.long || 0) / 2, (q?.wide || 0) / 2, q?.speed || 0, 0);
   }
+}
+/** What fx.js has going on: the brightest fires { x, y, z, now, reach, c }, and the splashes { x, z, t, k }. */
+export function lights(bright, rings) {
+  own.fires.value.forEach((v, i) => {
+    const l = bright[i];
+    if (l) v.set(l.x, l.y, l.z, l.reach), own.fireCol.value[i].copy(l.c).multiplyScalar(l.now);
+    else own.fireCol.value[i].setRGB(0, 0, 0);
+  });
+  own.rings.value.forEach((v, i) => (rings[i] ? v.set(rings[i].x, rings[i].z, rings[i].t, rings[i].k) : v.set(0, 0, 0, 0)));
 }
 export function tick(dt, clock, cam, place) {
   if (place && place !== coast) {
