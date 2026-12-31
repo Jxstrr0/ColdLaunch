@@ -2,6 +2,7 @@
 import { PEOPLE, open, ending, fresh } from '../story.js';
 import { placed } from '../data/places.js';
 import { grant } from '../sim/research.js';
+import { reach } from '../sim/flight.js';
 import { startRun } from '../sim/mission.js';
 import { game, save, keep, go, loadFor } from '../game.js';
 import { $, sheet, on, ashore, talk } from '../ui.js';
@@ -20,7 +21,8 @@ export const port = {
     if (!mission) return noMore();
     for (const g of mission.grants || []) grant(save.lab, g); // the story hands these over
     keep();
-    game.run = startRun(mission, loadFor(mission.ship), { fit: save.lab.own });
+    const far = closest(mission);
+    game.run = startRun(mission, loadFor(mission.ship, far), { fit: save.lab.own });
     Object.assign(game, {
       heard: {},
       paused: true,
@@ -28,7 +30,7 @@ export const port = {
       f: null,
       nose: false,
       target: null,
-      hatch: 0,
+      hatch: Math.max(0, game.run.hatches.findIndex(h => reach(h.b) > far)), // one that will get there
     });
     W.setShip(mission.ship);
     show.open(game.run);
@@ -83,3 +85,5 @@ function noMore() {
     go(port);
   });
 }
+// How near her route takes her to what must be destroyed, in metres. The furthest of them counts.
+const closest = m => Math.max(...m.targets.filter(t => t.must).map(t => Math.min(...m.route.map(([x, z]) => Math.hypot(t.L - x, (t.z || 0) - z)))));

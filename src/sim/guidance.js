@@ -9,7 +9,7 @@
 // A plan is { way, points: [{ x, z, way }], dest: { x, z }, wake }. Stage 2 only uses way. Missiles fired with the same plan
 // object fly as one pack.
 import { part } from '../data/weapons.js';
-import { spot, floorAt, jammed } from './land.js';
+import { spot, river, floorAt, jammed } from './land.js';
 import { away, guess, lineTo, finish } from './flight.js';
 
 // The ways in. high is metres up, steep is how far down the target must be (radians) before it dives, near is metres.
@@ -18,6 +18,7 @@ export const WAYS = {
   mid: { name: 'Level', say: 'Quick and simple. Seen from far off', high: 110, steep: 0.3 },
   top: { name: 'Over the top', say: 'Climbs, then drops on the roof', high: 330, steep: 0.95 },
 };
+const MOUTH = 350; // metres along x: just off the coast
 const HANDS_OFF = { x: 0, y: 0, held: false };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
@@ -30,7 +31,20 @@ export function report(m, dice = Math.random) {
     r = (m.off || 0) * (0.5 + dice() * 0.5);
   return { x: m.L + Math.cos(a) * r, z: spot(m)[2] + Math.sin(a) * r };
 }
-export const planFor = (m, way = 'low') => ({ way, points: [], dest: { ...(m.report || { x: m.L, z: spot(m)[2] }) }, wake: 1300 });
+export const PACE = 140; // roughly how fast a long shot goes, metres a second
+// A plan for a shot at m. Say where it is fired from and a long shot gets a sensible first draft: ahead of a ship under way,
+// and in through the mouth of the inlet for anything ashore, because behind the hills it would see nothing until too late.
+export function planFor(m, way = 'low', from) {
+  const plan = { way, points: [], dest: { ...(m.report || { x: m.L, z: spot(m)[2] }) }, wake: 1300 },
+    d = plan.dest;
+  if (!from) return plan;
+  if (m.kind === 'ship') {
+    const ahead = (gap(from, d) / PACE) * (m.way || 0);
+    d.x += Math.cos(m.heading) * ahead;
+    d.z += Math.sin(m.heading) * ahead;
+  } else if (from.x < MOUTH - 2000) plan.points.push({ x: MOUTH, z: river(m, MOUTH) });
+  return plan;
+}
 
 // Called once, as a missile leaves the ship.
 export function brief(f, plan) {
@@ -185,7 +199,10 @@ function think(P, run, dt) {
   // You may overrule it with tell(). Left alone, it goes for the one it is sure of that lies nearest the place you gave it.
   // Sure is not the same as right: only a picture matcher can always tell a dummy.
   const sure = [...P.seen].filter(([m, k]) => k >= 1 && !m.dead).map(([m]) => m),
-    pick = P.pick && !P.pick.dead ? P.pick : sure.length && choose(P.look, sure, P.look.plan.dest);
+    told = P.pick && !P.pick.dead && P.pick;
+  // give the others a moment to come clear too, so there is something to choose between
+  if (sure.length) P.wait = (P.wait ?? 1.5) - dt;
+  const pick = told || (P.wait <= 0 && sure.length && choose(P.look, sure, P.look.plan.dest));
   if (!pick) return;
   P.known = pick;
   run.ev.push({ on: 'agreed', pack: P, target: pick });

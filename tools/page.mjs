@@ -6,6 +6,9 @@ import path from 'path';
 const { chromium } = createRequire(import.meta.url)('playwright'),
   root = path.resolve(import.meta.dirname, '..'),
   TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' };
+// The same limits as the page Kelbo plays on, so anything it would block fails here first. blob: addresses can't be fetched.
+const RULES =
+  "default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:";
 // net: a slower connection to pretend to be on. seen: told { url, size, at } as each file arrives. ask: goes after the address, such as ?look=light.
 export async function openGame(w = 390, h = 760, { net, seen, ask = '' } = {}) {
 const srv = http
@@ -13,7 +16,7 @@ const srv = http
     const at = q.url.split('?')[0],
       f = path.join(root, at === '/' ? 'index.html' : at);
     if (!fs.existsSync(f)) return r.writeHead(404).end();
-    r.writeHead(200, { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }).end(fs.readFileSync(f));
+    r.writeHead(200, { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream', 'content-security-policy': RULES }).end(fs.readFileSync(f));
   })
   .listen(0);
 const b = await chromium.launch({

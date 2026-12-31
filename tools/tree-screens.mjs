@@ -71,11 +71,14 @@ const box = await p.locator('.ch-map').boundingBox();
 await p.touchscreen.tap(box.x + box.width * 0.8, box.y + box.height * 0.5);
 await p.touchscreen.tap(box.x + box.width * 0.75, box.y + box.height * 0.25);
 await p.tap('[data-way=top]');
+await p.touchscreen.tap(box.x + box.width * 0.2, box.y + box.height * 0.6);
+await p.tap('#ch-undo'); // takes back the turn put down last, wherever it is on the route
 await shot('chart-2');
 await p.tap('#ch-zoom');
 await shot('chart-4');
 await p.tap('#ch-go');
-check('the chart hands back a route with two turns, in order', await p.evaluate(() => sent.plan.points.length === 2 && sent.plan.points[0].x < sent.plan.points[1].x && sent.plan.way === 'top' && sent.n === 1));
+// the first draft already turns in at the mouth of the inlet
+check('the chart hands back a route with your two turns added, in order', await p.evaluate(() => sent.plan.points.length === 3 && sent.plan.points[0].x < Math.min(sent.plan.points[1].x, sent.plan.points[2].x) && sent.plan.way === 'top' && sent.n === 1));
 await p.evaluate(() => go('runner', { frame: 'topolka', motor: 'long', brain: 'route' }, 2));
 await shot('chart-3');
 
