@@ -1,0 +1,52 @@
+// Home again: how it went, what each missile ran into, and what the story makes of it.
+import { PEOPLE, record, ending } from '../story.js';
+import { result } from '../sim/mission.js';
+import { game, save, keep, go } from '../game.js';
+import { $, sheet, on, topBar, talk } from '../ui.js';
+import { WHY, side, verdict } from '../charts.js';
+import { aroundShip } from '../camera.js';
+import { orbit } from '../input.js';
+import { port, actEnd } from './port.js';
+const TITLE = { won: 'Job done', part: 'Half the job', lost: 'They are still there' };
+let pick = null,
+  end = null;
+export const debrief = {
+  name: 'debrief',
+  enter() {
+    const run = game.run;
+    Object.assign(game, { paused: true, f: null });
+    end = record(save.story, result(run));
+    save.story = end.state;
+    keep();
+    pick = run.shots.find(f => f.end !== 'hit') || run.shots[0];
+    topBar();
+    draw(run);
+  },
+  camera: (dt, t) => aroundShip(2.4 + Math.sin(t * 0.12) * 0.2 + orbit.a, 84, 20),
+};
+function draw(run) {
+  const S = run.shots,
+    data = S.reduce((a, f) => a + (f.taught?.got || 0), 0),
+    lost = run.sites.filter(m => m.must && !m.dead).map(m => m.name);
+  sheet(`<h1>${TITLE[end.grade]}</h1>${talk(end.lines, PEOPLE)}
+    <div class="fact"><span>Destroyed</span><b>${run.sites.filter(m => m.dead).map(m => m.name).join(', ') || 'Nothing'}</b></div>
+    ${lost.length ? `<div class="fact"><span>Still standing</span><b class="bad">${lost.join(', ')}</b></div>` : ''}
+    <div class="fact"><span>Hull</span><b class="${run.hull < 3 ? 'bad' : ''}">${Math.max(0, run.hull)} of ${run.kit.hull}</b></div>
+    <div class="fact"><span>Learned from ${S.length} ${S.length === 1 ? 'missile' : 'missiles'}</span><b>${data} data</b></div>
+    ${
+      S.length
+        ? `<div class="row shots">${S.map(f => `<button data-n="${f.n}" class="${f === pick ? 'on' : ''}">${f.n}. ${f.end === 'hit' ? 'Hit' : 'Lost'}<small>${f.m.name}</small></button>`).join('')}</div>
+      <p><b>${WHY[pick.end][0]}.</b> ${verdict(pick)}</p>
+      <canvas id="chart" role="img" aria-label="Side view of this missile's flight"></canvas>`
+        : '<p>No missiles were fired.</p>'
+    }
+    <button class="go wide" id="next">Next patrol</button>`);
+  if (S.length) side($('#chart'), pick);
+  on('[data-n]', d => {
+    const at = $('#sheet').scrollTop;
+    pick = S[d.n - 1];
+    draw(run);
+    $('#sheet').scrollTop = at;
+  });
+  on('#next', () => go(ending(save.story) ? actEnd : port));
+}
