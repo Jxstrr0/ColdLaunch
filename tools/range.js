@@ -7,41 +7,45 @@ import { leadOn } from '../src/sim/defence.js';
 import { SIGHTS } from '../src/data/guns.js';
 import { BASIC } from '../src/data/weapons.js';
 import { range } from './range-mission.js';
-import { gunView } from '../src/screens/gun.js';
+import { paint } from '../src/ui/console.js';
+import { makeGunStation } from '../src/screens/gun.js';
 const ask = new URLSearchParams(location.search),
   shot = (kind, delay) => ({ on: 'start', from: kind === 'drone' ? undefined : 'radar', kind, delay }),
-  WAVES = { low: [shot('skimmer', 2)], high: [shot('diver', 2)], both: [shot('skimmer', 2), shot('diver', 4)], drone: [shot('drone', 2)] };
+  WAVES = { low: [shot('skimmer', 2)], high: [shot('diver', 2)], fast: [shot('fast', 2)], both: [shot('skimmer', 2), shot('diver', 4)], drone: [shot('drone', 2)] };
 const R = new T.WebGLRenderer({ canvas: document.querySelector('#c'), antialias: true });
 R.shadowMap.enabled = true;
 R.toneMapping = T.ACESFilmicToneMapping;
 R.toneMappingExposure = 1.05;
-const cam = new T.PerspectiveCamera(60, 1, 0.5, 6000),
-  size = () => (R.setPixelRatio(Math.min(devicePixelRatio, 2)), R.setSize(innerWidth, innerHeight, false), (cam.aspect = innerWidth / innerHeight), cam.updateProjectionMatrix());
+const view = document.querySelector('#view'),
+  cam = new T.PerspectiveCamera(60, 1, 0.5, 6000),
+  size = () => (R.setPixelRatio(Math.min(devicePixelRatio, 2)), R.setSize(view.clientWidth, view.clientHeight, false), (cam.aspect = view.clientWidth / view.clientHeight), cam.updateProjectionMatrix());
 addEventListener('resize', size);
 size();
-const gun = gunView(document.body);
-let run, built;
+paint();
+const gun = makeGunStation(document.querySelector('#station'), { view });
+let run,
+  built,
+  outside = false;
 function again() {
-  const inGun = !run || gun.active;
   gun.close();
   run = startRun(range(WAVES[ask.get('wave') || 'both']), Array(6).fill(BASIC));
   run.gun.sight = SIGHTS[ask.get('sight') || 'ring'];
   if (!built) W.build(run.sites), (built = run.sites);
-  if (inGun) gun.open(run);
+  gun.open(run);
 }
 again();
 const v = document.querySelector('#v');
-v.onclick = () => (gun.active ? gun.close() : gun.open(run), (v.textContent = gun.active ? 'Outside view' : 'Gun view'));
+v.onclick = () => ((outside = !outside), gun.look(outside ? 'outside' : 'gun'), (v.textContent = outside ? 'Sight' : 'Outside'));
 addEventListener('pointerdown', A.wake);
 let quiet = 0;
 function frame(dt, draw = true) {
-  if (gun.active) gun.frame(dt, run, cam);
-  else {
+  if (outside) {
     if (cam.fov !== 60) (cam.fov = 60), cam.updateProjectionMatrix();
     const a = run.ship.heading + 2.5;
     cam.position.set(run.ship.x + 75 * Math.cos(a), 24, run.ship.z + 75 * Math.sin(a));
     cam.lookAt(run.ship.x, 8, run.ship.z);
   }
+  gun.frame(dt, cam);
   const n = run.gun.fired;
   stepRun(run, dt);
   if (run.gun.fired > n) A.cannon();

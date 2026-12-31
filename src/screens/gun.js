@@ -1,60 +1,101 @@
-// The gun view: you look along the barrels of whichever mount bears. Hold a finger down to fire, and drag to aim.
-// Lift it, and the crew swings the gun roughly towards whatever comes next.
+// The gun's station on the ship's console: the live view above, the gun's controls below.
+// Hold a finger down to fire and drag to aim, on the thumb pad or on the view itself. Lift it, and the crew swings the gun
+// roughly towards whatever comes next.
 //
-//   const gun = gunView(document.body);   once
-//   gun.open(run) / gun.close()           take the gun, or hand it back to the crew
-//   gun.frame(dt, run, cam)               every frame while open: puts the camera there and draws the sight
-//   gun.on(e)                             every event from run.ev, open or not
+//   const gun = makeGunStation(el, { view })   once. el: where the controls go. view: the element over the 3D picture.
+//   gun.open(run) / gun.close()                take the gun, or hand it back to the crew
+//   gun.look('gun' or 'outside')               along the barrels, or from wherever you put the camera
+//   gun.frame(dt, cam)                         every frame while open. Looking along the barrels, it places the camera too
+//   gun.on(e)                                  every event from run.ev, open or not
+//   gun.alert(run)                             true while something is inbound, to light the station's lamp
 import * as T from 'three';
 import { dial } from '../ui/console.js';
-import { gunAt, sway, nearest, leadOn, swing } from '../sim/defence.js';
+import { gunAt, sway, nearest, leadOn, swing, inbound } from '../sim/defence.js';
 const P = new T.Vector3(),
   calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
-  FOV = 38;
+  FOV = 38,
+  FAR = 2000, // metres from the middle of the scope to its rim
+  EDGE = 46; // drag further than this from where you touched, and the gun keeps turning
 const SIGHT = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><g fill="none" stroke="currentColor">
   <circle r="92" stroke-width="3"/><circle r="48" stroke-width="2"/><circle r="3" stroke-width="2.5"/>
   <path stroke-width="2.5" d="M-92 0H-60M60 0H92M0-92V-60M0 60V92"/></g></svg>`;
 
-export function gunView(host) {
-  const el = document.createElement('div');
-  el.id = 'gun';
+export function makeGunStation(el, { view }) {
+  const over = document.createElement('div');
+  over.className = 'gun-view';
+  over.innerHTML = `<div class="sight">${SIGHT}</div><div class="lead"></div><div class="mark"><span></span></div>
+    <div class="turn"></div><div class="call" aria-live="polite"></div>`;
+  over.hidden = true;
+  view.append(over);
+  el.classList.add('gun-station');
+  el.innerHTML = `<div class="col"><canvas class="scope" role="img" aria-label="Scope: what is coming, with the bow at the top. Tap one to swing the gun to it"></canvas>
+    <span class="con-lamp incoming">Incoming</span></div>
+    <div class="stick" role="application" aria-label="Gun. Hold to fire, drag to aim. Or use the arrow keys and space"><i></i><span>Hold to fire<br>Drag to aim</span></div>
+    <div class="col"><div class="heat"></div><div class="rounds con-screen"><b></b> shells</div></div>`;
   el.hidden = true;
-  el.innerHTML = `<div class="pad" aria-label="Hold to fire, drag to aim"></div><div class="sight">${SIGHT}</div><div class="lead"></div>
-    <div class="mark"><span></span></div><div class="turn"></div><div class="call" aria-live="polite"></div>
-    <div class="dials"><div class="heat"></div><div class="rounds con-screen"><b></b> shells</div></div>`;
-  host.append(el);
-  const $ = q => el.querySelector(q),
-    pad = $('.pad'),
+  const $ = q => over.querySelector(q) || el.querySelector(q),
+    stick = $('.stick'),
+    knob = $('.stick i'),
+    scope = $('.scope'),
     heat = dial($('.heat'), { label: 'HEAT', max: 100, big: 25, red: 75, quick: true }),
-    thumb = { id: null, x: 0, y: 0, dx: 0, dy: 0, t: 0, up: 9 },
-    keys = new Set();
+    thumb = { id: null, x: 0, y: 0, x0: 0, y0: 0, dx: 0, dy: 0, t: 0, up: 9 },
+    keys = new Set(),
+    size = { w: 1, h: 1 };
   let run = null,
-    kick = 0,
     said = 0,
+    sweep = 0,
+    outside = false,
     shown = {};
+  new ResizeObserver(() => ((size.w = view.clientWidth || 1), (size.h = view.clientHeight || 1))).observe(view);
   // Only touch the page when something changed: it keeps phones cool.
   const put = (key, v, fn) => shown[key] !== v && ((shown[key] = v), fn(v));
   const say = (s, t = 1.6) => ((said = t), put('call', s, v => ($('.call').textContent = v)));
 
-  pad.onpointerdown = e => {
-    if (thumb.id !== null) return;
-    pad.setPointerCapture(e.pointerId);
-    Object.assign(thumb, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: 0 });
-  };
-  pad.onpointermove = e => {
-    if (e.pointerId !== thumb.id) return;
-    thumb.dx += e.clientX - thumb.x;
-    thumb.dy += e.clientY - thumb.y;
-    thumb.x = e.clientX;
-    thumb.y = e.clientY;
-  };
-  pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = e => {
-    if (e.pointerId === thumb.id) (thumb.id = null), (thumb.up = 0);
-  };
+  for (const pad of [stick, view]) {
+    pad.addEventListener('pointerdown', e => {
+      if (!run || thumb.id !== null || e.target.closest('button')) return;
+      pad.setPointerCapture(e.pointerId);
+      Object.assign(thumb, { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, t: 0 });
+      stick.classList.add('held');
+    });
+    pad.addEventListener('pointermove', e => {
+      if (e.pointerId !== thumb.id) return;
+      thumb.dx += e.clientX - thumb.x;
+      thumb.dy += e.clientY - thumb.y;
+      thumb.x = e.clientX;
+      thumb.y = e.clientY;
+    });
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, e => e.pointerId === thumb.id && let_go());
+  }
+  function let_go() {
+    thumb.id = null;
+    thumb.up = 0;
+    knob.style.transform = '';
+    stick.classList.remove('held');
+  }
   const KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '];
-  addEventListener('keydown', e => run && KEYS.includes(e.key) && (keys.add(e.key), e.preventDefault()));
+  addEventListener('keydown', e => {
+    if (!run || !KEYS.includes(e.key) || e.target.closest?.('button, input')) return;
+    keys.add(e.key);
+    e.preventDefault();
+  });
   addEventListener('keyup', e => keys.delete(e.key));
   addEventListener('blur', () => keys.clear());
+  // Tap near a blip to pick it.
+  scope.onclick = e => {
+    if (!run) return;
+    const b = scope.getBoundingClientRect(),
+      x = e.clientX - b.left - b.width / 2,
+      y = e.clientY - b.top - b.height / 2;
+    let best = null,
+      near = 30;
+    for (const q of run.threats) {
+      const [bx, by] = blip(q, b.width / 2),
+        d = Math.hypot(bx - x, by - y);
+      if (d < near) [best, near] = [q, d];
+    }
+    if (best) (run.gun.pick = best), swing(run, true);
+  };
 
   function open(r) {
     run = r;
@@ -63,15 +104,15 @@ export function gunView(host) {
     keys.clear();
     Object.assign(thumb, { id: null, dx: 0, dy: 0, up: 9 });
     shown = {};
-    el.hidden = false;
-    el.classList.toggle('director', run.gun.sight.lead);
+    over.hidden = el.hidden = false;
     swing(run);
     say(nearest(run) ? 'Hold to fire. Drag to aim.' : 'Nothing coming yet', 2.5);
   }
   function close() {
     if (run) (run.gun.manned = false), (run.gun.trigger = false);
+    let_go();
     run = null;
-    el.hidden = true;
+    over.hidden = el.hidden = true;
   }
 
   function aim(dt, G, q) {
@@ -79,11 +120,23 @@ export function gunView(host) {
       key = (a, b) => (keys.has(a) ? 1 : 0) - (keys.has(b) ? 1 : 0),
       kx = key('ArrowRight', 'ArrowLeft'),
       ky = key('ArrowUp', 'ArrowDown');
-    let k = ((FOV * Math.PI) / 180 / innerHeight) * 1.35;
+    let k = ((FOV * Math.PI) / 180 / size.h) * 1.2,
+      px = 0,
+      py = 0;
     // a little stickier when you are nearly on
     if (q && Math.hypot(Math.sin(q.yaw - G.want.yaw), q.pitch - G.want.pitch) < 0.05) k *= 0.7;
-    G.want.yaw += thumb.dx * k + kx * 0.5 * dt;
-    G.want.pitch -= thumb.dy * k + -ky * 0.35 * dt;
+    if (held) {
+      const x = thumb.x - thumb.x0,
+        y = thumb.y - thumb.y0,
+        d = Math.hypot(x, y) || 1,
+        push = Math.min(1, Math.max(0, d - EDGE) / 50),
+        reach = Math.min(d, EDGE) / d;
+      px = (x / d) * push;
+      py = (y / d) * push;
+      knob.style.transform = `translate(${(x * reach).toFixed(1)}px,${(y * reach).toFixed(1)}px)`;
+    }
+    G.want.yaw += thumb.dx * k + (kx * 0.5 + px * 1.1) * dt;
+    G.want.pitch -= thumb.dy * k + (-ky * 0.35 + py * 0.5) * dt;
     thumb.dx = thumb.dy = 0;
     thumb.t += dt;
     G.trigger = (held && thumb.t > 0.1) || keys.has(' ');
@@ -91,47 +144,48 @@ export function gunView(host) {
     else if ((thumb.up += dt) > 0.7) swing(run);
   }
 
-  function frame(dt, r, cam) {
+  function frame(dt, cam) {
     const G = run.gun,
       q = nearest(run),
-      lead = q && leadOn(run, q);
+      lead = q && leadOn(run, q),
+      g = gunAt(run);
     aim(dt, G, lead);
-    // the camera sits just above the barrels, and tips back with them
-    const g = gunAt(run),
-      w = sway(run),
-      yaw = G.yaw + w.yaw,
-      pitch = G.pitch + w.pitch;
-    kick = G.trigger && !G.hot && G.rounds > 0 && !calm ? 0.0016 : 0;
-    const j = () => (Math.random() - 0.5) * 2 * kick,
-      c = Math.cos(pitch),
-      dir = [c * Math.cos(yaw), Math.sin(pitch), c * Math.sin(yaw)];
-    if (cam.fov !== FOV) (cam.fov = FOV), cam.updateProjectionMatrix();
-    cam.up.set(0, 1, 0);
-    cam.position.set(g.x - dir[0] * 0.3 - Math.cos(yaw) * dir[1] * 1.3, g.y + 1.3 * c, g.z - dir[2] * 0.3 - Math.sin(yaw) * dir[1] * 1.3);
-    cam.lookAt(cam.position.x + dir[0], cam.position.y + dir[1] + j(), cam.position.z + dir[2] + j());
-    cam.rotateZ(calm ? 0 : 0.02 * Math.sin(run.t * 0.9));
+    if (!outside) {
+      // the camera sits just above the barrels, and tips back with them
+      const w = sway(run),
+        yaw = G.yaw + w.yaw,
+        pitch = G.pitch + w.pitch,
+        c = Math.cos(pitch),
+        dir = [c * Math.cos(yaw), Math.sin(pitch), c * Math.sin(yaw)],
+        shake = G.trigger && !G.hot && G.rounds > 0 && !calm ? 0.0032 : 0,
+        j = () => (Math.random() - 0.5) * shake;
+      if (cam.fov !== FOV) (cam.fov = FOV), cam.updateProjectionMatrix();
+      cam.up.set(0, 1, 0);
+      cam.position.set(g.x - dir[0] * 0.3 - Math.cos(yaw) * dir[1] * 1.3, g.y + 1.3 * c, g.z - dir[2] * 0.3 - Math.sin(yaw) * dir[1] * 1.3);
+      cam.lookAt(cam.position.x + dir[0], cam.position.y + dir[1] + j(), cam.position.z + dir[2] + j());
+      cam.rotateZ(calm ? 0 : 0.02 * Math.sin(run.t * 0.9));
+    }
     cam.updateMatrixWorld();
-    draw(dt, G, q, lead, g, cam);
+    put('outside', outside, v => ($('.sight').style.display = v ? 'none' : ''));
+    draw(dt, G, q, lead, g, cam, outside);
   }
-  const W = () => innerWidth,
-    H = () => innerHeight,
-    at = (node, x, y) => (node.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`);
-  function draw(dt, G, q, lead, g, cam) {
+  const at = (node, x, y) => (node.style.transform = `translate(${(((x + 1) / 2) * size.w).toFixed(1)}px,${(((1 - y) / 2) * size.h).toFixed(1)}px)`);
+  function draw(dt, G, q, lead, g, cam, outside) {
     if ((said -= dt) < 0) say(G.rounds <= 0 ? 'Out of shells' : G.hot ? 'Too hot. Let it cool.' : '', 0);
-    put('heat', Math.round(Math.min(1, G.heat) * 50), v => heat(v * 2, G.hot ? 'TOO HOT' : ''));
     put('hot', G.hot, () => (shown.heat = null));
+    put('heat', Math.round(Math.min(1, G.heat) * 50), v => heat(v * 2, G.hot ? 'TOO HOT' : ''));
     put('rounds', G.rounds, v => ($('.rounds b').textContent = v));
-    put('few', G.rounds < 100, v => el.classList.toggle('few', v));
+    put('few', G.rounds < 100, v => $('.rounds').classList.toggle('few', v));
+    put('alarm', inbound(run), v => $('.incoming').classList.toggle('red', v));
     let see = false;
     if (q) {
       P.set(q.x, q.y, q.z).project(cam);
       see = P.z < 1 && Math.abs(P.x) < 0.96 && Math.abs(P.y) < 0.94;
       if (see) {
-        at($('.mark'), ((P.x + 1) / 2) * W(), ((1 - P.y) / 2) * H());
-        const m = Math.max(0, Math.round(q.d / 50) * 50);
-        put('range', m, v => ($('.mark span').textContent = v + ' m'));
-        put('close', q.k.hurt && q.d < 500, v => $('.mark').classList.toggle('close', v));
-      } else {
+        at($('.mark'), P.x, P.y);
+        put('range', Math.max(0, Math.round(q.d / 50) * 50), v => ($('.mark span').textContent = v + ' m'));
+        put('close', !!q.k.hurt && q.d < 500, v => $('.mark').classList.toggle('close', v));
+      } else if (!outside) {
         // which way to swing: the bearing beats the projection, which flips for things behind you
         const side = Math.sin(Math.atan2(q.z - g.z, q.x - g.x) - G.yaw),
           ahead = P.z < 1 && Math.abs(P.x) < 0.96;
@@ -141,15 +195,70 @@ export function gunView(host) {
         });
       }
     }
-    put('see', !!see, v => ($('.mark').hidden = !v));
-    put('off', !!q && !see, v => ($('.turn').hidden = !v));
+    put('see', see, v => ($('.mark').hidden = !v));
+    put('off', !!q && !see && !outside, v => ($('.turn').hidden = !v));
     let pip = false;
-    if (q && G.sight.lead && q.d < G.kind.speed * G.kind.life) {
+    if (q && !outside && G.sight.lead && q.d < G.kind.speed * G.kind.life) {
       const c = Math.cos(lead.pitch);
       P.set(cam.position.x + c * Math.cos(lead.yaw) * 100, cam.position.y + Math.sin(lead.pitch) * 100, cam.position.z + c * Math.sin(lead.yaw) * 100).project(cam);
-      if ((pip = P.z < 1)) at($('.lead'), ((P.x + 1) / 2) * W(), ((1 - P.y) / 2) * H());
+      if ((pip = P.z < 1)) at($('.lead'), P.x, P.y);
     }
     put('pip', pip, v => ($('.lead').hidden = !v));
+    if ((sweep -= dt) < 0) (sweep = 0.07), drawScope(G, q);
+  }
+  // The scope: bow up, the ship in the middle.
+  function blip(q, r) {
+    const dx = q.x - run.ship.x,
+      dz = q.z - run.ship.z,
+      a = Math.atan2(dz, dx) - run.ship.heading,
+      d = Math.min(0.93, Math.hypot(dx, dz) / FAR) * r;
+    return [Math.sin(a) * d, -Math.cos(a) * d];
+  }
+  function drawScope(G, q) {
+    const w = scope.clientWidth,
+      r = w / 2,
+      k = Math.min(2, devicePixelRatio || 1),
+      c = scope.getContext('2d');
+    if (!w) return;
+    if (scope.width !== Math.round(w * k)) scope.width = scope.height = Math.round(w * k);
+    c.setTransform(k, 0, 0, k, r * k, r * k);
+    c.clearRect(-r, -r, w, w);
+    const up = -Math.PI / 2,
+      face = up + G.mounts[G.mount].face;
+    c.fillStyle = '#ffb44d1c'; // where this mount can turn, out to where shells burn out
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.arc(0, 0, ((G.kind.speed * G.kind.life) / FAR) * r, face - G.kind.arc, face + G.kind.arc);
+    c.fill();
+    c.strokeStyle = '#ffb44d55';
+    c.lineWidth = 1;
+    for (const m of [500, 1000, 1500]) c.beginPath(), c.arc(0, 0, (m / FAR) * r, 0, 7), c.stroke();
+    const a = up + G.yaw - run.ship.heading;
+    c.strokeStyle = '#ffd89a';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62);
+    c.stroke();
+    c.fillStyle = '#ffd89a'; // the ship
+    c.beginPath();
+    c.moveTo(0, -8);
+    c.lineTo(3, 6);
+    c.lineTo(-3, 6);
+    c.fill();
+    for (const t of run.threats) {
+      const [x, y] = blip(t, r);
+      c.fillStyle = t.k.hurt ? '#ff5a3a' : '#ffd89a';
+      c.beginPath();
+      c.arc(x, y, 4, 0, 7);
+      c.fill();
+      if (t !== q) continue;
+      c.strokeStyle = '#fff';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.arc(x, y, 8, 0, 7);
+      c.stroke();
+    }
   }
   function on(e) {
     if (!run) return;
@@ -159,5 +268,5 @@ export function gunView(host) {
     if (e.on === 'struck') say('It got through');
     if (e.on === 'gun-empty') say('Out of shells');
   }
-  return { open, close, frame, on, el, get active() { return !!run; } };
+  return { open, close, look: v => (outside = v === 'outside'), frame, on, alert: inbound, get active() { return !!run; } };
 }
