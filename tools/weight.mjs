@@ -1,7 +1,8 @@
 // How heavy the game is: what it downloads, what it holds in graphics memory, and what each kind of scene asks for.
 // node tools/weight.mjs [load | scenes | all] [missions, such as 1,3,far] [look: light, easy, high or full]
 // There is no phone here. Triangles, draws, bytes and memory are exact. "paint" is the time a processor takes to draw the
-// scene without a graphics chip, so only compare one scene with another, or before with after. "first" is the first frame.
+// scene without a graphics chip, so only compare one scene with another, or before with after. "first" is
+// the first frame, and "new paints" is how many shaders it had to stop for: ideally none after the start.
 //
 // Aims for a phone: playable within 3.5 MB, a scene under 250,000 triangles and 120 draws, pictures under 130 MB.
 import { openGame } from './page.mjs';
@@ -68,7 +69,8 @@ async function board(m) {
   const frame = (name, n = 4) => {
     const { info } = C.R,
       ms = [],
-      think = [];
+      think = [],
+      paints = info.programs.length;
     info.autoReset = false;
     for (let i = 0; i < n; i++) {
       let t = performance.now();
@@ -83,7 +85,7 @@ async function board(m) {
       GAME.blind = true;
     }
     const { calls, triangles } = info.render;
-    return [name, { triangles, draws: calls, first: Math.round(ms[0]), paint: Math.round(Math.min(...ms)), think: +Math.min(...think).toFixed(1), ...held() }];
+    return [name, { triangles, draws: calls, 'new paints': info.programs.length - paints, first: Math.round(ms[0]), paint: Math.round(Math.min(...ms)), think: +Math.min(...think).toFixed(1), ...held() }];
   };
   const step = s => {
     for (let t = 0; t < s; t += 1 / 30) GAME.frame(1 / 30);
@@ -102,6 +104,7 @@ async function board(m) {
   out.push(frame('launch'));
   for (let t = 0; !run.flights[0] && t < 9; t += 0.1) step(0.1);
   const f = (G.f = run.flights[0]);
+  if (!f) return out; // it couldn't fire from there
   document.querySelector('[data-tab=fly]')?.click();
   for (let t = 0; !f.end && Math.hypot(f.x - goal.L, f.z - goal.z) > 900 && t < 200; t += 0.1) (f.hp = 99), step(0.1);
   out.push(frame('near the coast'));
