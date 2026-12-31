@@ -69,32 +69,38 @@ export function dial(host, { label, unit = '', max, big = max / 4, red, quick = 
   let face = '';
   for (let i = 0; i <= max / big + 1e-6; i++) {
     const [x, y] = spot(at(i * big), 33);
-    face += `<path d="M${spot(at(i * big), 48)}L${spot(at(i * big), 41)}" stroke-width="2.4"/><text x="${x}" y="${+y + 4}" font-size="11.5">${+(i * big).toFixed(1)}</text>`;
+    face += `<path d="M${spot(at(i * big), 48)}L${spot(at(i * big), 41)}" stroke-width="2.4"/><text x="${x}" y="${+y + 4}" font-size="13">${+(i * big).toFixed(1)}</text>`;
     if (i < max / big - 1e-6)
       for (let k = 1; k < 5; k++)
         face += `<path d="M${spot(at((i + k / 5) * big), 48)}L${spot(at((i + k / 5) * big), 44.5)}" stroke-width="1"/>`;
   }
-  const arc =
-    zone &&
-    `<path d="M${spot(at(zone[0]), 50.5)}A50.5 50.5 0 ${at(zone[1]) - at(zone[0]) > 180 ? 1 : 0} 1 ${spot(at(zone[1]), 50.5)}" stroke="#d8452b" stroke-width="4.5"/>`;
+  const arc = ([from, to]) =>
+    `M${spot(at(from), 50.5)}A50.5 50.5 0 ${at(to) - at(from) > 180 ? 1 : 0} 1 ${spot(at(to), 50.5)}`;
   host.innerHTML = `<svg class="con-dial${quick ? ' quick' : ''}" viewBox="0 0 120 120" role="img">
     <circle cx="60" cy="60" r="59" fill="#141c1b"/><circle cx="60" cy="60" r="56.5" fill="#8b9691"/><circle cx="60" cy="60" r="54" fill="#151412"/>
-    <g fill="none" stroke="#ebe3cb">${face.replace(/<text/g, '<text fill="#ebe3cb" stroke="none" text-anchor="middle" font-family="Oswald,Arial Narrow,Arial" font-weight="600"')}${arc || ''}</g>
-    <g fill="#ebe3cb" text-anchor="middle" font-family="PT Sans,Arial"><text x="60" y="90" font-size="11.5" font-weight="700">${label}</text></g>
-    <text class="read" x="60" y="104" font-size="13" fill="#ffb44d" text-anchor="middle" font-family="Oswald,Arial Narrow,Arial" font-weight="600"></text>
+    <g fill="none" stroke="#ebe3cb">${face.replace(/<text/g, '<text fill="#ebe3cb" stroke="none" text-anchor="middle" font-family="Oswald,Arial Narrow,Arial" font-weight="600"')}<path class="zone" d="${zone ? arc(zone) : ''}" stroke="#d8452b" stroke-width="4.5"/></g>
+    <g fill="#ebe3cb" text-anchor="middle" font-family="PT Sans,Arial"><text x="60" y="48" font-size="11" font-weight="700">${label}</text></g>
+    <text class="read" x="60" y="101" font-size="18" fill="#ffb44d" text-anchor="middle" font-family="Oswald,Arial Narrow,Arial" font-weight="600"></text>
     <g class="needle" style="transform-origin:60px 60px"><path d="M57.8 70L59 17L61 17L62.2 70Z" fill="#ff8a3a"/><circle cx="60" cy="60" r="7" fill="#2d2c29" stroke="#55534c"/></g>
     <path d="M20 38A46 46 0 0 1 84 18A60 60 0 0 0 20 38Z" fill="#fff" opacity=".09"/></svg>`;
   const svg = host.firstChild,
     needle = svg.querySelector('.needle'),
     read = svg.querySelector('.read');
   let was = null;
-  return (v, words = '') => {
+  const set = (v, words = '') => {
     if (read.textContent !== words) {
       read.textContent = words;
       svg.setAttribute('aria-label', `${label}: ${words || v + ' ' + unit}`);
     }
     if (v !== was) needle.style.transform = `rotate(${at((was = v)).toFixed(1)}deg)`;
   };
+  // Move the red part while the dial is in use: set.red(from, to). With nothing, there is none.
+  let shown = '';
+  set.red = (from, to = max) => {
+    const d = from === undefined || from >= max ? '' : arc([from, Math.min(to, max)]);
+    if (d !== shown) svg.querySelector('.zone').setAttribute('d', (shown = d));
+  };
+  return set;
 }
 
 // The guarded fire switch. One press is enough: the guard flies back, then it fires.

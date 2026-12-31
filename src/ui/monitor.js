@@ -1,0 +1,114 @@
+// The missile camera's monitor: a small old television let into the corner of the window, for watching one thing while you
+// work at another. Early on it shows the ship while you fly. Later, when missiles fly themselves, it pops up for the last few
+// seconds of a run, so you see whether it hit.
+//
+//   const tv = makeMonitor(frame);
+//   tv.show('Hatch 3', tap)     switch it on. tap: what pressing it does
+//   tv.draw(renderer, scene)    once a frame, after the main picture. Place tv.cam first
+//   tv.stamp('Hit')             stop on the last picture with a word across it, then switch off
+//   tv.hide()
+import * as T from 'three';
+
+const W = 288,
+  H = 192, // few enough lines to look old, and cheap to draw
+  EVERY = 2; // it only takes a new picture every second frame
+
+export function makeMonitor(frame) {
+  const el = document.createElement('button');
+  el.id = 'tv';
+  el.hidden = true;
+  el.innerHTML = '<span></span><b></b>';
+  frame.el.querySelector('#window').append(el);
+  const [name, word] = el.children,
+    film = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType }),
+    glass = new T.ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      uniforms: { film: { value: film.texture }, t: { value: 0 }, bad: { value: 0 } },
+      vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+      fragmentShader: `uniform sampler2D film; uniform float t, bad; varying vec2 v;
+        float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }
+        void main(){
+          vec2 c = v - .5, p = .5 + c * (1. + dot(c, c) * .22);
+          p.x += (rnd(vec2(floor(v.y * 96.), floor(t * 24.))) - .5) * (.004 + bad * .09);
+          float g = dot(texture2D(film, p).rgb, vec3(.3, .56, .14));
+          g = pow(smoothstep(.0, .95, g / (.55 + g)) , .9);
+          g += (rnd(v * 311. + fract(t) * 7.) - .5) * (.13 + bad * .7);
+          g *= .88 + .12 * sin(v.y * ${(H * Math.PI).toFixed(1)});
+          g *= 1. - dot(c, c) * 1.1;
+          gl_FragColor = vec4(mix(vec3(.07, .035, .01), vec3(1., .74, .4), clamp(g, 0., 1.)), 1.);
+          #include <colorspace_fragment>
+        }`,
+    }),
+    room = new T.Scene(),
+    flat = new T.Camera(),
+    cam = new T.PerspectiveCamera(42, W / H, 1, 6000);
+  room.add(new T.Mesh(new T.PlaneGeometry(2, 2), glass));
+  room.children[0].frustumCulled = false;
+  let n = 0,
+    held = 0,
+    box = null;
+  // Where it sits, measured only when something moves it.
+  const measure = () => {
+    if (el.hidden) return;
+    const { offsetLeft: x, offsetTop: y, clientWidth: w, clientHeight: h } = el;
+    box = { x: x + el.clientLeft, y: frame.size().h - y - el.clientTop - h, w, h };
+  };
+  frame.onsize(measure);
+  function hide() {
+    clearTimeout(held);
+    held = 0;
+    el.hidden = true;
+    frame.el.classList.remove('watching');
+  }
+  return {
+    cam,
+    get on() {
+      return !el.hidden;
+    },
+    show(title, tap) {
+      if (held) (clearTimeout(held), (held = 0));
+      if (name.textContent !== title) name.textContent = title;
+      el.setAttribute('aria-label', `Camera: ${title}`);
+      el.onclick = tap || null;
+      if (!el.hidden) return;
+      word.textContent = '';
+      el.hidden = false;
+      n = 0;
+      frame.el.classList.add('watching');
+      measure();
+    },
+    stamp(text, good = true) {
+      if (el.hidden || held) return;
+      word.textContent = text;
+      word.className = good ? '' : 'bad';
+      held = setTimeout(hide, 2200);
+    },
+    hide,
+    // bad: 0 to 1, how much of the picture is lost to noise.
+    draw(renderer, scene, bad = 0) {
+      if (el.hidden || !box) return;
+      const clear = renderer.autoClear,
+        shade = renderer.shadowMap.autoUpdate;
+      if (!held && n++ % EVERY === 0) {
+        renderer.shadowMap.autoUpdate = false;
+        renderer.setRenderTarget(film);
+        renderer.clear();
+        renderer.render(scene, cam);
+        renderer.setRenderTarget(null);
+        renderer.shadowMap.autoUpdate = shade;
+      }
+      glass.uniforms.t.value = (performance.now() / 1000) % 60;
+      glass.uniforms.bad.value = bad;
+      renderer.autoClear = false;
+      renderer.setScissorTest(true);
+      renderer.setScissor(box.x, box.y, box.w, box.h);
+      renderer.setViewport(box.x, box.y, box.w, box.h);
+      renderer.render(room, flat);
+      renderer.setScissorTest(false);
+      const { w, h } = frame.size();
+      renderer.setViewport(0, 0, w, h);
+      renderer.autoClear = clear;
+    },
+  };
+}

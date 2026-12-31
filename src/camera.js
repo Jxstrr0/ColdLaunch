@@ -2,22 +2,26 @@
 import * as T from 'three';
 import { floorAt, spot } from './sim/land.js';
 import { from, ship, heightAt } from './world/index.js';
-import { $, calm } from './ui.js';
+import { $, calm, frame } from './ui.js';
 
-export const R = new T.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' });
+export const R = new T.WebGLRenderer({
+  canvas: frame.canvas,
+  antialias: true,
+  powerPreference: 'high-performance',
+});
 R.shadowMap.enabled = true;
 R.toneMapping = T.ACESFilmicToneMapping;
 R.toneMappingExposure = 1.05;
 export const cam = new T.PerspectiveCamera(60, 1, 0.5, 6000);
 let dpr = Math.min(devicePixelRatio || 1, 2);
 const size = () => {
+  const { w, h } = frame.size();
   R.setPixelRatio(dpr);
-  R.setSize(innerWidth, innerHeight, false);
-  cam.aspect = innerWidth / innerHeight;
+  R.setSize(w, h, false);
+  cam.aspect = w / h;
   cam.updateProjectionMatrix();
 };
-addEventListener('resize', size);
-size();
+frame.onsize(size);
 // A slow phone gets a softer picture rather than a jerky one.
 let slowN = 0;
 export function easeOff(raw) {
@@ -37,11 +41,11 @@ const V = new T.Vector3(),
   look = new T.Vector3(),
   jog = k => (calm ? 0 : (Math.random() - 0.5) * k);
 export const mix = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
-const wide = () => innerWidth >= 900;
-const lens = fov => {
-  cam.fov = fov;
-  cam.updateProjectionMatrix();
-  cam.up.set(0, 1, 0);
+const wide = () => innerWidth >= 900 && $('#sheet').offsetHeight > 0; // there is a card on the left
+const lens = (fov, c = cam) => {
+  c.fov = fov;
+  c.updateProjectionMatrix();
+  c.up.set(0, 1, 0);
 };
 
 // Round the ship, looking at it from angle a (0 is dead ahead of the bow). The ship sits in the middle of whatever
@@ -60,14 +64,25 @@ export function aroundShip(a, dist, high) {
   if (wide()) cam.translateX(-11);
 }
 // The launch, seen from off the bow, from the seaward side so the coast is behind the ship.
-export function offTheBow(t) {
-  const side = Math.sin(-ship.rotation.y) >= 0 ? 1 : -1;
-  from(74, 7 + Math.sin(t * 1.3) * 0.5, side * 34, cam.position);
-  cam.position.y = Math.max(cam.position.y, heightAt(cam.position.x, cam.position.z) + 2.5);
-  cam.position.x += jog(feel.quake);
-  cam.position.y += jog(feel.quake);
-  lens(wide() ? 48 : 62);
-  cam.lookAt(from(14, 16 + Math.min(4, t * 2), 0, V));
+// c: this camera, or the one behind the small monitor.
+export function offTheBow(t, c = cam) {
+  const side = Math.sin(-ship.rotation.y) >= 0 ? 1 : -1,
+    p = from(74, 7 + Math.sin(t * 1.3) * 0.5, side * 34, c.position);
+  p.y = Math.max(p.y, heightAt(p.x, p.z) + 2.5);
+  p.x += jog(feel.quake);
+  p.y += jog(feel.quake);
+  lens(c.aspect > 1.4 ? 44 : 49, c);
+  c.lookAt(from(12, 15 + Math.min(4, t * 2), 0, V));
+}
+// For the monitor: well behind a missile and a little to one side, so the target is in the picture too.
+export function follow(f, c) {
+  if (f.end) return; // stay and watch the smoke
+  const [x, y, z] = spot(f.m),
+    a = Math.atan2(z - f.z, x - f.x) + 0.2;
+  c.position.set(f.x - Math.cos(a) * 52, f.y + 15, f.z - Math.sin(a) * 52);
+  c.position.y = Math.max(c.position.y, floorAt(f.m, c.position.x, c.position.z) + 4);
+  lens(38, c);
+  c.lookAt(f.x + (x - f.x) * 0.4, f.y + (y - f.y) * 0.4, f.z + (z - f.z) * 0.4);
 }
 // Start the chase right behind a missile.
 export function behind(f) {
