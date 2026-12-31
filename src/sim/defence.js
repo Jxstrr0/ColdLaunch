@@ -154,11 +154,11 @@ function come(run, q, dt) {
     if (q.t > 40 || (q.t > 8 && q.d > 1400)) q.end = 'gone';
     return;
   }
-  // along the hull, and across it
+  // along the hull, and across it (a bigger ship says how long and wide she is, in metres)
   const a = s.heading,
     along = -dx * Math.cos(a) - dz * Math.sin(a),
     across = dx * Math.sin(a) - dz * Math.cos(a);
-  if (Math.abs(along) < 38 && Math.abs(across) < 7 && q.y < 14) {
+  if (Math.abs(along) < (run.kit.long || 76) / 2 && Math.abs(across) < (run.kit.wide || 14) / 2 && q.y < 14) {
     q.end = 'struck';
     run.struck++;
     run.ev.push({ on: 'struck', q, n: k.hurt });

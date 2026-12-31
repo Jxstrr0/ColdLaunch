@@ -52,12 +52,13 @@ flash.visible = false;
 scene.add(flash);
 let fired = 0,
   lit = 0,
-  guns = null,
+  guns = [],
+  kit = null,
   wet = null;
 
 export function tick(dt, run, cam) {
   const G = run.gun;
-  guns ||= mounts();
+  if (kit !== run.kit) (kit = run.kit), (guns = mounts(kit.mounts)); // another ship, other guns
   G.mounts.forEach((m, i) => {
     const o = guns[i];
     if (!o?.turn) return;
