@@ -1,14 +1,7 @@
-/* Every screen. Colours first, then the shared pieces, then one block per screen. */
+/* The page itself, then the steel card that ashore screens are written on: port, briefing, workshop, what happened, debrief.
+   Keys, plates, glass and dials are in console.css. */
 :root {
-  color-scheme: light;
-  --ink: #1d2a2c;
-  --soft: #566668;
-  --panel: #e9ece4;
-  --key: #d3d9cf;
-  --line: #bcc5bb;
-  --red: #b8321f;
-  --sea: #2f5f63;
-  --on: #24474b;
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
@@ -22,90 +15,30 @@ body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: #8fb0b0;
-  color: var(--ink);
-  font:
-    400 16px/1.35 "PT Sans",
-    "Helvetica Neue",
-    Arial,
-    sans-serif;
+  background: #37504e;
+  color: var(--ivory);
+  font: 400 16px/1.35 'PT Sans', 'Helvetica Neue', Arial, sans-serif;
   touch-action: manipulation;
 }
-h1,
-h2,
-button,
-.num {
-  font-family: Oswald, "Arial Narrow", Arial, sans-serif;
-  font-weight: 600;
+p {
+  margin: 0;
 }
-h1 {
-  font-size: 29px;
-  line-height: 1.1;
+#boot {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  background: #37504e;
+  z-index: 9;
+  padding: 24px;
+}
+#boot h1 {
+  font: 600 34px/1.1 Oswald, 'Arial Narrow', Arial, sans-serif;
   margin: 0 0 6px;
 }
-p {
-  margin: 0 0 10px;
-}
-button {
-  border: 0;
-  border-radius: 4px;
-  background: var(--key);
-  color: var(--ink);
-  font-size: 18px;
-  min-height: 46px;
-  padding: 4px 12px;
-  cursor: pointer;
-}
-button:focus-visible {
-  outline: 3px solid #e0a021;
-  outline-offset: 2px;
-}
-button:active {
-  transform: translateY(1px);
-}
-button:disabled {
-  opacity: 0.45;
-}
-button.on {
-  background: var(--on);
-  color: #fff;
-}
-button.go {
-  background: var(--red);
-  color: #fff;
-  font-size: 23px;
-  min-height: 56px;
-}
-#top {
-  padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  gap: 6px;
-  align-items: flex-start;
-  padding: 10px 12px;
-  z-index: 4;
-  pointer-events: none;
-}
-#top .pill {
-  background: var(--panel);
-  border-radius: 4px;
-  padding: 5px 10px;
-  font:
-    600 18px/1.3 Oswald,
-    "Arial Narrow",
-    Arial,
-    sans-serif;
-}
-#top button {
-  pointer-events: auto;
-  margin-left: auto;
-  min-height: 44px;
-  font-size: 15px;
-  background: var(--panel);
-}
+
+/* The card. Its keys stay put at the bottom while the rest scrolls. */
 #sheet {
   position: fixed;
   left: 0;
@@ -113,15 +46,42 @@ button.go {
   bottom: 0;
   margin: auto;
   max-width: 560px;
-  max-height: 72%;
-  overflow-y: auto;
-  background: var(--panel);
-  padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  max-height: 74%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 0 calc(13px + env(safe-area-inset-bottom, 0px));
   z-index: 3;
-  border-radius: 10px 10px 0 0;
+  border-radius: 9px 9px 0 0;
 }
 #sheet:empty {
   display: none;
+}
+#sheet .body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  grid-auto-rows: max-content;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 2px 13px 4px;
+  scrollbar-width: none;
+}
+#sheet .keys {
+  display: flex;
+  gap: 10px;
+  padding: 0 13px;
+}
+#sheet .keys .con-key {
+  flex: 1 1 0;
+  min-height: 54px;
+  padding-inline: 6px;
+}
+#sheet .keys .red {
+  flex-grow: 1.7;
+  font-size: 22px;
 }
 @media (min-width: 900px) {
   #sheet {
@@ -130,183 +90,169 @@ button.go {
     bottom: 24px;
     width: 430px;
     max-height: 88%;
-    border-radius: 10px;
+    border-radius: 9px;
   }
+}
+/* A phone on its side: the card stands on the right. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #sheet {
+    left: auto;
+    top: 0;
+    width: 52%;
+    max-height: none;
+    border-radius: 0;
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  #frame.bare #status {
+    right: calc(52% + 13px);
+  }
+}
+#sheet h1 {
+  margin: 0;
+  justify-self: start;
+  font-size: 24px;
+  padding: 3px 12px 5px;
+}
+#sheet h2 {
+  margin: 4px 0 0;
+  font: 600 18px/1.2 Oswald, 'Arial Narrow', Arial, sans-serif;
+}
+#sheet .where {
+  font-size: 16px;
+  margin-top: -2px;
+}
+#sheet .con-screen {
+  margin: 5px 6px;
+}
+
+/* People talking, on the glass. */
+.talk {
+  display: grid;
+  gap: 10px;
+  line-height: 1.4;
+}
+.talk b {
+  display: block;
+  font: 600 15px/1.25 Oswald, 'Arial Narrow', Arial, sans-serif;
+}
+.intel {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 7px;
+}
+/* A lamp beside each thing we know: lit if it is sure. */
+.intel li {
+  display: grid;
+  grid-template-columns: 15px 1fr;
+  gap: 11px;
+}
+.intel li::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  margin: 5px 0 0 3px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff3cf, var(--amber) 55%, #b96a10);
+  box-shadow: 0 0 0 2px #17201f, 0 0 8px 1px #ffb44d80;
+}
+.intel .unsure::before {
+  background: radial-gradient(circle at 35% 30%, #8a7a66, #3b2f26 65%);
+  box-shadow: 0 0 0 2px #17201f;
+}
+.intel em {
+  color: #ffd9a0;
+}
+
+/* Drawings on glass. */
+#sheet .chart {
+  padding: 0;
+  overflow: hidden;
+}
+.chart canvas {
+  display: block;
+  width: 100%;
+  height: 150px;
+}
+.chart #map {
+  height: 180px;
+}
+
+/* Two columns of facts. */
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 14px;
+}
+.facts b {
+  text-align: right;
+}
+.facts .bad,
+.bad {
+  color: #ff8a6b;
+}
+
+/* The workshop: the ship's hatches from above, a dial for the weight, then the parts. */
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px;
+  gap: 11px;
+  align-items: center;
+}
+.bench .ms-board {
+  height: 128px;
+}
+.bench:has(.many) {
+  grid-template-columns: minmax(0, 1fr) 104px;
 }
 .row {
   display: flex;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-.row > * {
-  flex: 1 1 0;
-  padding-inline: 3px;
-}
-.row small {
-  display: block;
-  font:
-    400 13px/1.2 "PT Sans",
-    Arial,
-    sans-serif;
-}
-.slots {
   flex-wrap: wrap;
+  gap: 9px;
 }
-.slots.many button {
-  flex-basis: 21%;
-}
-.slots button {
+.row .con-key {
+  flex: 1 1 0;
+  padding: 3px 3px 6px;
   font-size: 15px;
   line-height: 1.15;
 }
-.opt {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0 10px;
-  width: 100%;
-  text-align: left;
-  margin-bottom: 6px;
-  align-items: center;
+.row .con-key small {
+  font-size: 13px;
 }
-.opt small {
-  font:
-    400 14px/1.25 "PT Sans",
-    Arial,
-    sans-serif;
+.slots .con-key {
+  flex-basis: 76px;
+}
+.shots .con-key {
+  flex: 1 0 28%;
+}
+.parts {
+  display: grid;
+  gap: 9px;
+}
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  align-items: center;
+  text-align: left;
+  padding: 5px 12px 8px;
+}
+.part b {
+  font-weight: 600;
+}
+.part small {
   grid-column: 1;
 }
-.opt em {
+.part em {
   font-style: normal;
   font-size: 16px;
   grid-column: 2;
   grid-row: 1/3;
 }
-.bar {
-  height: 10px;
-  background: var(--line);
-  border-radius: 3px;
-  overflow: hidden;
-}
-.bar i {
-  display: block;
-  height: 100%;
-  background: var(--sea);
-}
-.bar.bad i {
-  background: var(--red);
-}
-.fact {
+#sheet .strip {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
-  font-size: 15px;
-  margin: 6px 0 4px;
-}
-.bad {
-  color: var(--red);
-}
-.fact b {
-  white-space: nowrap;
-}
-.fact b.bad {
-  color: var(--red);
-}
-#chart {
-  width: 100%;
-  height: 150px;
-  display: block;
-  margin: 4px 0 8px;
-  border-radius: 4px;
-}
-#vw + #snd {
-  margin-left: 0;
-}
-#boot {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  background: #2f5f63;
-  color: #fff;
-  z-index: 9;
-  padding: 24px;
-}
-ol {
-  margin: 0 0 12px;
-  padding-left: 22px;
-}
-li {
-  margin-bottom: 6px;
-}
-
-/* Talking: whole scenes on a card */
-.talk b {
-  font: 600 15px/1.2 Oswald, 'Arial Narrow', Arial, sans-serif;
-  display: block;
-}
-
-.talk p {
-  margin: 0 0 12px;
-}
-.talk b {
-  color: var(--soft);
-}
-.intel li {
-  margin-bottom: 8px;
-}
-.intel em {
-  font-style: normal;
-  color: var(--red);
-}
-#map {
-  width: 100%;
-  height: 170px;
-  display: block;
-  margin: 4px 0 10px;
-  border-radius: 4px;
-}
-
-/* On the ship */
-.hatches button {
-  font-size: 17px;
-  line-height: 1.1;
-  min-height: 52px;
-}
-.hatches.many {
-  flex-wrap: wrap;
-}
-.hatches.many button {
-  flex: 1 1 15%;
-  padding: 2px;
-  font-size: 15px;
-  min-height: 44px;
-}
-.hatches button.long {
-  flex-grow: 1.15;
-}
-.wide {
-  width: 100%;
-}
-#top .pill.bad {
-  color: var(--red);
-}
-#top .right {
-  margin-left: auto;
-  display: flex;
-  gap: 6px;
-}
-#top .right button {
-  margin: 0;
-  white-space: nowrap;
-}
-
-/* Debrief */
-.shots button {
-  font-size: 15px;
-  min-height: 48px;
-  flex: 1 0 28%;
-}
-.shots {
-  flex-wrap: wrap;
+  gap: 12px;
+  padding: 7px 13px;
 }

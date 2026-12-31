@@ -8,7 +8,7 @@ import { inbound } from '../sim/defence.js';
 import { lineTo } from '../sim/flight.js';
 import { faults, stageOf } from '../data/weapons.js';
 import { game, go } from '../game.js';
-import { frame, onStage, sheet } from '../ui.js';
+import { frame, plates, sheet } from '../ui.js';
 import { makeMonitor } from '../ui/monitor.js';
 import { paint } from '../ui/console.js';
 import * as A from '../audio.js';
@@ -301,7 +301,7 @@ function bar() {
     ].join();
   if (now === drawn) return;
   drawn = now;
-  onStage(
+  plates(
     `<span class="con-plate${run.hull < 3 ? ' bad' : ''}">Hull ${Math.max(0, run.hull)} of ${run.kit.hull}</span>`,
     busy
       ? []

@@ -52,7 +52,7 @@ const shot = async l => {
       },
       [s, until, how],
     );
-const flat = () => p.evaluate(() => { const s = document.querySelector('#sheet'); return s.scrollWidth - s.clientWidth; });
+const flat = () => p.evaluate(() => { const s = document.querySelector('#sheet .body'); return s.scrollWidth - s.clientWidth; });
 
 await run(1);
 await shot('port');
@@ -64,10 +64,23 @@ await tap('#next');
 await run(0.5);
 await shot('loadout');
 console.log(await text(), '\nsideways overflow', await flat());
+await tap('#research');
+await shot('research');
+await tap('#rs-close');
+await tap('[data-s="fins"]');
 await tap('#next');
 await run(6);
 await shot('deck');
 console.log(await desk());
+// Refit at sea, then work the desk: the card has to be gone, and no key on the desk may bring it back.
+await tap('#refit');
+await run(0.3);
+await tap('#next');
+await run(0.3);
+for (const key of ['.ms-hatches [data-h="2"]', '.ms-targets [data-t]', '.ms-hatches [data-h="0"]']) {
+  await tap(key);
+  if (await p.evaluate(() => !!document.querySelector('#sheet').innerHTML)) throw Error(`${key} opened a card over the window`);
+}
 await station('gun');
 await run(4);
 await shot('gun');
