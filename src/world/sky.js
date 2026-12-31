@@ -291,6 +291,11 @@ function blend(v) {
   now.dir.lerpVectors(from.dir, to.dir, v).normalize();
   apply();
 }
+/** How far around that spot shadows reach, in metres. A bigger ship needs more. */
+export function span(half) {
+  half = Math.max(70, half);
+  Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half }).updateProjectionMatrix();
+}
 /** Point the shadows at whatever matters right now. */
 export function shine(x, y, z) {
   sun.target.position.set(x, y, z);

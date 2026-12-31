@@ -33,7 +33,9 @@ export const loadout = {
     aroundShip(1.02 + (calm ? 0 : Math.sin(t * 0.22) * 0.3) + orbit.a, innerWidth >= 900 ? 60 : 76, 23);
     const wide = innerWidth >= 900,
       s = game.run.ship;
-    W.from(wide ? 9 : 5, (wide ? 19.5 : 17) + Math.sin(t * 0.9) * 0.3, 9, shown.group.position);
+    const big = (W.kit.long || 72) / 72; // a bigger ship is seen from further off, so the missile hangs further out and is drawn bigger
+    W.from((wide ? 9 : 5) * big, (wide ? 19.5 : 17) * Math.sqrt(big) + Math.sin(t * 0.9) * 0.3, 9 * big, shown.group.position);
+    shown.group.scale.setScalar(1.7 * big);
     shown.group.rotation.set(0, -s.heading, 0.22);
   },
 };
@@ -55,7 +57,6 @@ function draw() {
   if (!shown) shown = W.makeMissile(b);
   shown.shape(b);
   shown.burn(0);
-  shown.group.scale.setScalar(1.7);
   topBar();
   sheet(`${hatchButtons(run)}
     <div class="row slots">${S.map(s => `<button data-s="${s}" class="${s === slot ? 'on' : ''}">${SLOTS[s]}<small>${part(s, b[s]).name}</small></button>`).join('')}</div>

@@ -1,11 +1,12 @@
-// The ship: a small missile boat. Low grey hull, red-brown deck, four big angled tubes, a gun at each end.
+// The ship you serve on. First the small missile boat: low grey hull, red-brown deck, four big angled tubes, a gun at each end.
 // The real model is assets/models/boat.glb, built in Blender by tools/blender/. The plain one at the bottom of this file
 // stands in until that has loaded, or for good if it can't.
-// Its bow points along +x. Anything that replaces this model needs the same exports.
+// Bigger ships come in through setShip(), further down. The bow points along +x.
 import * as T from 'three';
 import { scene, mesh, box, cyl, std, rnd, seed, dark, red, pale, hullGrey, grey, lite } from './kit.js';
 import { SHIPS } from '../data/ships.js';
 import { heightAt, ride, wake } from './sea.js';
+import { span } from './sky.js';
 import { puff } from './fx.js';
 import { GLTFLoader } from '../../vendor/three/loaders/GLTFLoader.js';
 export const ship = new T.Group();
@@ -14,8 +15,19 @@ scene.add(ship);
 let radar;
 // Launch hatches in the foredeck. hatch(i, k) opens one: 0 shut, 1 wide open. hatchAt(i) is where its missile comes out.
 const lids = [];
-export const hatch = (i, k) => (lids[i].rotation.z = k * 1.9);
-export const hatchAt = i => lids[i].localToWorld(new T.Vector3(1.1, 0, 0));
+// hatchTube(i) says whether it is one of the big angled side tubes, which throw a missile ahead instead of straight up.
+export const hatch = (i, k) => {
+  const lid = aboard.lids[i];
+  if (lid) lid.rotation.z = k * 1.9;
+};
+// Until a bigger ship has loaded, her hatches are where data/ships.js says.
+const hatchOf = i => SHIPS[wanted].hatches[i] || kit.hatches[i];
+export const hatchAt = i => {
+  const h = hatchOf(i),
+    lid = aboard.lids[i];
+  return lid ? lid.localToWorld(new T.Vector3(h.tube ? 0.3 : 1.1, h.tube ? -1.26 : 0, 0)) : from(h.x, 6, h.z);
+};
+export const hatchTube = i => !!hatchOf(i).tube;
 // The gun mounts, in the order of the ship's list in data/ships.js. A mount's node is gun_bow, then gun_stern, unless
 // that list names it. turn swings about its y axis, tip raises the barrels about its z axis, and muzzle
 // marks where the flash goes. They are found by name, so a new ship model only has to use the same names.
@@ -37,7 +49,9 @@ const V = new T.Vector3(),
 let last = 0;
 export function place({ x, z, heading }, moved, clock) {
   // She heaves and rolls on the waves under her, but heavily: a hull this long doesn't follow every bump.
-  const r = ride(x, z, heading, clock),
+  const { long = 72, wide = 12 } = kit,
+    big = long / 72,
+    r = ride(x, z, heading, clock, long, wide),
     k = 1 - Math.exp(-2.5 * Math.min(0.1, clock - last));
   last = clock;
   sit.y += (r.y * 0.8 - sit.y) * k;
@@ -45,8 +59,8 @@ export function place({ x, z, heading }, moved, clock) {
   sit.roll += (r.roll * 0.6 - sit.roll) * k;
   ship.position.set(x, sit.y, z);
   ship.rotation.set(sit.roll, -heading, sit.pitch);
-  wake(x, z, heading, moved);
-  radar.rotation.y = clock * 1.6;
+  wake(x, z, heading, moved, long, wide);
+  aboard.radars.forEach((r, i) => (r.rotation.y = clock * [1.6, -0.9, 0.35, 0.5][i]));
   const wash = (x, y, z, r, life, c0, c1, up, side, grow) => {
     from(x, y, z, V);
     puff(
@@ -61,11 +75,12 @@ export function place({ x, z, heading }, moved, clock) {
       grow,
     );
   };
-  for (const k of [-1, 1])
+  const bow = kit.stem || 37;
+  for (const k of big > 1.5 ? [-1, 1, -1, 1] : [-1, 1])
     if (Math.random() < moved * 0.95)
-      wash(37, 0.5, k * 1.5, 0.8, 1.1, '#ffffff', '#c9d6d6', 1.2 + Math.random(), k * 6, 1.2);
+      wash(bow, 0.5, k * 1.5, 0.8, 1.1, '#ffffff', '#c9d6d6', 1.2 + Math.random() * big, k * 6, 1.2);
   if (Math.random() < moved * 0.55)
-    wash(-34, 0.4, (Math.random() - 0.5) * 8, 1.4, 1.8, '#eef4f2', '#b9c8c8', 1, 0, 1.4);
+    wash(2 - long / 2, 0.4, (Math.random() - 0.5) * wide * 0.7, 1.4, 1.8, '#eef4f2', '#b9c8c8', 1, 0, 1.4);
 }
 {
   seed(77);
@@ -168,12 +183,79 @@ export function place({ x, z, heading }, moved, clock) {
     }
 }
 
-// Swap in the Blender model. The lids, guns and their pivots stay the same objects, so anything already holding on to
-// them keeps working: only what they are made of changes. Resolves to true once it's in, false if it couldn't load.
-export const ready = new GLTFLoader()
+// Every ship you can serve on has her own group, and only the one you are aboard is in the world. The boat's is made of
+// everything built above. The others are loaded when they are first needed.
+const KITS = { boat: { group: new T.Group(), lids, radars: [radar], loaded: null } };
+KITS.boat.group.add(...ship.children);
+ship.add(KITS.boat.group);
+let aboard = KITS.boat,
+  wanted = 'boat';
+/** Goes up by one whenever the ship's parts change, so the guns know to look for them again. */
+export let refits = 0;
+/** What you are serving on: its entry in data/ships.js. The cameras read long and view from it. */
+export let kit = SHIPS.boat;
+
+const loader = new GLTFLoader();
+/** A model from assets/models, ready to cast shadows. ships.js uses it too. */
+export const loadModel = name =>
+  loader.loadAsync(new URL(`../../assets/models/${name}.glb`, import.meta.url).href).then(({ scene: model }) => {
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = o.receiveShadow = true;
+      o.material.side = T.FrontSide;
+      if (o.material.map) o.material.map.anisotropy = 4;
+    });
+    return model;
+  });
+
+// In the file a gun's house is itself the thing that turns. Put it inside a group instead, as on the boat, so the house can
+// be hidden while you look out of it without the barrels going too.
+function pivot(o) {
+  const g = new T.Group();
+  g.name = o.name;
+  g.position.copy(o.position);
+  g.quaternion.copy(o.quaternion);
+  o.parent.add(g);
+  o.removeFromParent();
+  g.add(...o.children);
+  mesh(o.geometry, o.material, g);
+}
+/** Go aboard another ship from data/ships.js. Resolves to true once she is in, or false if you are still on the last one. */
+export async function setShip(name) {
+  wanted = name;
+  if (!KITS[name]) {
+    KITS[name] = { group: null, lids: [], radars: [] };
+    KITS[name].loaded = loadModel(name)
+      .then(model => {
+        const at = n => model.getObjectByName(n);
+        for (const { node } of SHIPS[name].mounts) pivot(at(node)), pivot(at(node + '_barrels'));
+        KITS[name].group = model;
+        KITS[name].lids = SHIPS[name].hatches.map((_, i) => at(`hatch_${i}`));
+        for (let i = 0; at(`radar_${i}`); i++) KITS[name].radars.push(at(`radar_${i}`));
+        return true;
+      })
+      .catch(e => (console.warn(`The ${name} did not load.`, e), delete KITS[name], false));
+  }
+  if (!KITS[name].group && !(await KITS[name].loaded)) return false;
+  if (wanted !== name) return false; // changed ships again while she was loading
+  if (aboard !== KITS[name]) {
+    ship.remove(aboard.group);
+    aboard = KITS[name];
+    kit = SHIPS[name];
+    ship.add(aboard.group);
+    span((kit.long || 72) * 0.6);
+    refits++;
+  }
+  return true;
+}
+
+// Swap in the boat's Blender model. The lids, guns and their pivots stay the same objects, so anything already holding on
+// to them keeps working: only what they are made of changes. Resolves to true once it's in, false if it couldn't load.
+export const ready = loader
   .loadAsync(new URL('../../assets/models/boat.glb', import.meta.url).href)
   .then(({ scene: model }) => {
-    const plain = ship.children.filter(o => !lids.includes(o) && !/^gun_/.test(o.name)),
+    const boat = KITS.boat.group,
+      plain = boat.children.filter(o => !lids.includes(o) && !/^gun_/.test(o.name)),
       skin = name => {
         const { geometry, material } = model.getObjectByName(name);
         material.side = T.FrontSide;
@@ -188,13 +270,14 @@ export const ready = new GLTFLoader()
       };
     lids.forEach((lid, i) => refit(lid, `hatch_${i}`));
     for (const gun of ['gun_bow', 'gun_stern']) {
-      for (const n of [gun, gun + '_barrels']) refit(ship.getObjectByName(n), n);
-      ship.getObjectByName(gun + '_muzzle').position.copy(model.getObjectByName(gun + '_muzzle').position);
+      for (const n of [gun, gun + '_barrels']) refit(boat.getObjectByName(n), n);
+      boat.getObjectByName(gun + '_muzzle').position.copy(model.getObjectByName(gun + '_muzzle').position);
     }
-    for (const o of plain) ship.remove(o), o.traverse(q => q.geometry?.dispose());
-    radar = new T.Group();
+    for (const o of plain) boat.remove(o), o.traverse(q => q.geometry?.dispose());
+    const radar = new T.Group();
     refit(radar, 'radar');
-    ship.add(skin('hull'), radar);
+    boat.add(skin('hull'), radar);
+    KITS.boat.radars = [radar];
     return true;
   })
   .catch(e => (console.warn('The ship model did not load, so the plain one stays.', e), false));

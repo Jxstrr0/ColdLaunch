@@ -5,14 +5,21 @@ import * as coast from './coast.js';
 import * as fx from './fx.js';
 export { scene } from './kit.js';
 export { shine, setWeather } from './sky.js';
-export { heightAt, wakes } from './sea.js';
-export { build, wreck } from './coast.js';
-export { ship, hatch, hatchAt, from, ready } from './ship.js';
+export { heightAt } from './sea.js';
+export { wreck } from './coast.js';
+export { ship, kit, setShip, hatch, hatchAt, hatchTube, from, ready } from './ship.js';
 export { makeMissile } from './missile.js';
 export { puff, blast, splash, shootAt } from './fx.js';
 import { place } from './ship.js';
+import * as ships from './ships.js';
 import * as defence from './defence.js';
 export { happened as gunEvent } from './defence.js';
+
+/** Draw a mission's coast and the ships lying off it. */
+export function build(place) {
+  coast.build(place);
+  ships.build(place);
+}
 
 // Seconds since the page opened: waves, radar dishes and the ship's roll all run off this one clock.
 export let clock = 0;
@@ -25,6 +32,7 @@ export function tick(dt, at, flights, cam, run) {
   was = { x: at.x, z: at.z };
   place(at, moved, clock);
   coast.tick(dt, clock, flights);
+  ships.tick(dt, clock, flights);
   if (run) defence.tick(dt, run, cam);
   fx.tick(dt, flights, cam);
   sky.tick(dt, clock, cam);

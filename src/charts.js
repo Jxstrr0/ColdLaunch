@@ -20,7 +20,7 @@ export function map(c, run) {
     zs = [...R.map(p => p[1]), ...run.sites.map(m => m.z)],
     z0 = Math.min(...zs) - 250,
     z1 = Math.max(...zs) + 250,
-    x0 = -1900,
+    x0 = Math.min(-1900, ...R.map(p => p[0] - 200)),
     x1 = Math.max(...run.sites.map(m => m.L)) + 420,
     X = z => ((z - z0) / (z1 - z0)) * w,
     Y = x => h - ((x - x0) / (x1 - x0)) * h,

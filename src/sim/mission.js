@@ -2,6 +2,7 @@
 // the air. No drawing here, so a computer can play it too (tools/patrol.mjs).
 import { makePlace, spot } from './land.js';
 import { launch, reach, step } from './flight.js';
+import { sail as sailShip } from './ships.js';
 import { part } from '../data/weapons.js';
 import { SHIPS } from '../data/ships.js';
 import { brief, report, settle, steer, thinkAll } from './guidance.js';
@@ -54,7 +55,7 @@ export function startRun(mission, load, { fit = [] } = {}) {
   const kit = mission.kit || SHIPS[mission.ship],
     more = { short: 0, long: 0, hull: 0, ...mission.supply }, // what the story adds or takes away
     empty = { short: Math.max(0, -more.short), long: Math.max(0, -more.long) },
-    sites = makePlace(mission.targets.map(t => ({ ...t, hp: t.tough || 1 }))),
+    sites = makePlace(mission.targets.map(t => ({ ...t, hp: t.tough || 1 })), mission.open),
     [a, b] = mission.route;
   for (const m of sites) m.report = report(m);
   const run = {
@@ -121,7 +122,9 @@ export function turnHome(run) {
 export function stepRun(run, dt, watched, inp) {
   if (run.done) return;
   run.t += dt;
-  for (const m of run.sites) if (m.moves && !m.dead) m.slid = (m.slid || 0) + (m.moves === true ? 7 : m.moves) * dt;
+  for (const m of run.sites)
+    if (m.kind === 'ship') sailShip(m, dt);
+    else if (m.moves && !m.dead) m.slid = (m.slid || 0) + (m.moves === true ? 7 : m.moves) * dt;
   sail(run, dt);
   shore(run, dt);
   for (const h of run.hatches) if (h.state === 'loading' && (h.wait -= dt) < 0) h.state = 'ready';
@@ -219,13 +222,13 @@ function fly(run, f, dt, inp) {
     else f.m.dead = true;
   }
   if (f.end === 'hurt') return run.ev.push({ on: 'hurt', f, target: f.m });
-  run.ev.push({ on: f.end === 'hit' ? 'target-hit' : 'miss', f, target: f.m });
+  run.ev.push({ on: f.end === 'hit' || (f.end === 'fooled' && f.m.dead) ? 'target-hit' : 'miss', f, target: f.m });
 }
 
 // Time to go home? When nothing is left to fire or to fire at, once the last missile is down.
 function wrapUp(run, dt) {
   if (run.flights.length || run.launches.length || inbound(run)) return;
-  if (run.home === null && (!armed(run) || run.sites.every(m => m.dead || m.dummy))) turnHome(run);
+  if (run.home === null && (!armed(run) || run.sites.every(m => m.dead || m.dummy || m.friendly))) turnHome(run);
   if (run.home === null || (run.home += dt) < HOME) return;
   run.done = true;
   run.ev.push({ on: 'end' });

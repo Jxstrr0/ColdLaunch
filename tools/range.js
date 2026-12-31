@@ -12,6 +12,8 @@ import { makeGunStation } from '../src/screens/gun.js';
 const ask = new URLSearchParams(location.search),
   shot = (kind, delay) => ({ on: 'start', from: kind === 'drone' ? undefined : 'radar', kind, delay }),
   WAVES = { low: [shot('skimmer', 2)], high: [shot('diver', 2)], fast: [shot('fast', 2)], both: [shot('skimmer', 2), shot('diver', 4)], drone: [shot('drone', 2)], wave: [{ ...shot('fast', 2), count: 4, gap: 2.5 }] },
+  // &ship=cruiser goes aboard the cruiser.
+  on = ask.get('ship') || 'boat',
   // &fit=sam1,sam2,director tries out what a ship can be fitted with. The launchers here are invisible stand-ins.
   fit = (ask.get('fit') || '').split(',');
 if (/sam/.test(fit)) Object.assign(SHIPS.boat, { sams: [{ x: 12, y: 7, face: 0 }, { x: -19, y: 9, face: Math.PI }], longsams: [{ x: -14, y: 8, z: 1.5 }] });
@@ -31,10 +33,11 @@ let run,
   outside = false;
 function again() {
   gun.close();
-  run = startRun(range(WAVES[ask.get('wave') || 'both']), Array(6).fill(BASIC), { fit });
+  run = startRun({ ...range(WAVES[ask.get('wave') || 'both']), ship: on }, SHIPS[on].hatches.map(() => BASIC), { fit });
   if (!built) W.build(run.sites), (built = run.sites);
   gun.open(run);
 }
+W.setShip(on);
 again();
 const v = document.querySelector('#v');
 v.onclick = () => ((outside = !outside), gun.look(outside ? 'outside' : 'gun'), (v.textContent = outside ? 'Sight' : 'Outside'));
@@ -43,8 +46,9 @@ let quiet = 0;
 function frame(dt, draw = true) {
   if (outside) {
     if (cam.fov !== 60) (cam.fov = 60), cam.updateProjectionMatrix();
-    const a = run.ship.heading + 2.5;
-    cam.position.set(run.ship.x + 75 * Math.cos(a), 24, run.ship.z + 75 * Math.sin(a));
+    const a = run.ship.heading + 2.5,
+      far = 75 * Math.sqrt((W.kit.long || 72) / 72);
+    cam.position.set(run.ship.x + far * Math.cos(a), 24, run.ship.z + far * Math.sin(a));
     cam.lookAt(run.ship.x, 8, run.ship.z);
   }
   gun.frame(dt, cam);

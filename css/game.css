@@ -267,6 +267,15 @@ li {
   line-height: 1.1;
   min-height: 52px;
 }
+.hatches.many {
+  flex-wrap: wrap;
+}
+.hatches.many button {
+  flex: 1 1 15%;
+  padding: 2px;
+  font-size: 15px;
+  min-height: 44px;
+}
 .hatches button.long {
   flex-grow: 1.15;
 }

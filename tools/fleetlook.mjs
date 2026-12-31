@@ -1,0 +1,22 @@
+// Pictures of the cruiser and the target ships in the game's own sea and light.  node tools/fleetlook.mjs <out folder> [scale] [view]
+import { createRequire } from 'module'; import fs from 'fs'; import http from 'http'; import path from 'path';
+const { chromium } = createRequire(import.meta.url)('playwright'), root = path.resolve(import.meta.dirname, '..'), [, , out = '/tmp/look', scale = 1, only] = process.argv; fs.mkdirSync(out, { recursive: true });
+const type = { html: 'text/html', js: 'text/javascript', glb: 'model/gltf-binary' };
+const srv = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0]); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': type[f.split('.').pop()] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(0);
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const group = [{ id: 'lead', model: 'flagship', L: 300, z: 0, heading: 1.57, moves: true }, { id: 'left', model: 'frigate', L: 380, z: -230, heading: 1.57, moves: true }, { id: 'right', model: 'destroyer', L: 640, z: 190, heading: 1.57, moves: true }];
+const VIEWS = {
+  launch: [390, 760, { own: 'cruiser', eye: [100, 12, 39], at: [40, 23, 0], fov: 62, lids: [0, 0, 0, 0, 0, .6, 1] }],
+  cruiser: [1000, 560, { own: 'cruiser', eye: [150, 26, 95], at: [6, 9, 0], fov: 44 }],
+  group: [1000, 560, { ships: group, of: 'lead', eye: [-170, 34, 190], at: [50, 4, 0], fov: 50, t: 5 }],
+  hit: [1000, 560, { ships: [{ id: 'd', model: 'destroyer', L: 300, z: 0, heading: 1.2 }], dead: ['d'], of: 'd', eye: [-120, 32, 60], at: [0, 10, 0], fov: 55, t: 22 }],
+  disguise: [1000, 560, { ships: [{ id: 'b', model: 'barge', dummy: true, L: 300, z: 0, heading: 1.3 }], of: 'b', eye: [-110, 22, 50], at: [0, 6, 0], fov: 50, t: 3 }],
+  bared: [1000, 560, { ships: [{ id: 'b', model: 'barge', dummy: true, L: 300, z: 0, heading: 1.3 }], dead: ['b'], of: 'b', eye: [-110, 22, 50], at: [0, 6, 0], fov: 50, t: 4 }],
+};
+for (const [n, [w, h, o]] of Object.entries(VIEWS)) {
+  if (only && n !== only) continue;
+  const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +scale }); p.on('console', m => !/GPU stall|GL Driver/.test(m.text()) && console.log(m.type(), m.text().slice(0, 300))); p.on('pageerror', e => console.log('ERR', e.message));
+  await p.goto(`http://localhost:${srv.address().port}/tools/fleetlook.html`); await p.waitForFunction(() => document.title === 'ready' && window.LOOK, null, { timeout: 30000 });
+  console.log(n, JSON.stringify(await p.evaluate(o => LOOK(o), o))); await p.screenshot({ path: `${out}/${n}.png` }); await p.close();
+}
+await b.close(); srv.close();

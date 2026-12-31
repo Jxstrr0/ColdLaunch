@@ -1,7 +1,7 @@
 // The camera and its shots. Each shot places the camera for one frame.
 import * as T from 'three';
 import { floorAt, spot } from './sim/land.js';
-import { from, ship, heightAt } from './world/index.js';
+import { from, ship, kit, heightAt } from './world/index.js';
 import { $, calm, frame } from './ui.js';
 
 export const R = new T.WebGLRenderer({
@@ -54,25 +54,28 @@ export function aroundShip(a, dist, high) {
   const free = wide() ? 1 : 1 - $('#sheet').offsetHeight / innerHeight;
   dist *= Math.max(1, 0.5 / free);
   high *= Math.max(1, 0.5 / free);
-  const c = Math.cos(a) * dist,
-    s = Math.sin(a) * dist;
+  const big = (kit.long || 72) / 72, // step back for a bigger ship
+    c = Math.cos(a) * dist * big,
+    s = Math.sin(a) * dist * big;
+  high *= Math.sqrt(big);
   from(c, high, s, cam.position);
   cam.position.y += jog(feel.quake);
   lens(58);
-  cam.lookAt(from(3, 9, 0, V));
+  cam.lookAt(from(3, 9 * Math.sqrt(big), 0, V));
   cam.rotateX(-Math.atan((1 - free) * Math.tan((cam.fov * Math.PI) / 360)));
   if (wide()) cam.translateX(-11);
 }
 // The launch, seen from off the bow, from the seaward side so the coast is behind the ship.
 // c: this camera, or the one behind the small monitor.
 export function offTheBow(t, c = cam) {
-  const side = Math.sin(-ship.rotation.y) >= 0 ? 1 : -1,
-    p = from(74, 7 + Math.sin(t * 1.3) * 0.5, side * 34, c.position);
+  const { ahead = 0, up = 0 } = kit.view || {},
+    side = Math.sin(-ship.rotation.y) >= 0 ? 1 : -1,
+    p = from(74 + ahead, 7 + up + Math.sin(t * 1.3) * 0.5, side * (34 + up), c.position);
   p.y = Math.max(p.y, heightAt(p.x, p.z) + 2.5);
   p.x += jog(feel.quake);
   p.y += jog(feel.quake);
   lens(c.aspect > 1.4 ? 44 : 49, c);
-  c.lookAt(from(12, 15 + Math.min(4, t * 2), 0, V));
+  c.lookAt(from(12 + ahead, 15 + up + Math.min(4, t * 2), 0, V));
 }
 // For the monitor: well behind a missile and a little to one side, so the target is in the picture too.
 export function follow(f, c) {
@@ -129,7 +132,7 @@ export const onTarget = f => /hit|light|flat|hurt|fooled/.test(f.end);
 export function circle(f, t, drop) {
   const [x, y, z] = onTarget(f) ? spot(f.m) : [f.x, f.y, f.z],
     a = (calm ? 0 : t * 0.12) + 2.5,
-    D = onTarget(f) ? 105 : 60;
+    D = onTarget(f) ? Math.max(105, (f.m.hull?.long || 0) * 0.9) : 60; // a ship is longer than a battery
   V.set(x + Math.cos(a) * D, y + (onTarget(f) ? 40 : 14), z + Math.sin(a) * D);
   V.y = Math.max(V.y, floorAt(f.m, V.x, V.z) + 5);
   cam.position.copy(V);
