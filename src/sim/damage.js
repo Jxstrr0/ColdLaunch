@@ -13,8 +13,8 @@
 //   }
 import { inbound } from './defence.js';
 
-const SHELL = { odds: 0.5, more: 0, fix: [16, 26] }, // odds: chance that it knocks something out. more: a second thing
-  MISSILE = { odds: 1, more: 0.45, fix: [24, 38] },
+const SHELL = { odds: 0.5, more: 0, fix: [14, 22] }, // odds: chance that it knocks something out. more: a second thing
+  MISSILE = { odds: 1, more: 0.3, fix: [18, 30] },
   BAD = 0.34, // with less than this share of her hull left, she slows down
   SLOW = 0.7,
   GOING = 12; // seconds from the last hit until it is over

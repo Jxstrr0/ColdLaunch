@@ -232,7 +232,7 @@ function crew(run, dt) {
   if (!q || (!q.k.hurt && q.t < 14)) return; // practice is yours first
   const L = leadOn(run, q),
     off = (q.luck ??= Math.random() * G.skill * (G.sight.lead ? 0.7 : 1)), // each time, they are out by this much, in radians
-    blind = radarOut(run) ? 1.5 : 1, // by eye alone they are further out
+    blind = radarOut(run) ? 1.3 : 1, // by eye alone they are further out
     a = q.ph + 0.25 * Math.sin(c.t * 1.7);
   G.want.yaw = L.yaw + off * blind * Math.cos(a);
   G.want.pitch = L.pitch + off * blind * 0.7 * Math.sin(a);
