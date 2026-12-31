@@ -7,14 +7,14 @@ import { WHY, side, verdict } from '../charts.js';
 import { puff } from '../world/index.js';
 import { tumble, forget } from '../show.js';
 import { armed } from '../sim/mission.js';
-import { flight } from './flight.js';
-import { deck } from './deck.js';
+import { bridge } from './bridge.js';
 import { loadout } from './loadout.js';
 let t = 0,
   f = null,
   card = false;
 export const after = {
   name: 'after',
+  desk: true,
   enter(q) {
     [f, t, card] = [q, 0, false];
     sheet('');
@@ -35,7 +35,7 @@ export const after = {
     }
     if (card) return;
     const others = game.run.flights;
-    if (others.length ? t > 2 : t > 3.4) others.length ? go(flight, others[0]) : why();
+    if (others.length ? t > 2 : t > 3.4) others.length ? go(bridge, others[0]) : why();
   },
   camera: () => circle(f, t, card ? -18 : 8),
 };
@@ -49,6 +49,6 @@ function why() {
     <p>${f.taught.got} data${f.taught.first && !win ? ', most of it for learning something new' : ''}.</p>
     <div class="row">${armed(game.run) ? `<button id="refit" style="flex:.8">${win ? 'Refit' : 'Change the next one'}</button>` : ''}<button class="go" id="bk">Back to the ship</button></div>`);
   side($('#chart'), f);
-  on('#bk', () => go(deck));
+  on('#bk', () => go(bridge));
   on('#refit', () => go(loadout, true));
 }

@@ -8,7 +8,7 @@ import { game, save, keep } from './game.js';
 import { cam, feel, mix } from './camera.js';
 import { thumb } from './input.js';
 import * as radio from './radio.js';
-import { gun } from './screens/guns.js';
+import { gun } from './screens/bridge.js';
 
 const rnd = k => (Math.random() - 0.5) * k,
   seenBy = new Map(); // a launch or a flight -> { m: its missile, ... }

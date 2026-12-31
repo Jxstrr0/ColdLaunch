@@ -259,7 +259,7 @@ export function step(f, dt, sx, sy, held, cmd) {
     if (off > f.near + (roam ? 2500 : 500) || f.t > Math.max(roam ? 200 : 75, 40 + Math.hypot(f.from.x - m.L, f.from.z - m.z) / 40)) finish(f, 'missed');
     return;
   }
-  if (f.x > m.L + (roam ? 900 : 420) || f.t > (roam ? 200 : 75) || Math.abs(f.z - (m.z || 0)) > (roam ? 3500 : 900)) return finish(f, 'missed');
+  if (f.x > m.L + (roam ? 900 : 420) || f.t > (roam ? 200 : 75) || Math.abs(f.z - (m.z || 0)) > (roam ? 3500 : Math.max(900, Math.abs(f.from.z - (m.z || 0)) + 300))) return finish(f, 'missed');
 }
 // Several missiles arriving together split a site's attention. air is every missile up at once, set by the mission.
 const crowd = (g, f) => Math.max(1, (f.air || []).filter(q => !q.end && q.m.place === f.m.place && away(q, g).flat < 520).length);

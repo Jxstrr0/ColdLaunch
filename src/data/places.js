@@ -26,9 +26,9 @@ const PLACES = {
   m3: { route: pass(400, -50), sallow: { z: 0, L: 2600, seed: 4.4, ridge: RIDGE } },
   m4: { route: pass(1350), lantern: { z: 0, L: 1950, seed: 6.1 }, cutler: { z: 1350, L: 2100, seed: 3.6 } },
   m5: {
-    route: pass(2500),
+    route: pass(2500, -50), // close in: the ridge guns are a long way up their inlet
     corran: { z: 0, L: 1900, seed: 0.4 },
-    corranguns: { z: 1250, L: 2600, seed: 4.4, ridge: RIDGE },
+    corranguns: { z: 1250, L: 2350, seed: 4.4, ridge: { ...RIDGE, x: 1600 } },
     cabin: { z: 2500, L: 1900, seed: 1.9 },
   },
 };

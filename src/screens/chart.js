@@ -5,6 +5,7 @@ import { land, river, watcher } from '../sim/land.js';
 import { reach } from '../sim/flight.js';
 import { WAYS, planFor } from '../sim/guidance.js';
 import { part, stageOf } from '../data/weapons.js';
+import { paintLand } from '../ui/glass.js';
 
 // Amber glass, like the other consoles: amber for what is there, red for what can hurt you, pale for your own pencil.
 const AMBER = '#ffb44d',
@@ -80,23 +81,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       k = Math.min(H / (top - x0), W / Math.max(1600, ...all.map(p => Math.abs(p.z - mid) * 2 + 700)));
     }
     x1 = x0 + H / k;
-    const g = paper.getContext('2d'),
-      im = g.createImageData(paper.width, paper.height),
-      level = h => (h < 0 ? 0 : h < 40 ? 1 : h < 90 ? 2 : h < 140 ? 3 : 4),
-      tone = [[25, 15, 7], [58, 35, 14], [76, 47, 18], [97, 61, 24], [120, 77, 31]];
-    let below = [];
-    for (let j = 0; j < paper.height; j++) {
-      const row = [];
-      for (let i = 0; i < paper.width; i++) {
-        const p = back(i * S, j * S),
-          v = (row[i] = level(land(run.sites, p.x, p.z))),
-          other = Math.min(row[i - 1] ?? v, below[i] ?? v), // a line where the height steps up, brightest at the shore
-          edge = Math.max(row[i - 1] ?? v, below[i] ?? v, v) !== Math.min(other, v);
-        im.data.set([...(edge ? (Math.min(other, v) ? [150, 98, 42] : [255, 180, 77]) : tone[v]), 255], (j * paper.width + i) * 4);
-      }
-      below = row;
-    }
-    g.putImageData(im, 0, 0);
+    paintLand(paper, run.sites, (i, j) => back(i * S, j * S));
   }
 
   function drawMap() {

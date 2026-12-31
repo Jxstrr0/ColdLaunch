@@ -10,7 +10,7 @@ import * as W from '../world/index.js';
 import { aroundShip } from '../camera.js';
 import { orbit } from '../input.js';
 import { hatchButtons } from './hatches.js';
-import { deck } from './deck.js';
+import { bridge } from './bridge.js';
 
 let slot = 'head',
   shown = null, // the missile floating over the deck
@@ -94,7 +94,7 @@ function draw() {
     A.good();
     draw();
   });
-  on('#next', () => go(deck));
+  on('#next', () => go(bridge));
 }
 function remember() {
   save.load = game.run.hatches.map(h => ({ ...h.b }));

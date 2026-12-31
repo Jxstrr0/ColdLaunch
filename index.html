@@ -12,7 +12,9 @@
     <link rel="stylesheet" href="css/fonts.css" />
     <link rel="stylesheet" href="css/console.css" />
     <link rel="stylesheet" href="css/game.css" />
+    <link rel="stylesheet" href="css/frame.css" />
     <link rel="stylesheet" href="css/gun.css" />
+    <link rel="stylesheet" href="css/stations.css" />
     <script type="importmap">
       { "imports": { "three": "./vendor/three/three.module.min.js" } }
     </script>
@@ -24,31 +26,7 @@
       <p id="bootmsg">Raising steam…</p>
     </div>
     <canvas id="c" aria-label="3D view"></canvas>
-    <div id="tags"></div>
-    <div id="over" hidden></div>
-    <div id="fly">
-      <div id="grain"></div>
-      <div id="cross"></div>
-      <div id="alt">
-        <div id="red"></div>
-        <div id="mark"></div>
-      </div>
-      <div id="altl"></div>
-      <div id="fuel">
-        <span>Fuel</span>
-        <div class="bar"><i></i></div>
-      </div>
-      <div id="box"><span></span></div>
-      <div id="warn" aria-live="polite"></div>
-      <div id="knob"></div>
-      <div id="tip"></div>
-      <div id="btns">
-        <button id="gad"></button>
-        <button id="dive">Dive on target<small></small></button>
-      </div>
-    </div>
     <div id="top"></div>
-    <div id="radio" aria-live="polite"></div>
     <main id="sheet"></main>
     <script>
       window.onerror = m => {

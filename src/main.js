@@ -7,14 +7,17 @@ import { R, cam, easeOff, onTarget, settle } from './camera.js';
 import { inp, thumb, dive, extra } from './input.js';
 import * as show from './show.js';
 import * as radio from './radio.js';
+import { frame } from './ui.js';
 import { spot } from './sim/land.js';
 import { port } from './screens/port.js';
 import { debrief } from './screens/debrief.js';
+import { bridge, tv } from './screens/bridge.js';
 
 const STEP = 1 / 60;
 let t = 0,
-  acc = 0;
-export function frame(dt) {
+  acc = 0,
+  last = 0;
+export function tick(dt) {
   t += dt;
   settle(dt);
   const run = game.run;
@@ -26,7 +29,7 @@ export function frame(dt) {
     }
     show.frame(run, dt);
     radio.tick(dt);
-    if (run.done && /deck|gun/.test(screen.name)) go(debrief);
+    if (run.done && screen === bridge) go(debrief);
   }
   screen.frame?.(dt);
   const at = run?.ship || { x: -1500, z: -900, heading: 0.8 };
@@ -36,19 +39,38 @@ export function frame(dt) {
   W.shine(...(f ? end : [at.x, 0, at.z]));
   W.tick(dt * (screen.name === 'after' ? game.slow || 1 : 1), at, run?.flights || [], cam, run);
   screen.camera?.(dt, t);
-  if (!GAME.blind) R.render(W.scene, cam);
+  if (!GAME.blind) draw();
 }
-let last = 0;
+function draw() {
+  R.render(W.scene, cam);
+  tv.draw(R, W.scene);
+}
+// A new size empties the picture, so fill it again before anyone sees.
+frame.onsize(() => last && draw());
 function loop(n) {
   requestAnimationFrame(loop);
   if (document.hidden) return void (last = n);
   const raw = (n - last) / 1000;
   last = n;
   easeOff(raw);
-  if (!GAME.hold) frame(Math.min(0.05, raw || 0.016));
+  if (!GAME.hold) tick(Math.min(0.05, raw || 0.016));
 }
 // For tools/play.mjs, which steps the clock by hand.
-const GAME = (window.GAME = { frame, game, save, S, inp, dive, extra, go, hold: false, blind: false, get view() { return screen.name; } });
+const GAME = (window.GAME = {
+  frame: tick,
+  game,
+  save,
+  S,
+  inp,
+  dive,
+  extra,
+  go,
+  hold: false,
+  blind: false,
+  get view() {
+    return screen.name;
+  },
+});
 await W.ready; // the ship's model, or the plain one if it can't load
 go(port);
 document.querySelector('#boot').remove();

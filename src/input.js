@@ -1,6 +1,6 @@
 // Your thumb: drag anywhere to steer, or use the arrow keys. On the ship, the same drag looks around.
 import * as A from './audio.js';
-import { $ } from './ui.js';
+import { $, frame } from './ui.js';
 import { screen } from './game.js';
 import { use } from './sim/flight.js';
 import { game } from './game.js';
@@ -8,8 +8,8 @@ import { game } from './game.js';
 export const inp = { x: 0, y: 0, held: false, id: null, ox: 0, oy: 0 };
 export const orbit = { a: 0 }; // how far round the ship you have looked
 const keys = {},
-  cv = $('#c'),
-  flying = () => screen.name === 'fly';
+  cv = frame.canvas,
+  flying = () => screen.desk && !!game.f && !game.f.end; // a missile is in the window
 export const letGo = () => {
   Object.assign(inp, { x: 0, y: 0, held: false, id: null });
   $('#knob').style.display = 'none';
@@ -20,23 +20,28 @@ function drag(e) {
     inp.ox = e.clientX;
     return;
   }
-  const k = Math.min(110, innerWidth * 0.24);
+  const k = Math.min(110, frame.size().w * 0.24);
   inp.x = Math.max(-1, Math.min(1, (e.clientX - inp.ox) / k));
   inp.y = Math.max(-1, Math.min(1, (inp.oy - e.clientY) / k));
   $('#knob').style.cssText = `display:block;left:${inp.ox + inp.x * k}px;top:${inp.oy - inp.y * k}px`;
 }
-cv.addEventListener('pointerdown', e => {
-  A.wake();
-  if (inp.id !== null) return;
-  Object.assign(inp, { id: e.pointerId, held: flying(), ox: e.clientX, oy: e.clientY });
-  try {
-    cv.setPointerCapture(e.pointerId);
-  } catch {}
-  drag(e);
-});
-cv.addEventListener('pointermove', e => e.pointerId === inp.id && drag(e));
-for (const n of ['pointerup', 'pointercancel'])
-  cv.addEventListener(n, e => e.pointerId === inp.id && letGo());
+// Let drags on this element steer.
+export function steerOn(el) {
+  el.style.touchAction = 'none';
+  el.addEventListener('pointerdown', e => {
+    A.wake();
+    if (inp.id !== null) return;
+    Object.assign(inp, { id: e.pointerId, held: flying(), ox: e.clientX, oy: e.clientY });
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {}
+    drag(e);
+  });
+  el.addEventListener('pointermove', e => e.pointerId === inp.id && drag(e));
+  for (const n of ['pointerup', 'pointercancel'])
+    el.addEventListener(n, e => e.pointerId === inp.id && letGo());
+}
+steerOn(cv);
 
 export const dive = () => {
   const f = game.f;
@@ -46,8 +51,6 @@ export const dive = () => {
   A.tick();
 };
 export const extra = () => flying() && game.f && use(game.f);
-$('#dive').onclick = dive;
-$('#gad').onclick = extra;
 addEventListener('keydown', e => {
   if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
   keys[e.key] = true;

@@ -1,7 +1,7 @@
 // Act two opens, years later, on the cruiser. The first missile whose route is drawn before it flies.
 export default {
   id: 'm6', title: 'New Paint', side: 'red', ship: 'cruiser', light: 'dawn', sea: 'moderate', stage: 3,
-  grants: ['stage3'],   // the story hands this over, so nobody gets stuck without it
+  grants: ['stage3', 'sam1'],   // the story hands this over, so nobody gets stuck without it
   port: [
     { who: 'captain', say: 'Eleven years, Weapons. My knees counted every one. This is the {cruiser}. She has more hatches than the {boat} had crew.' },
     { who: 'radar', say: 'We sent the tape and the casing up the line. They sent back medals, and a paper to sign saying we never had either.', when: 'tape casing' },
@@ -9,6 +9,7 @@ export default {
     { who: 'radar', say: 'We sent them the casing. It was lost in a building with one room.', when: 'casing !tape' },
     { who: 'radar', say: 'Nobody ashore says the {lost}\'s name any more. I looked for her in the fleet list. The page is new.', when: '!tape !casing' },
     { who: 'captain', say: 'We have a guest. {engineer}, from the bureau that has no name. Came with the missiles, and counts them like children.' },
+    { who: 'captain', say: 'And small missiles on the foredeck, that only shoot at other missiles. Finally, somebody thought of us.' },
     { who: 'engineer', say: 'You no longer fly it, Weapons. You draw the way there, and it goes. Draw carefully. We keep every route.' },
   ],
   brief: {
