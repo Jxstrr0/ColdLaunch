@@ -5,6 +5,10 @@
 .ms-act { grid-row: 3; }
 .ms-targets .con-key { flex: 1 1 0; min-width: 0; padding-inline: 5px; font-size: 16px; }
 .ms-targets b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Four of them: the names wrap, or "Contact two" and "Contact three" would look the same. */
+.ms-targets:has(:nth-child(4)) b { white-space: normal; font-size: 15px; line-height: 1.1; }
+.ms-targets:has(:nth-child(4)) small { font-size: 12px; white-space: nowrap; }
+.ms-targets:has(:nth-child(4)) .con-key { padding-inline: 2px; }
 .ms-targets .down { text-decoration: line-through; }
 /* A small lamp on each target key: lit when the chosen missile can get there. */
 .ms-targets small::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: #4b4038; box-shadow: 0 0 0 1.5px #1d1b18; }

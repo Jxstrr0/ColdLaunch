@@ -1,6 +1,7 @@
 // The tracking station: the whole fight on one amber plot. Your missiles on their way, what is coming back, and how far the
 // coast can see. With missiles that fly themselves, this is where you follow them; the camera only shows the last seconds.
 import { spot } from '../sim/land.js';
+import { heard } from '../sim/mission.js';
 import { doing } from './guide.js';
 import { paintLand } from '../ui/glass.js';
 
@@ -85,7 +86,7 @@ export function trackStation(el, run, act) {
         y = Y(p);
       g.strokeStyle = '#ff6a4599';
       g.lineWidth = 1.2;
-      if (m.radar && !m.dead) ring(p, m.radar.r, [6, 5]);
+      if (m.radar && !m.dead && heard(run, m)) ring(p, m.radar.r, [6, 5]);
       g.lineWidth = 2;
       g.strokeStyle = g.fillStyle = m.dead ? '#a9762f' : AMBER;
       g.beginPath();

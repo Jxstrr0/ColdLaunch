@@ -55,9 +55,9 @@ export function startRun(mission, load, { fit = [] } = {}) {
   const kit = mission.kit || SHIPS[mission.ship],
     more = { short: 0, long: 0, hull: 0, ...mission.supply }, // what the story adds or takes away
     empty = { short: Math.max(0, -more.short), long: Math.max(0, -more.long) },
-    sites = makePlace(mission.targets.map(t => ({ ...t, hp: t.tough || 1 })), mission.open),
+    sites = makePlace(mission.targets.map(t => ({ ...t, hp: t.tough || 1 })), mission.open, mission.isle),
     [a, b] = mission.route;
-  for (const m of sites) m.report = report(m);
+  for (const m of sites) (m.report = report(m)), (m.err = [m.report.x - m.L, m.report.z - m.z]);
   const run = {
     mission,
     kit,
@@ -93,6 +93,8 @@ export const range = (run, m) => Math.hypot(m.L - run.ship.x, spot(m)[2] - run.s
 export const ready = run => run.hatches.filter(h => h.state === 'ready');
 // Hidden targets can't be aimed at until they give themselves away.
 export const known = run => run.sites.filter(m => !m.hidden);
+// Has the radar operator heard that site's radar yet? A ship's takes until the second leg, which is how you tell a dummy.
+export const heard = (run, m) => m.kind !== 'ship' || run.leg > 1;
 // How likely a site's next shell is to hit the ship. A coast on the alert starts shooting from much further out.
 const aimOf = (run, m) => {
   if (m.dead) return 0;
@@ -122,12 +124,14 @@ export function turnHome(run) {
 export function stepRun(run, dt, watched, inp) {
   if (run.done) return;
   run.t += dt;
+  // While something is jamming your radar, only the jammer still shows: it is shouting where it is.
+  const noise = run.sites.some(m => m.jams && !m.dead);
   for (const m of run.sites)
     if (m.kind === 'ship') {
-      const { L, z } = m;
       sailShip(m, dt);
-      m.report.x += m.L - L; // radar keeps up with a ship: as wrong as the first report was, but no older
-      m.report.z += m.z - z;
+      if (noise && !m.jams) continue;
+      m.report.x = m.L + m.err[0]; // radar keeps up with a ship: as wrong as the first report was, but no older
+      m.report.z = m.z + m.err[1];
     } else if (m.moves && !m.dead) m.slid = (m.slid || 0) + (m.moves === true ? 7 : m.moves) * dt;
   sail(run, dt);
   shore(run, dt);
