@@ -1,32 +1,54 @@
-// The crew's recorded voices. Each line of the story has its own small file in assets/voices, named by clip() in
-// campaign/campaign.js. A line with no recording is only shown.
+// The crew's recorded voices. Each line of the story has its own recording, named by clip() in campaign/campaign.js.
+// They are kept end to end in one file for each mission: assets/voices/index.json says which file and how long each is,
+// and tools/voice-pack.mjs makes them. A line with no recording is only shown.
 import { onAir, clip, PEOPLE } from './story.js';
 import { onScreen } from './game.js';
 import * as A from './audio.js';
 
-const files = new Map(); // name -> a promise of its bytes, or of null
-function get(line) {
-  if (line.quiet) return Promise.resolve(null); // never recorded
-  const n = clip(line);
-  if (!files.has(n))
-    files.set(
-      n,
-      fetch(new URL(`../assets/voices/${n}.mp3`, import.meta.url))
-        .then(r => (r.ok ? r.arrayBuffer() : null))
-        .catch(() => (files.delete(n), null)), // no signal: try again next time
+const load = async (file, as) => {
+  const r = await fetch(new URL('../assets/voices/' + file, import.meta.url));
+  if (!r.ok) throw Error(file + ' ' + r.status);
+  return r[as]();
+};
+let list = null; // a promise of: clip name -> [pack, where it starts, where it ends]
+const where = () =>
+  (list ??= load('index.json', 'json').then(
+    packs => {
+      const all = new Map();
+      for (const [pack, clips] of Object.entries(packs)) {
+        let from = 0;
+        for (const [name, size] of clips) all.set(name, [pack, from, (from += size)]);
+      }
+      return all;
+    },
+    () => ((list = null), new Map()), // no signal: try again next time
+  ));
+const packs = new Map(); // pack -> a promise of its bytes, or of null
+function open(pack) {
+  if (!packs.has(pack))
+    packs.set(
+      pack,
+      load(`pack-${pack}.mp3`, 'arrayBuffer').catch(() => (packs.delete(pack), null)),
     );
-  return files.get(n);
+  return packs.get(pack);
 }
-// Fetch what might be said on this mission, one after another, and let go of the last one's.
+async function get(line) {
+  if (line.quiet) return null; // never recorded
+  const at = (await where()).get(clip(line)),
+    all = at && (await open(at[0]));
+  return all ? all.slice(at[1], at[2]) : null;
+}
+// Fetch what might be said on this mission, one file after another, and let go of the last one's.
 let fetching = null;
 export async function ready(mission) {
   fetching = mission;
-  const need = onAir(mission),
-    keep = new Set(need.map(clip));
-  for (const n of files.keys()) if (!keep.has(n)) files.delete(n);
-  for (const l of need) {
+  const all = await where(),
+    need = new Set(onAir(mission).flatMap(l => all.get(clip(l))?.[0] ?? []));
+  if (fetching !== mission) return;
+  for (const p of packs.keys()) if (!need.has(p)) packs.delete(p);
+  for (const p of need) {
     if (fetching !== mission) return;
-    await get(l);
+    await open(p);
   }
 }
 

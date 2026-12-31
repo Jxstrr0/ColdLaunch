@@ -27,7 +27,7 @@ export function allLines() {
 
 if (process.argv[1]?.endsWith('voice-lines.mjs')) {
   const lines = allLines(),
-    files = new Set(fs.readdirSync(new URL('../assets/voices', import.meta.url)).map(f => f.replace('.mp3', ''))),
+    files = new Set(Object.values(JSON.parse(fs.readFileSync(new URL('../assets/voices/index.json', import.meta.url)))).flat().map(c => c[0])),
     show = l => console.log(`${l.clip} | ${l.where} | ${l.say}`);
   if (process.argv[2] === 'all') lines.forEach(show);
   const silent = lines.filter(l => !l.quiet && !files.has(l.clip)),
