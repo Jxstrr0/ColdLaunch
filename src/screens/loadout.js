@@ -1,12 +1,12 @@
 // The workshop: what goes in each hatch. Before sailing you fill all of them. At sea you can still refit any missile
 // that hasn't been fired, with the clock stopped.
 import * as T from 'three';
-import { BASIC, PARTS, SLOTS, limit, faults, part, weight } from '../data/weapons.js';
+import { BASIC, PARTS, SLOTS, limit, faults, part, stageOf, weight } from '../data/weapons.js';
 import { canLearn, learn } from '../sim/research.js';
 import { reach } from '../sim/flight.js';
 import { startDefence } from '../sim/defence.js';
 import { game, save, keep, go } from '../game.js';
-import { $, sheet, on, ashore, km, calm } from '../ui.js';
+import { $, frame, sheet, on, ashore, km, calm } from '../ui.js';
 import { dial } from '../ui/console.js';
 import * as A from '../audio.js';
 import * as W from '../world/index.js';
@@ -15,6 +15,8 @@ import { orbit } from '../input.js';
 import { hatchBoard } from './missiles.js';
 import { visitLab } from './lab.js';
 import { bridge } from './bridge.js';
+import { PEOPLE } from '../story.js';
+import { lesson } from '../teach.js';
 
 // How big to show each missile so it fits across a phone, and how far its nose is from its middle.
 const SIZE = { rubanok: [1.1, 4], topolka: [0.85, 5.3], kochan: [0.68, 6.9] },
@@ -27,6 +29,12 @@ export const loadout = {
   // back: true when we came from the ship at sea
   enter(back) {
     sailing = !!back;
+    // An autopilot nobody has fitted is worth more than the first look round.
+    const idle = save.lab.own.includes('auto') && !game.run.hatches.some(h => stageOf(h.b) > 1);
+    let l = idle && lesson('auto');
+    if (l) slot = 'brain';
+    else l = lesson('parts');
+    if (l) frame.say(PEOPLE[l.who].name, l.say); // over the picture, to leave the card its room
     game.paused = true;
     if (game.run.hatches[game.hatch].state !== 'ready')
       game.hatch = Math.max(
@@ -36,6 +44,7 @@ export const loadout = {
     draw();
   },
   leave() {
+    frame.say();
     shown?.remove();
     shown = null;
   },
@@ -121,9 +130,15 @@ function draw() {
     draw();
   });
   on('#next', () => {
-    if (!sailing) ((run.fit = [...save.lab.own]), startDefence(run)); // anything new for the ship is fitted before she sails
-    go(bridge);
+    if (sailing) go(bridge);
+    else setSail();
   });
+}
+// Leave port. Anything new for the ship is fitted first.
+export function setSail() {
+  game.run.fit = [...save.lab.own];
+  startDefence(game.run);
+  go(bridge);
 }
 function remember() {
   save.load = game.run.hatches.map(h => ({ ...h.b }));

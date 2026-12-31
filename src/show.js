@@ -9,6 +9,7 @@ import { game, save, keep } from './game.js';
 import { cam, feel, mix } from './camera.js';
 import { thumb } from './input.js';
 import * as radio from './radio.js';
+import * as teach from './teach.js';
 import { hear } from './screens/bridge.js';
 
 const rnd = k => (Math.random() - 0.5) * k,
@@ -200,6 +201,7 @@ function happen(run, e) {
   // and when a hit knocks something out, what broke is the news
   const out = run.ev.some(e => /^(hatch|gun|radar)-out$/.test(e.on));
   if ((!run.beaten && run.damage.lost === null && !out) || (e.on !== 'shiphit' && e.on !== 'struck')) radio.call(e.on, { n: e.n, target: e.target?.id });
+  if (!run.beaten && run.damage.lost === null) teach.hear(e, run);
 }
 
 // A missile's last moment, wherever you are looking.

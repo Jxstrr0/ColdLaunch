@@ -135,7 +135,7 @@
 #station > * { position: absolute; inset: 0; }
 #station > [hidden] { display: none; }
 
-#frame.ashore #looks, #frame.ashore #radio { display: none; }
+#frame.ashore #looks, body:not(.loadout) #frame.ashore #radio { display: none; }
 
 @media (min-width: 760px) and (min-aspect-ratio: 1/1) {
   #frame, #frame.carded, #frame.planning { grid-template: 100% / minmax(0, 1fr) clamp(340px, 34vw, 430px); }
