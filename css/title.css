@@ -14,27 +14,9 @@
 .sailed b { display: block; font-weight: 600; }
 #menu { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 13px 0 calc(13px + env(safe-area-inset-bottom, 0px)); border-radius: 0; z-index: 7; }
 
-/* Faders: a ridged cap in a long slot, with its number on wheels beside it. */
+/* The settings: each fader has its number on wheels beside it. */
 .faders { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 2px 4px; }
 .faders label { font: 600 17px/1.2 Oswald, 'Arial Narrow', Arial, sans-serif; }
-.faders input {
-  --round: 0px;
-  appearance: none;
-  -webkit-appearance: none;
-  width: 100%;
-  height: 46px;
-  margin: 0;
-  background:
-    linear-gradient(var(--amber), var(--amber)) 17px 50% / calc((100% - 34px) * var(--at, 0.5)) 4px no-repeat,
-    linear-gradient(#0b0a09, #0b0a09) 50% 50% / calc(100% - 26px) 10px no-repeat,
-    repeating-linear-gradient(90deg, var(--on-paint) 0 1.5px, #0000 1.5px 10%) 17px 50% / calc(100% - 32px) 26px no-repeat;
-  cursor: grab;
-  touch-action: pan-y;
-}
-.faders input:active { cursor: grabbing; }
-.faders input::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 40px; border: 0; border-radius: 4px; background: linear-gradient(90deg, #0000 44%, #b8321f 44% 56%, #0000 56%), repeating-linear-gradient(90deg, #0000 0 3px, #0005 3px 4px), linear-gradient(#fff9, #0000 30% 75%, #0004), var(--cap); box-shadow: 0 0 0 2px #14201f, 0 4px 7px 1px #0009; }
-.faders input::-moz-range-thumb { width: 30px; height: 40px; border: 0; border-radius: 4px; background: linear-gradient(90deg, #0000 44%, #b8321f 44% 56%, #0000 56%), var(--cap); box-shadow: 0 0 0 2px #14201f, 0 4px 7px 1px #0009; }
-.faders input:focus-visible { outline: 3px solid #fff; outline-offset: -2px; border-radius: 6px; }
 .faders .con-count { font-size: 19px; padding: 3px; background: #14100e; border-radius: 4px; }
 #set-words { margin: 4px 3px 0; padding-left: 44px; text-align: left; }
 #set-words b { font-weight: 600; }

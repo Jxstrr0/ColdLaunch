@@ -43,7 +43,7 @@
   pointer-events: none;
 }
 #status > * { pointer-events: auto; }
-#status .con-plate { opacity: 0.94; }
+#status .con-plate { opacity: 0.94; white-space: nowrap; }
 #status .gap { flex: 1; }
 #status button.con-plate { border: 0; min-height: 44px; min-width: 44px; margin: -8px -4px; background: none; box-shadow: none; padding: 0 4px; cursor: pointer; }
 #status button.con-plate span { display: block; padding: 3px 9px; background: var(--bakelite); border-radius: 2px; box-shadow: inset 0 1px 0 #fff2, 0 1px 0 #fff3; }
@@ -96,7 +96,7 @@
 /* A missile that asks something asks it here, above the station. A phone's desk grows to make room. */
 #ask { display: grid; }
 #ask:not(:has(> :not([hidden]))) { display: none; }
-#frame:has(#ask > :not([hidden])) { --ask: 20px; }
+#frame:has(#ask > :not([hidden])) { --ask: 44px; }
 #frame.planning #looks, #frame.planning #altl { display: none; }
 #station { grid-row: 3; }
 #tabs:has(> :only-child) { display: none; }
@@ -146,6 +146,7 @@
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   #frame, #frame.carded, #frame.planning, #frame.stopped { grid-template: 100% / minmax(0, 1fr) clamp(300px, 48vw, 400px); }
   #desk, #sheet, #plan, #menu { grid-area: 1/2; }
+  #frame.planning { grid-template-columns: minmax(0, 1fr) 66vw; }
   #desk, #sheet, #menu, #plan > .con-panel { padding-right: calc(11px + env(safe-area-inset-right, 0px)); }
 }
 /* A big screen is further from your eyes, so everything you read or press grows with it. */
@@ -185,6 +186,11 @@
 #tv:focus-visible { outline: 3px solid #fff; }
 #frame.watching #radio { right: calc(clamp(128px, 36%, 230px) + 24px); }
 #tabs [hidden] { display: none; }
+/* Four stations: the lamp and the name still go on one line. */
+#tabs:has(> :nth-child(4):not([hidden])) { gap: 6px; }
+#tabs:has(> :nth-child(4):not([hidden])) button { padding-inline: 2px; font-size: 16px; white-space: nowrap; }
+#tabs:has(> :nth-child(4):not([hidden])) button::before { width: 10px; height: 10px; margin-right: 6px; }
+#tabs:has(> :nth-child(4):not([hidden])) button::after { margin-left: 5px; }
 #tabs button:disabled { opacity: 0.45; }
 #status .bad { color: #ff8a6b; }
 #over.aim { pointer-events: auto; touch-action: none; }
@@ -214,6 +220,7 @@
 /* Names of places on the coast. */
 .tag { position: absolute; left: 0; top: 0; color: #fff; text-align: center; font: 600 calc(15px * var(--big, 1))/1.15 Oswald, 'Arial Narrow', Arial, sans-serif; text-shadow: 0 1px 3px #000c; white-space: nowrap; }
 .tag b { display: block; font-weight: inherit; }
+.tag b[hidden] { display: none; }
 .tag::after { content: ''; display: block; width: 2px; height: var(--stem, 20px); margin: 3px auto 0; background: #fff; }
 .tag.below { display: flex; flex-direction: column-reverse; align-items: center; }
 .tag.on { color: #ffd45c; }

@@ -43,7 +43,7 @@ export function makeGunStation(el, { view }) {
     stick = $('.stick'),
     knob = $('.stick i'),
     scope = $('.scope'),
-    heat = dial($('.heat'), { label: 'HEAT', max: 100, big: 25, red: 75, quick: true }),
+    heat = dial($('.heat'), { label: 'Heat', max: 100, big: 25, red: 75, quick: true }),
     count = counter($('.rounds b'), 3),
     thumb = { id: null, x: 0, y: 0, x0: 0, y0: 0, dx: 0, dy: 0, t: 0, up: 9 },
     keys = new Set(),

@@ -79,8 +79,7 @@ function briefing(m, news) {
     `<h1 class="con-plate">${m.title}</h1><p class="where">${m.brief.place}</p>${news}
     <div class="con-screen chart"><canvas id="map" role="img" aria-label="Chart of the coast, the ship's route and the targets"></canvas></div>
     ${talk(m.brief.lines, PEOPLE)}
-    <h2>What we know</h2>
-    <ul class="intel">${m.brief.intel.map(i => `<li${i.sure ? '' : ' class="unsure"'}><span>${i.say}${i.sure ? '' : ' <em>Not confirmed.</em>'}</span></li>`).join('')}</ul>`,
+    <div class="slip"><h2>What we know</h2><ul class="intel">${m.brief.intel.map(i => `<li${i.sure ? '' : ' class="unsure"'}><span>${i.say}${i.sure ? '' : ' <em>Not confirmed.</em>'}</span></li>`).join('')}</ul></div>`,
     next('Load the hatches'),
   );
   map($('#map'), game.run);
