@@ -4,6 +4,7 @@ import { floorAt, spot } from './sim/land.js';
 import { from, ship, kit, heightAt, scene, onModel } from './world/index.js';
 import { $, calm, frame } from './ui.js';
 import { onLook } from './quality.js';
+import { searching } from './sim/guidance.js';
 import { set } from './settings.js';
 
 export const R = new T.WebGLRenderer({
@@ -104,7 +105,7 @@ export function offTheBow(t, c = cam) {
 // For the monitor: well behind a missile and a little to one side, so the target is in the picture too.
 export function follow(f, c) {
   if (f.end) return; // stay and watch the smoke
-  const [x, y, z] = spot(f.m),
+  const [x, y, z] = searching(f) ? [f.plan.dest.x, 12, f.plan.dest.z] : spot(f.m),
     a = Math.atan2(z - f.z, x - f.x) + 0.2;
   c.position.set(f.x - Math.cos(a) * 52, f.y + 15, f.z - Math.sin(a) * 52);
   c.position.y = Math.max(c.position.y, floorAt(f.m, c.position.x, c.position.z) + 4);

@@ -149,9 +149,16 @@ export function makeGunStation(el, { view }) {
     G.want.pitch -= thumb.dy * k + (-ky * 0.35 + py * 0.5) * dt;
     thumb.dx = thumb.dy = 0;
     thumb.t += dt;
+    if (held || kx || ky || keys.has(' ')) (thumb.up = 0), (G.manned = true);
+    else thumb.up += dt;
+    // Looking on with your hands off? The crew keeps shooting until you take hold.
+    const near = nearest(run),
+      theirs = thumb.up > 2 && !!near?.k.hurt && near.d < 900;
+    if (theirs && G.manned) say('Crew firing. Hold to take over.', 2.5);
+    G.manned = !theirs;
+    if (theirs) return;
     G.trigger = (held && thumb.t > 0.1) || keys.has(' ');
-    if (held || kx || ky || keys.has(' ')) thumb.up = 0;
-    else if ((thumb.up += dt) > 0.7) swing(run);
+    if (thumb.up > 0.7) swing(run);
   }
 
   function frame(dt, cam) {

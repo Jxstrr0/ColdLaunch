@@ -305,9 +305,11 @@ export function shine(x, y, z) {
 const last = new T.Vector3(),
   move = new T.Vector3();
 let seen = false;
+/** Put the sky over a camera, as under() in sea.js does with the water. */
+export const over = cam => dome.position.copy(cam.position);
 export function tick(dt, clock, cam) {
   S.time.value = clock;
-  dome.position.copy(cam.position);
+  over(cam);
   if (k < 1) blend(Math.min(1, k + dt / took));
   if (rain.visible && dt > 0) {
     move.subVectors(cam.position, last).divideScalar(dt);

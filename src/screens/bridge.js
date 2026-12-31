@@ -7,6 +7,7 @@ import { fire, known, turnHome, LAUNCH } from '../sim/mission.js';
 import { inbound } from '../sim/defence.js';
 import { mend } from '../sim/damage.js';
 import { lineTo } from '../sim/flight.js';
+import { searching } from '../sim/guidance.js';
 import { faults, stageOf } from '../data/weapons.js';
 import { game, go } from '../game.js';
 import { frame, km, plates, sheet } from '../ui.js';
@@ -27,11 +28,12 @@ import { loadout } from './loadout.js';
 import { after } from './after.js';
 import * as teach from '../teach.js';
 
-const LAST = 6; // seconds before the end that the monitor comes on
+const LAST = 6, // seconds before the end that the monitor comes on
+  BLAST = 0.9; // seconds it keeps filming after
 // Does this missile need your hands on it?
 const hands = f => f.stage === 1 || !!f.taken;
 // About to arrive, so worth watching.
-const close = f => lineTo(f).d < f.v * LAST;
+const close = f => Math.min(lineTo(f).d, searching(f) ? Math.hypot(f.plan.dest.x - f.x, f.plan.dest.z - f.z) : 1e9) < f.v * LAST;
 // Nothing needs you for now, so time can run fast. A planned missile on its long way over the sea needs nobody.
 const quiet = () =>
   !run.launches.length && !inbound(run) && !run.damage.out.length && !run.flights.some(f => f.stage < 3 || f.dive || close(f));
@@ -47,6 +49,8 @@ let run = null, // the mission these stations were set up for
   t = 0, // seconds since the salvo began
   wait = 0,
   watched = null, // on the monitor
+  ended = 0, // seconds since that one ended
+  charting = null, // the target on the chart, while it is out
   drawn = '';
 
 const handsOff = () => {
@@ -115,6 +119,7 @@ export const bridge = {
   },
   leave() {
     game.fast = false;
+    putAway();
     tv.hide();
     hud.tags([]);
     frame.looks([]);
@@ -130,10 +135,11 @@ export const bridge = {
     guide.tick(game.f);
     if (game.f) (hud.tick(game.f), pilot.tick(game.f));
     game.struck = Math.max(0, (game.struck || 0) - dt);
-    monitor();
+    monitor(dt);
     if (frame.now === 'track') track.draw(watched);
     if ((wait -= dt) > 0) return;
     wait = 0.2;
+    if (charting?.dead || run.home !== null) putAway(); // nothing left to draw a route to
     choose();
     teach.look(run, game.f, frame.now);
     missiles.draw();
@@ -197,15 +203,27 @@ function shoot(i, m, plan) {
 // Draw the route first. Missiles with the same brain can share it, so several can go at once.
 function route(i, m) {
   const b = run.hatches[i].b,
-    same = run.hatches.filter(h => h.state === 'ready' && h.b.brain === b.brain && !faults(h.b, h).length),
-    all = [run.hatches[i], ...same.filter(h => h.i !== i)];
-  if (b.brain === 'pack' && all.length > 1) teach.teach('pack');
+    unlike = h => Object.keys(b).filter(k => h.b[k] !== b[k]).length,
+    // The one you picked goes first, then the ones most like it, so concrete doesn't get a light warhead by surprise.
+    // Asked again when you fire, because a hit can break a hatch while you draw.
+    ready = () =>
+      run.hatches
+        .filter(h => h.state === 'ready' && h.b.brain === b.brain && !faults(h.b, h).length)
+        .sort((p, q) => (q.i === i) - (p.i === i) || unlike(p) - unlike(q));
+  if (b.brain === 'pack' && ready().length > 1) teach.teach('pack');
   teach.teach('route'); // this one is said first
-  openChart(frame.plan(true), { run, site: m, build: b, most: all.length }, (plan, n) => {
-    frame.plan(false);
-    if (plan) for (const h of all.slice(0, n)) shoot(h.i, m, plan);
+  charting = m;
+  openChart(frame.plan(true), { run, site: m, build: b, most: ready().length }, (plan, n) => {
+    putAway();
+    if (plan) for (const h of ready().slice(0, n)) shoot(h.i, m, plan);
     missiles.draw();
   });
+}
+// Close the chart, whoever asks. It lies over everything, so nothing else may start while it is out.
+function putAway() {
+  if (!charting) return;
+  charting = null;
+  frame.plan(false).innerHTML = '';
 }
 // Everything that happens in the mission, for the gun and for missiles that ask something.
 export function hear(e) {
@@ -281,14 +299,17 @@ function change() {
 
 // The small screen in the corner. While you fly, it shows the ship whenever something happens there. While you do anything
 // else, it shows the last seconds of whichever missile is about to arrive.
-function monitor() {
+function monitor(dt) {
   if (watched?.end) {
-    if (!watched.told)
+    // Let the blast fill the picture first, then say what it was. The next one in doesn't wait for long.
+    ended += dt;
+    if (!watched.told && ended > BLAST)
       (tv.stamp(/hit|hurt|fooled/.test(watched.end) ? 'Hit' : 'Missed', /hit|hurt/.test(watched.end)),
         (watched.told = true));
-    if (!tv.on) watched = null;
-    return;
+    if (tv.on && !(ended > BLAST + 0.7 && run.flights.some(close))) return;
+    watched = null;
   }
+  ended = 0;
   if (game.f) {
     watched = null;
     const busy =
@@ -298,7 +319,7 @@ function monitor() {
   if (watched && !run.flights.includes(watched)) watched = null;
   watched ||= run.flights.find(close) || null;
   if (watched)
-    tv.show(`Missile ${watched.n}${frame.era > 1 ? ', ' + km(lineTo(watched).d) : ''}`, () => watch(watched));
+    tv.show(`Hatch ${watched.hatch + 1}${frame.era > 1 ? ', ' + km(lineTo(watched).d) : ''}`, () => watch(watched));
   else tv.hide();
 }
 

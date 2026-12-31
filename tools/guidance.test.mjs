@@ -42,6 +42,8 @@ ok('taking over gives you the stick', go('radar', auto, { each: r => { const f =
 // Stage 3 follows the route, and jamming doesn't stop it.
 const bend = go('station', far, { plan: m => ({ points: [{ x: -1500, z: 1500 }] }) });
 ok('it flies by the point you drew', Math.max(...bend.run.shots[0].path.map(p => p.z)) > 1300);
+const wide = go('station', far, { plan: m => ({ points: [{ x: -1500, z: 7500 }] }) }).run.shots[0];
+ok('it flies the whole of a very wide route', Math.max(...wide.path.map(p => p.z)) > 7200 && wide.path.at(-1).z < 2000);
 ok('the route is kept for the campaign', result(bend.run).routes[0].points.length === 1);
 ok('dummies fool a plain camera', often(8, () => go('station', { ...far, eye: 'sharp' }, { plan: (m, r) => ({ dest: { x: r.sites[2].L, z: 420 } }) }).ends[0] === 'fooled') >= 5);
 ok('a wrong place finds nothing', go('station', far, { plan: () => ({ dest: { x: -1500, z: -2500 } }) }).ends[0] === 'empty');

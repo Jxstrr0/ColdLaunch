@@ -149,12 +149,13 @@ function heard(at) {
   };
 }
 const any = a => a[Math.floor(Math.random() * a.length)];
-// Play a recording. v: loudness. rate: speed, and pitch with it. from, dur: only part of it, fading at the end.
-function play(names, { v = 1, rate = 1, at, hp, from = 0, dur } = {}) {
+// Play a recording. v: loudness. rate: speed, and pitch with it. from, dur: only part of it, fading at the end. wait: seconds
+// before it starts.
+function play(names, { v = 1, rate = 1, at, hp, from = 0, dur, wait = 0 } = {}) {
   const b = got[any(names.split(' '))];
   if (!b) return false;
   const h = heard(at),
-    t = ac.currentTime + h.late,
+    t = ac.currentTime + h.late + wait,
     s = ac.createBufferSource(),
     g = ac.createGain();
   let last = s;
@@ -279,6 +280,25 @@ export const boom = S((v = 1, at) => {
     play('hit', { v });
     burst('lowpass', 1800, 0.5, 0.7 * v, 1.2, 60);
     tone('sine', 70, v, 1.4, 22);
+  }),
+  // Something aboard stops working, a moment after the bang. what: hatch, gun or radar.
+  broke = S(what => {
+    const wait = 0.55;
+    if (what === 'radar') {
+      play('static', { v: 0.3, hp: 400, from: Math.random() * 4, dur: 1.3, wait });
+      return tone('sine', 5000, 0.03, 0.9, 200, wait);
+    }
+    play('clang', { v: 0.5, rate: 0.72, wait }) || burst('highpass', 1600, 0.6, 0.4, 0.3, 700, wait);
+    play('creak1 creak2 creak3', { v: 0.7, rate: 0.8, wait: wait + 0.15 });
+    if (what === 'gun') tone('sawtooth', 210, 0.09, 1.4, 34, wait); // its motor runs down
+  }),
+  // And works again: a wrench, then it shuts.
+  mended = S(what => {
+    play('tink1 tink2', { v: 0.4, hp: 500, rate: 0.8 });
+    play('tink1 tink2', { v: 0.45, hp: 500, rate: 0.85, wait: 0.22 });
+    if (what === 'gun') tone('sawtooth', 40, 0.05, 0.8, 190, 0.4);
+    if (what === 'radar') tone('sine', 3000, 0.012, 0.5, 9000, 0.45);
+    play('shut', { v: 0.5, wait: 0.5 }) || burst('lowpass', 900, 2, 0.35, 0.1, 200, 0.5);
   }),
   far = S(at => {
     const real = play('far1 far2', { v: 0.6, at });
