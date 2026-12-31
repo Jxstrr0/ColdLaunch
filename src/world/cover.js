@@ -1,4 +1,4 @@
-// The ship's air defence missiles: the launchers that turn towards a threat, the lids, and the missiles in flight.
+// The ship's interceptors: the launchers that turn towards a threat, the lids, and the missiles in flight.
 import * as T from 'three';
 import { scene, mesh, box, cyl, dark, red, lite } from './kit.js';
 import { ship } from './ship.js';
