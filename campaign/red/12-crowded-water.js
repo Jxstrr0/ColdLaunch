@@ -29,9 +29,10 @@ export default {
     { id: 'sweeper', kind: 'ship', name: 'Our minesweeper', must: false, far: true, moves: true, friendly: true },
   ],
   threats: [
-    { on: 'leg', n: 2, from: 'harl1', kind: 'fast', delay: 12, count: 3 },
-    { on: 'leg', n: 2, from: 'harl2', kind: 'diver', delay: 14, count: 2 },
-    { on: 'flying', from: 'harl2', kind: 'fast', delay: 6, count: 3 },
+    { on: 'flying', from: 'harl2', kind: 'skimmer', delay: 6, count: 5, gap: 1 },
+    { on: 'leg', n: 2, from: 'harl1', kind: 'fast', delay: 14, count: 5, gap: 1 },
+    { on: 'flying', from: 'harl2', kind: 'diver', delay: 95, count: 6, gap: 1 },
+    { on: 'leg', n: 3, from: 'harl1', kind: 'fast', delay: 10, count: 6, gap: 1 },
   ],
   radio: [
     { on: 'start', who: 'radar', say: 'Three of them, bunched up tight. Ours is the small one. I think.' },

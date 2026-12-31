@@ -31,6 +31,16 @@ const standOff = (off, from, to) => [
 // answer: what they send back once you start shooting, on top of what the story sends. While your missiles are on their way,
 // this is what you do. gap: seconds between them, so the crew can't take them one by one.
 const reply = (from, kind, count, on = 'flying', target) => ({ on, target, from, kind, count, delay: 5, gap: 1.2 });
+// Act three: past the coast from tens of kilometres off, at x = -off. Her missiles need minutes to get there, and the waves that
+// come back meanwhile are the mission's threats.
+const passage = off => [
+  [-off - 300, -3000],
+  [-off, -2200],
+  [-off, -700],
+  [-off, 1000],
+  [-off, 2400],
+  [-off - 1000, 3200],
+];
 const PLACES = {
   m1: { route: pass(1300), gannet: { z: 0, L: 1900, seed: 1 }, gannetguns: { z: 1300, L: 1950, seed: 2.7 } },
   m2: { route: pass(1300), harrow: { z: 0, L: 2050, seed: 2.7 }, mast: { z: 1300, L: 1900, seed: 5.2 } },
@@ -84,6 +94,36 @@ const PLACES = {
     left: { course: [[2500, -1300], [-1500, 1600], [1200, 3200]] },
     right: { course: [[2200, -200], [-1900, 2700], [800, 4200]] },
     friend: { L: -300, z: -3300, heading: 0.7 },
+  },
+  // So far out that only the big missile gets there. Only a roof breaker opens it, and the two beside it are decoys.
+  m11: {
+    route: passage(39000),
+    stonefake1: { z: -430, L: 2430, seed: 1.2 },
+    stonehead: { z: 0, L: 2450, seed: 4, radar: { r: 1300 }, twin: true, most: 3, guns: 1 },
+    stonefake2: { z: 440, L: 2620, seed: 3.3 },
+  },
+  // The sweeper runs ahead of both destroyers, at their speed.
+  m12: {
+    route: passage(27000),
+    harl1: { L: 150, z: -1000, moves: 5, most: 4 },
+    harl2: { L: 250, z: -2000, moves: 5, most: 4 },
+    sweeper: { L: 450, z: 0, moves: 5 },
+  },
+  // The battery is around the corner from the post, so a missile has to turn at the mouth of its inlet.
+  m13: {
+    route: passage(27000),
+    orrin: { z: 0, L: 2300, seed: 1.9, ridge: { x: 1400, h: 95, w: 230 }, radar: { r: 2200 }, twin: true, most: 3, guns: 0.5 },
+    orrinpair: { z: 1100, L: 2450, seed: 5.2, radar: { r: 2400 }, most: 4, guns: 1.1 },
+    lonerock: { z: 2400, L: 1900, seed: 0.6 },
+  },
+  // No coast. The missile boats run south towards the two ships lying together.
+  m14: {
+    open: true,
+    route: passage(29000),
+    hunter1: { L: 500, z: -6600, heading: 1.52, moves: true, radar: { r: 1800 }, most: 3, guns: 0.9, tough: 1 },
+    hunter2: { L: 250, z: -7200, heading: 1.5, moves: true, radar: { r: 1800 }, most: 3, guns: 0.9, tough: 1 },
+    meeting: { L: 700, z: 600, heading: 1.2 },
+    oldboat: { L: 670, z: 640, heading: 1.2 },
   },
 };
 // A story mission with its numbers filled in, ready for startRun().
