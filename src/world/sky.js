@@ -7,8 +7,10 @@ import { AIR as S, GLSL } from './air.js';
 // zenith, horizon: sky colours (fog takes the horizon's). cloud: 0 clear to 1 solid. dark: how heavy the cloud looks.
 // sun: strength of the low sun, sunAt: its direction. sky, ground, fill: soft light from above and below.
 // near, far: where the haze starts and where it hides everything. rain: 0 to 1. deep, lit, foam: the water's colours.
+// lamps: how brightly ships show their lights, 0 to 1.
 export const LIGHT = {
   overcast: {
+    lamps: 0.12,
     zenith: '#6f7d84',
     horizon: '#aab0ad',
     cloud: 0.8,
@@ -27,6 +29,7 @@ export const LIGHT = {
     foam: '#d5dcd9',
   },
   clearing: {
+    lamps: 0,
     zenith: '#6d8a98',
     horizon: '#d0c4ab',
     cloud: 0.52,
@@ -45,6 +48,7 @@ export const LIGHT = {
     foam: '#e6e6da',
   },
   storm: {
+    lamps: 0.55,
     zenith: '#444f55',
     horizon: '#7f8886',
     cloud: 1,
@@ -63,6 +67,7 @@ export const LIGHT = {
     foam: '#c3ccca',
   },
   fog: {
+    lamps: 0.5,
     zenith: '#8d9696',
     horizon: '#b3b8b4',
     cloud: 0.1,
@@ -81,6 +86,7 @@ export const LIGHT = {
     foam: '#d5dad6',
   },
   dawn: {
+    lamps: 0.4,
     zenith: '#6c8494',
     horizon: '#d2b9a4',
     cloud: 0.62,
@@ -99,6 +105,7 @@ export const LIGHT = {
     foam: '#ddd8d0',
   },
   dusk: {
+    lamps: 0.8,
     zenith: '#34424f',
     horizon: '#a3755c',
     cloud: 0.72,
@@ -117,6 +124,7 @@ export const LIGHT = {
     foam: '#c4b9ae',
   },
   night: {
+    lamps: 1,
     zenith: '#101a24',
     horizon: '#33424c',
     cloud: 0.6,
@@ -143,7 +151,7 @@ export const SEA = {
   heavy: { rough: 1.45, wind: 1.35 },
 };
 const COLOURS = ['zenith', 'horizon', 'sunCol', 'sky', 'ground', 'deep', 'lit', 'foam'],
-  NUMBERS = ['cloud', 'dark', 'sun', 'fill', 'near', 'far', 'rough', 'wind', 'rain'];
+  NUMBERS = ['cloud', 'dark', 'sun', 'fill', 'near', 'far', 'rough', 'wind', 'rain', 'lamps'];
 const load = w => {
   const o = {};
   for (const k of COLOURS) o[k] = new T.Color(w[k]);

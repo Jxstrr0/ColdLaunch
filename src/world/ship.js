@@ -9,7 +9,9 @@ import { heightAt, ride, wake } from './sea.js';
 import { span } from './sky.js';
 import { emit } from './smoke.js';
 import { loader } from './models.js';
-import { scarred } from './scars.js';
+import { marks } from './scars.js';
+import { shipPaint } from './paint.js';
+import { rig, deckLamps } from './rig.js';
 export const ship = new T.Group();
 ship.rotation.order = 'YZX';
 scene.add(ship);
@@ -66,6 +68,8 @@ export function place({ x, z, heading }, moved, clock) {
   ship.position.set(x, sit.y - hurt.down, z);
   ship.rotation.set(sit.roll + hurt.lean, -heading, sit.pitch + hurt.nose);
   wake(x, z, heading, moved, long, wide);
+  ship.updateMatrixWorld();
+  marks.uShip.value.copy(ship.matrixWorld).invert();
   aboard.radars.forEach((r, i) => (r.rotation.y += hurt.blind && !i ? 0 : spin * [1.6, -0.9, 0.35, 0.5][i]));
   // Spray: low and steady at the bow, white water astern, and a burst thrown up when she puts her nose into a wave
   // under way. One that is stopped and settling only wallows.
@@ -76,17 +80,20 @@ export function place({ x, z, heading }, moved, clock) {
   };
   const bow = kit.stem || 37,
     any = Math.random;
+  // How far out her side is at x. Mist is born clear of it by its own size, or her plates would cut it off along a hard edge.
+  const skin = x => Math.min(wide / 2, 1 + ((bow - x) / bow) * wide * 0.75);
   // A sheet of water peeling off the hull at x, on side k: up, outwards, and left behind.
   const sheet = (x, k, r, life, cover) => {
-    from(x, 0, k * (1 + ((bow - x) / bow) * wide * 0.75), V);
+    from(x, 0, k * (skin(x) + r * 0.3), V);
     const out = 3 + r * 1.6;
     emit({ film: 'spray', up: true, x: V.x, y: heightAt(V.x, V.z, clock) - 0.5, z: V.z, r, life, c: '#f1f4f2', to: '#dfe6e6', v: [-Math.sin(heading) * out * k + Math.cos(heading) * 4, 0, Math.cos(heading) * out * k + Math.sin(heading) * 4], grow: 0.35, cover, drag: 0.7, from: 2 + any() * 7, till: 17 + any() * 3, floor: heightAt(V.x, V.z, clock) - 0.5 });
     // and the mist it breaks into
-    if (r > 1.4) wash(x - any() * 3, r * 0.5, k * (2 + any() * 3), r * 0.45, life * 1.3, 2 + r * 1.5, k * out, 1.8, 0.4);
+    if (r > 1.4) wash(x - any() * 3, r * 0.5, k * (skin(x) + r * 1.1 + any() * 2), r * 0.45, life * 1.3, 2 + r * 1.5, k * out, 1.8, 0.4);
   };
   for (const k of [-1, 1]) {
     if (any() < moved * 0.85) sheet(bow - any() * 9 * big, k, (0.8 + any() * 1.3) * Math.sqrt(big), 0.7 + any() * 0.4, 0.8);
-    if (any() < moved * 0.5) wash(bow - any() * 9 * big, 0.6, k * (1.4 + any() * 2), 0.5 + any() * 0.4, 0.9 + any() * 0.5, 2 + any() * 3 * big, k * (6 + any() * 3), 2, 0.26);
+    const aft = any() * 9 * big;
+    if (any() < moved * 0.5) wash(bow - aft, 0.6, k * (skin(bow - aft) + 1.6 + any() * 2), 0.5 + any() * 0.4, 0.9 + any() * 0.5, 2 + any() * 3 * big, k * (6 + any() * 3), 2, 0.26);
   }
   if (any() < moved * 0.4) wash(2 - long / 2, 0.2, (any() - 0.5) * wide * 0.7, 1, 1.5, 1, 0, 1.6, 0.4);
   from(bow, 0, 0, V);
@@ -213,16 +220,26 @@ export let refits = 0;
 /** What you are serving on: its entry in data/ships.js. The cameras read long and view from it. */
 export let kit = SHIPS.boat;
 
+// How each model's paint behaves close up. pane: where window glass sits in her picture (see tools/blender/README.md). The boat's own
+// picture has her plates and dents already.
+const PAINT = { boat: { plates: 0, rust: 0.35, pane: [4 / 21, 5 / 21, -1, 0.03] }, cruiser: { rust: 0.6 }, salvage: { rust: 0.9 }, sweeper: { rust: 0.7 }, barge: { rust: 1 }, destroyer: { rust: 0.28 }, frigate: { rust: 0.36 }, flagship: { rust: 0.2 }, hunter: { rust: 0.3 } };
 /** A model from assets/models, ready to cast shadows. ships.js uses it too. first: this is the ship you are
  *  aboard, so she comes before anything else, and her paint can show damage. */
 export const loadModel = (name, first) =>
   loader[first ? 'loadFirst' : 'loadAsync'](new URL(`../../assets/models/${name}.glb`, import.meta.url).href).then(({ scene: model }) => {
+    const look = { rust: 0.5, pane: [0, 2 / 32, 0.981, 2], ...PAINT[name], own: !!first, lamps: deckLamps(model) },
+      done = new Map();
     model.traverse(o => {
       if (!o.isMesh) return;
-      o.castShadow = o.receiveShadow = true;
+      o.receiveShadow = true;
+      o.castShadow = !/^(hatch|lrsam)_/.test(o.name); // a shut lid's shadow falls on itself
       o.material.side = T.FrontSide;
       if (o.material.map) o.material.map.anisotropy = 4;
-      if (first) scarred(o.material);
+      // A target's moving parts don't know where on her they sit, so they get a paint of their own.
+      const loose = !first && o.name !== 'hull',
+        key = o.material.uuid + loose;
+      if (!done.has(key)) done.set(key, shipPaint(loose ? o.material.clone() : o.material, { ...look, hull: !loose }));
+      o.material = done.get(key);
     });
     return model;
   });
@@ -259,6 +276,7 @@ export async function setShip(name) {
         const at = n => model.getObjectByName(n);
         for (const { node } of SHIPS[name].mounts) pivot(at(node)), pivot(at(node + '_barrels'));
         KITS[name].group = model;
+        rig(model, { side: 'red', long: SHIPS[name].long });
         KITS[name].lids = SHIPS[name].hatches.map((_, i) => at(`hatch_${i}`));
         for (let i = 0; at(`radar_${i}`); i++) KITS[name].radars.push(at(`radar_${i}`));
         return true;
@@ -308,6 +326,11 @@ function dressBoat(model) {
     const radar = new T.Group();
     refit(radar, 'radar');
     boat.add(skin('hull'), radar);
+    // the marks for her flags and lamps, which rig.js looks for
+    const marked = [];
+    model.traverse(o => /^(flag|lamp)_/.test(o.name) && marked.push(o));
+    if (marked.length) boat.add(...marked);
+    rig(boat, { side: 'red', long: 72 });
     KITS.boat.radars = [radar];
     return true;
 }

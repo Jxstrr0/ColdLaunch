@@ -1,6 +1,6 @@
-// Pictures of the cruiser and the target ships in the game's own sea and light.  node tools/fleetlook.mjs <out folder> [scale] [view]
+// Pictures of the cruiser and the target ships in the game's own sea and light.  node tools/fleetlook.mjs <out folder> [scale] [view,view] [weather]
 import { createRequire } from 'module'; import fs from 'fs'; import http from 'http'; import path from 'path';
-const { chromium } = createRequire(import.meta.url)('playwright'), root = path.resolve(import.meta.dirname, '..'), [, , out = '/tmp/look', scale = 1, only] = process.argv; fs.mkdirSync(out, { recursive: true });
+const { chromium } = createRequire(import.meta.url)('playwright'), root = path.resolve(import.meta.dirname, '..'), [, , out = '/tmp/look', scale = 1, only, light] = process.argv; fs.mkdirSync(out, { recursive: true });
 const type = { html: 'text/html', js: 'text/javascript', glb: 'model/gltf-binary' };
 const srv = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0]); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': type[f.split('.').pop()] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(0);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -19,10 +19,18 @@ const VIEWS = {
   lostcruiser: [1000, 560, { own: 'cruiser', eye: [150, 34, 130], at: [0, 8, 0], fov: 50, t: 26, hull: 4, hits: [{ x: 30, z: 10, y: 6, big: true, at: 1 }, { x: -30, z: 10, y: 6, big: true, at: 2 }] }],
   bared: [1000, 560, { ships: [{ id: 'b', model: 'barge', dummy: true, L: 300, z: 0, heading: 1.3 }], dead: ['b'], of: 'b', eye: [-110, 22, 50], at: [0, 6, 0], fov: 50, t: 4 }],
 };
+// Every ship from close by: near-boat, far-boat (outside view) and so on, for judging the models themselves.
+const near = { boat: 72, cruiser: 186, destroyer: 168, frigate: 134, flagship: 174, hunter: 55, barge: 150, salvage: 80, sweeper: 56 };
+for (const [n, long] of Object.entries(near)) {
+  const own = n === 'boat' || n === 'cruiser', who = own ? { own: n } : { ships: [{ id: 'x', model: n, dummy: n === 'barge', friendly: n === 'salvage' || n === 'sweeper', L: 300, z: 0, heading: 0 }], of: 'x' }, k = long / 72;
+  VIEWS['near-' + n] = [1200, 640, { ...who, eye: [long * .36, 5 + 6 * k, 14 + 15 * k], at: [long * .06, 4 + 3 * k, 0], fov: 50, t: 4 }];
+  VIEWS['bow-' + n] = [1200, 640, { ...who, eye: [long * .72, 5 + 3 * k, 10 + 14 * k], at: [long * .12, 3 + 3.5 * k, 0], fov: 42, t: 4 }];
+  VIEWS['stern-' + n] = [1200, 640, { ...who, eye: [long * -.62, 6 + 8 * k, -10 - 18 * k], at: [long * -.05, 3 + 3.5 * k, 0], fov: 45, t: 4 }];
+}
 for (const [n, [w, h, o]] of Object.entries(VIEWS)) {
   if (only && !only.split(',').includes(n)) continue;
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +scale }); p.on('console', m => !/GPU stall|GL Driver/.test(m.text()) && console.log(m.type(), m.text().slice(0, 300))); p.on('pageerror', e => console.log('ERR', e.message));
   await p.goto(`http://localhost:${srv.address().port}/tools/fleetlook.html`); await p.waitForFunction(() => document.title === 'ready' && window.LOOK, null, { timeout: 30000 });
-  console.log(n, JSON.stringify(await p.evaluate(o => LOOK(o), o))); await p.screenshot({ path: `${out}/${n}.png` }); await p.close();
+  console.log(n, JSON.stringify(await p.evaluate(o => LOOK(o), light ? { ...o, weather: light } : o))); await p.screenshot({ path: `${out}/${n}.png` }); await p.close();
 }
 await b.close(); srv.close();

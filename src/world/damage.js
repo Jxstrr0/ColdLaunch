@@ -60,8 +60,6 @@ export function tick(dt, run, clock) {
   hurt.down = sink * 2.4 * big ** 0.6;
   hurt.nose = sink * 0.028;
   hurt.blind = lost || radarOut(run);
-  ship.updateMatrixWorld();
-  marks.uShip.value.copy(ship.matrixWorld).invert();
   marks.uScars.value = show.length;
   show.forEach((h, i) => {
     const p = spotOf(h);
