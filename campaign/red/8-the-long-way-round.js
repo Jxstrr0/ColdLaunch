@@ -26,8 +26,8 @@ export default {
     { id: 'blueship', kind: 'ship', name: '{blueship}', must: false, far: true, moves: true },
   ],
   threats: [
-    { on: 'leg', n: 2, from: 'pair', kind: 'skimmer', delay: 14, count: 2 },
-    { on: 'leg', n: 3, from: 'pair', kind: 'diver', delay: 14, count: 2 },
+    { on: 'leg', n: 2, from: 'pair', kind: 'skimmer', delay: 14, count: 4, gap: 1 },
+    { on: 'leg', n: 3, from: 'pair', kind: 'diver', delay: 14, count: 4, gap: 1 },
   ],
   radio: [
     { on: 'start', who: 'radar', say: 'The scope is snow, Captain. All of it. They have the jammer up full.' },

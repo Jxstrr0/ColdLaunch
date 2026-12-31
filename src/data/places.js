@@ -30,7 +30,7 @@ const standOff = (off, from, to) => [
 ];
 // answer: what they send back once you start shooting, on top of what the story sends. While your missiles are on their way,
 // this is what you do. gap: seconds between them, so the crew can't take them one by one.
-const reply = (from, kind, count, on = 'flying', target) => ({ on, target, from, kind, count, delay: 5, gap: 1.2 });
+const reply = (from, kind, count, on = 'flying', target) => ({ on, target, from, kind, count, delay: 5, gap: count > 4 ? 0.8 : 1.2 });
 // Act three: past the coast from tens of kilometres off, at x = -off. Her missiles need minutes to get there, and the waves that
 // come back meanwhile are the mission's threats.
 const passage = off => [
@@ -57,12 +57,13 @@ const PLACES = {
     corranguns: { z: 1250, L: 2350, seed: 4.4, ridge: { ...RIDGE, x: 1600 } },
     cabin: { z: 2500, L: 1900, seed: 1.9 },
   },
-  // An island. The battery sits in the mouth of the inlet, right under the straight line in.
+  // An island. The battery sits in the mouth of the inlet, right under the straight line in: it stops one missile, not two
+  // together, and never one that comes in from behind.
   m6: {
     route: standOff(8000, -500, 1900),
     isle: { x: 1950, z: 300, r: 1350 },
     farrow: { z: 300, L: 2100, seed: 1.4, radar: { r: 3600 } },
-    farrowguns: { z: 300, L: 1420, beside: 'farrow' },
+    farrowguns: { z: 300, L: 1420, beside: 'farrow', guns: 6 },
   },
   // Four at anchor. The last leg goes close enough for the short missiles.
   m7: {
@@ -76,7 +77,7 @@ const PLACES = {
   // The jammer points out to sea and is thin behind. The enemy ship steams up and down in front of it all.
   m8: {
     route: standOff(9000, -600, 2000),
-    answer: [reply('blueship', 'skimmer', 4), reply('pair', 'diver', 3, 'target-hit', 'tarn')],
+    answer: [reply('blueship', 'skimmer', 7), reply('pair', 'diver', 5, 'target-hit', 'tarn')],
     tarn: { z: 0, L: 1950, seed: 3.3, back: 1900, jamr: 1500, behind: 0.2, ridge: { x: 1500, h: 70, w: 200 } },
     pair: { z: 1250, L: 1900, seed: 5.6, back: 1900 },
     blueship: { course: [[-150, -1300], [-350, 2200], [-900, 600]] },
@@ -94,7 +95,7 @@ const PLACES = {
   m10: {
     open: true,
     route: [[-6800, -3200], [-5600, -1400], [-3500, 900], [-3300, 2700], [-5200, 4500]],
-    answer: [reply('lead', 'skimmer', 4), reply('left', 'diver', 3, 'target-hit', 'lead'), reply('right', 'skimmer', 3, 'target-hit', 'left')],
+    answer: [reply('lead', 'skimmer', 6), reply('left', 'diver', 5, 'target-hit', 'lead'), reply('right', 'skimmer', 4, 'target-hit', 'left')],
     lead: { jamr: 700, course: [[1900, -900], [-2200, 1900], [600, 3400]] },
     left: { course: [[2500, -1300], [-1500, 1600], [1200, 3200]] },
     right: { course: [[2200, -200], [-1900, 2700], [800, 4200]] },

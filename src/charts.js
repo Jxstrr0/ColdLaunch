@@ -154,4 +154,8 @@ export const verdict = f =>
     ? f.angle > 40
       ? `Straight through the top at ${Math.round(f.angle)}°.`
       : `In fast and flat, at ${Math.round((f.v * 3.6) / 10) * 10} km/h.`
-    : WHY[f.end][1];
+    : f.stage > 2 && f.sent && f.m !== f.sent && !/shot|guns/.test(f.end)
+      ? `It saw the ${f.m.name} first and went for that. On the chart, have it start looking closer in.`
+      : f.stage > 2 && f.end === 'guns' && f.guns
+        ? `The ${f.guns.name} was under your route. Draw the way around it, or send two together.`
+        : WHY[f.end][1];

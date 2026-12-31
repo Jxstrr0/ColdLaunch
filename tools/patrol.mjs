@@ -12,6 +12,7 @@ import { reach, lineTo } from '../src/sim/flight.js';
 import { floorAt } from '../src/sim/land.js';
 import { planFor, tell } from '../src/sim/guidance.js';
 import { nudge, extras } from './tree.mjs';
+import { around } from './economy.mjs';
 import { BASIC, faults, stageOf } from '../src/data/weapons.js';
 const TRIES = +process.argv[2] || 40,
   AT = (+process.argv[3] || 1) - 1,
@@ -52,6 +53,8 @@ const LATE = {
   'plain, one at a time': late({}, {}, { n: 1 }),
   'plain, in pairs': late({}, {}),
   'plain, in threes': late({}, {}, { n: 3 }),
+  'plain, one at a time, round the island': late({}, {}, { n: 1, round: true }),
+  'plain, in pairs, round the island': late({}, {}, { round: true }),
   'heavy, one at a time': late({ head: 'heavy' }, { head: 'heavy' }, { n: 1 }),
   'heavy, in pairs': late({ head: 'heavy' }, { head: 'heavy' }),
   'heavy from the top, in pairs': late({ head: 'heavy' }, { head: 'heavy' }, { way: 'top' }),
@@ -73,6 +76,7 @@ const light = b => [{}, { gadget: 'none' }, { gadget: 'none', eye: 'old' }].map(
 const lateLoads = (p, kit) => kit.hatches.map(h => (h.tube && STAGE > 3 ? light(p.z) : h.long ? light(p.v) : BASIC));
 // Send n at the first target that has none on the way.
 function salvo(run, p) {
+  const { mission } = run;
   const busy = m => run.launches.some(l => l.m === m) || run.flights.some(f => f.aimed === m);
   for (const m of known(run).filter(m => m.must && !m.dead && !busy(m))) {
     const able = b => reach(b) * 0.95 > range(run, m),
@@ -81,7 +85,8 @@ function salvo(run, p) {
         .sort((a, b) => !!b.tube - !!a.tube),
       kind = H.filter(h => h.b.brain === H[0].b.brain).slice(0, p.n);
     if (!kind.length || run.t < 15) continue;
-    const plan = planFor(m, p.way === 'auto' ? (m.armour ? 'top' : 'low') : p.way, run.ship);
+    const plan = planFor(m, p.way === 'auto' ? (m.armour ? 'top' : 'low') : p.way, run.ship, known(run));
+    if (p.round && mission.isle) plan.points = around(mission, m, run);
     plan.dest.x += (Math.random() - 0.5) * 150; // nobody draws it exactly
     plan.dest.z += (Math.random() - 0.5) * 150;
     for (const h of kind) fire(run, h.i, m, stageOf(h.b) === 4 ? plan : { ...plan, dest: { ...plan.dest } });

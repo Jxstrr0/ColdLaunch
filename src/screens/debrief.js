@@ -55,7 +55,7 @@ function draw(run) {
         ? `<div class="row shots">${S.map(f => `<button class="con-key${f === pick ? ' on' : ''}" data-n="${f.n}">${f.n}. ${f.end === 'hit' ? 'Hit' : 'Lost'}<small>${f.m.name}</small></button>`).join('')}</div>
       <p class="slip"><b>${WHY[pick.end][0]}.</b> ${verdict(pick)}</p>
       <div class="con-screen chart"><canvas id="chart" role="img" aria-label="Side view of this missile's flight"></canvas></div>`
-        : '<p class="slip">No missiles were fired.</p>'
+        : `<p class="slip">${run.shots.length ? 'What you fired was still on its way.' : 'No missiles were fired.'}</p>`
     }`,
     `<button class="con-key${told ? ' teach' : ''}" id="research">Research<small>${save.lab.data} data</small></button><button class="con-key red" id="next">${game.replay ? 'Title screen' : 'Next patrol'}</button>`,
   );

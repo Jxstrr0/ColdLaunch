@@ -28,15 +28,20 @@ export function trackStation(el, run, act) {
     mid = 0,
     was = '',
     marked = 0;
+  const wide = []; // places off the edge of the first picture that a missile has gone, or will
   const X = p => W / 2 + (p.z - mid) * k,
     Y = p => H - (p.x - x0) * k,
     told = m => m.report || { x: m.L, z: spot(m)[2] };
 
-  // Out to sea at the bottom, the coast at the top, with the whole route and every target in the picture.
+  // Out to sea at the bottom, the coast at the top, with the ship's whole route, every target and every missile's way there in
+  // the picture. It only moves back when something would leave it, because the land has to be painted again.
   function fit() {
     const w = map.clientWidth,
-      h = map.clientHeight;
-    if (!w || !h || (w === W && h === H)) return !!W;
+      h = map.clientHeight,
+      off = p => W && (X(p) < 8 || X(p) > W - 8 || Y(p) < 8 || Y(p) > H - 8),
+      gone = run.flights.flatMap(f => [f, ...(f.plan?.points || [])]).filter(off);
+    wide.push(...gone.map(p => ({ x: p.x, z: p.z })));
+    if (!w || !h || (w === W && h === H && !gone.length)) return !!W;
     [W, H] = [w, h];
     const R = Math.min(2, devicePixelRatio || 1);
     map.width = W * R;
@@ -44,12 +49,13 @@ export function trackStation(el, run, act) {
     const pts = [
         ...run.mission.route.map(([x, z]) => ({ x, z })),
         ...run.sites.filter(m => !m.hidden).map(told),
+        ...wide,
       ],
       xs = pts.map(p => p.x),
       zs = pts.map(p => p.z),
       deep = Math.max(...xs) - Math.min(...xs) + 900,
-      wide = Math.max(...zs) - Math.min(...zs) + 900;
-    k = Math.min(H / deep, W / wide);
+      across = Math.max(...zs) - Math.min(...zs) + 900;
+    k = Math.min(H / deep, W / across);
     x0 = (Math.min(...xs) + Math.max(...xs)) / 2 - H / k / 2;
     mid = (Math.min(...zs) + Math.max(...zs)) / 2;
     paper.width = Math.ceil(W / 1.5);

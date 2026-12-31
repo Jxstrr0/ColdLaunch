@@ -29,9 +29,9 @@ export default {
     { id: 'friend', kind: 'ship', name: 'Contact four', must: false, far: true, friendly: true, ordered: 'fonar' },
   ],
   threats: [
-    { on: 'leg', n: 2, from: 'lead', kind: 'skimmer', delay: 14, count: 2 },
-    { on: 'leg', n: 2, from: 'left', kind: 'diver', delay: 24, count: 2 },
-    { on: 'leg', n: 3, from: 'right', kind: 'skimmer', delay: 14, count: 2 },
+    { on: 'leg', n: 2, from: 'lead', kind: 'skimmer', delay: 14, count: 3, gap: 1 },
+    { on: 'leg', n: 2, from: 'left', kind: 'diver', delay: 24, count: 3, gap: 1 },
+    { on: 'leg', n: 3, from: 'right', kind: 'skimmer', delay: 14, count: 3, gap: 1 },
   ],
   radio: [
     { on: 'start', who: 'radar', say: 'Four contacts. Three of them keep station like a parade. The fourth cannot hold a straight line.' },

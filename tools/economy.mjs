@@ -95,7 +95,7 @@ export function sail(mission, lab, p) {
       h.b = b;
       const right = wayIn(m, b),
         way = p.way ? p.way(m) : Math.random() < Math.min(1, p.wise + lost(m) * 0.15) ? right : any(['low', 'mid', 'top']),
-        plan = planFor(m, way, run.ship);
+        plan = planFor(m, way, run.ship, known(run));
       plan.dest.x += off(60 + p.shaky * 250);
       plan.dest.z += off(60 + p.shaky * 250);
       // a battery in the way of the straight line: a careful player draws around it once it has cost them a missile
@@ -106,7 +106,7 @@ export function sail(mission, lab, p) {
   return { ...result(run), shots: run.shots };
 }
 // The long way round an island: out to one side, then in from behind.
-function around({ isle: I }, m, run) {
+export function around({ isle: I }, m, run) {
   const side = run.ship.z > I.z ? 1 : -1;
   return [{ x: I.x - I.r, z: I.z + side * (I.r + 900) }, { x: I.x + I.r * 0.9, z: I.z + side * (I.r + 700) }];
 }
