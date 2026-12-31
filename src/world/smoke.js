@@ -136,7 +136,7 @@ const C = new T.Color(),
 /**
  * Let one puff go. x, y, z, r (radius in metres) and life (seconds) are needed. The rest:
  * v: speed. grow: how many radii it gains by the end. c, to: colour, and what it fades to. cover: 0 to 1, how solid.
- * film, from: which film, and the frame it starts on. heat: how hard it burns. rise: how fast it climbs. drag: how soon the
+ * film, from, till: which film, and the frames it starts and ends on. heat: how hard it burns. rise: how fast it climbs. drag: how soon the
  * wind has it. floor: height of the ground or water under it. up: stands upright on its foot, like a column of water.
  * wait: seconds before it shows. keep: never left out, for a trail that would show a gap.
  */
@@ -172,6 +172,7 @@ export function emit(o) {
     cover: o.cover ?? 0.85,
     film,
     from: o.from ?? (film === 1 ? 5 + Math.random() * 7 : 0),
+    till: o.till ?? FRAMES[film] - 1.01,
     heat: o.heat || 0,
     rise: o.rise || 0,
     drag: o.drag ?? 1.7,
@@ -240,7 +241,7 @@ export function tick(dt, cam) {
     const k = p.t / p.life,
       o = n++ * SIZE,
       soft = p.film === 1,
-      end = FRAMES[p.film] - 1.01,
+      end = p.till,
       grown = p.r * (1 + p.grow * (1 - (1 - k) ** 2)) * 1.2;
     if (p.d < 0) thick += Math.min(1, ((grown * f) / Math.max(1, -p.d)) ** 2 / cam.aspect);
     C.copy(p.a).lerp(p.b, Math.min(1, k * 1.5));

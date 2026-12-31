@@ -79,7 +79,9 @@ export function place({ x, z, heading }, moved, clock) {
   const sheet = (x, k, r, life, cover) => {
     from(x, 0, k * (1 + ((bow - x) / bow) * wide * 0.75), V);
     const out = 3 + r * 1.6;
-    emit({ film: 'spray', up: true, x: V.x, y: heightAt(V.x, V.z, clock) - 0.5, z: V.z, r, life, c: '#ffffff', to: '#e2ebeb', v: [-Math.sin(heading) * out * k + Math.cos(heading) * 4, 0, Math.cos(heading) * out * k + Math.sin(heading) * 4], grow: 0.35, cover, drag: 0.7, from: any() * 10, floor: heightAt(V.x, V.z, clock) - 0.5 });
+    emit({ film: 'spray', up: true, x: V.x, y: heightAt(V.x, V.z, clock) - 0.5, z: V.z, r, life, c: '#dcecf6', to: '#c6d6de', v: [-Math.sin(heading) * out * k + Math.cos(heading) * 4, 0, Math.cos(heading) * out * k + Math.sin(heading) * 4], grow: 0.35, cover, drag: 0.7, from: 2 + any() * 7, till: 17 + any() * 3, floor: heightAt(V.x, V.z, clock) - 0.5 });
+    // and the mist it breaks into
+    if (r > 1.4) wash(x - any() * 3, r * 0.5, k * (2 + any() * 3), r * 0.45, life * 1.3, 2 + r * 1.5, k * out, 1.8, 0.4);
   };
   for (const k of [-1, 1]) {
     if (any() < moved * 0.85) sheet(bow - any() * 9 * big, k, (0.8 + any() * 1.3) * Math.sqrt(big), 0.7 + any() * 0.4, 0.8);
