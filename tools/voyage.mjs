@@ -1,0 +1,77 @@
+// Sails missions through the real screens, one after another, with a decent player's builds. Finds what breaks between
+// them: briefings, refits, the debrief, the act's end. patrol.mjs is the one for balance.
+// node tools/voyage.mjs [from] [to]
+import { openGame } from './page.mjs';
+const [, , from = 1, to = 5] = process.argv,
+  tab = await openGame(),
+  { p } = tab;
+await p.evaluate(at => (GAME.save.story.at = at - 1, GAME.go(GAME.screens.port)), +from);
+for (let n = +from; n <= +to; n++) {
+  const told = await p.evaluate(async () => {
+    const { reach, lineTo } = await import('/src/sim/flight.js'),
+      { range, known } = await import('/src/sim/mission.js'),
+      { floorAt } = await import('/src/sim/land.js'),
+      G = GAME,
+      $ = q => document.querySelector(q),
+      seen = new Set(),
+      tap = q => {
+        if (!$(q) || $(q).disabled) throw Error(`cannot tap ${q} on ${G.view}`);
+        $(q).click();
+      };
+    G.hold = G.blind = true;
+    const step = s => {
+      for (let t = 0; t < s; t += 1 / 30) G.frame(1 / 30);
+    };
+    const title = $('h1').textContent;
+    // the short hatches carry light ones with the kick, the long ones heavy ones
+    const S = G.save;
+    S.lab.own.push('heavy', 'kick');
+    S.load = [0, 1, 2, 3, 4, 5].map(i => ({ ...S.load[i], head: i < 4 ? 'light' : 'heavy', gadget: i < 4 ? 'kick' : 'none', motor: i < 4 ? 'std' : 'long' }));
+    step(0.5);
+    for (let i = 0; i < 4 && G.view === 'port'; i++) tap('#next'), step(0.3);
+    if (G.view === 'port') G.go(G.screens.port);
+    seen.add(G.view);
+    tap('#next');
+    const run = G.game.run;
+    run.hatches.forEach((h, i) => (h.b = { ...h.b, ...S.load[i] }));
+    let t = 0,
+      stuck = 0;
+    while (G.view !== 'debrief' && t < 900) {
+      t += 1 / 30;
+      const f = G.game.f;
+      if (f && !f.end && G.view === 'fly') {
+        const T = lineTo(f),
+          low = !f.m.armour;
+        if (T.flat < (low ? 300 : 210) && !f.dive) G.dive();
+        if (f.uses && T.d < 480) G.extra();
+        const g = Math.max(...[0, 60, 120, 200].map(d => floorAt(f.m, f.x + d * Math.cos(f.yaw), f.z + d * Math.sin(f.yaw)))),
+          want = low ? g + 15 : 230;
+        Object.assign(G.inp, f.dive ? { held: false } : { held: true, x: 0, y: Math.max(-0.6, Math.min(0.9, (want - f.y) * 0.03 - f.pitch * 0.6)) });
+      }
+      G.frame(1 / 30);
+      seen.add(G.view);
+      if ($('#bk')) tap('#bk');
+      if (G.view === 'deck' && !run.flights.length && !run.launches.length && run.home === null && (stuck += 1 / 30) > 1) {
+        stuck = 0;
+        for (const m of known(run).filter(m => !m.dead && Math.abs(m.z - run.ship.z) < 350)) {
+          const h = run.hatches.find(h => h.state === 'ready' && !m.armour === (h.b.head !== 'heavy') && reach(h.b) * 0.97 > range(run, m))
+            || run.hatches.find(h => h.state === 'ready' && !m.armour && reach(h.b) * 0.97 > range(run, m));
+          if (!h) continue;
+          tap(`[data-t="${m.id}"]`);
+          tap(`[data-h="${h.i}"]`);
+          step(0.25);
+          tap('#fire');
+          await new Promise(r => setTimeout(r, 220)); // the switch has a cover that lifts first
+          break;
+        }
+      }
+    }
+    const out = `${title}: ${$('h1').textContent}, hull ${run.hull}, ${run.shots.map(s => s.m.id + ' ' + s.end).join(', ')}, ${Math.round(t)} s, screens ${[...seen].join(' ')}`;
+    tap('#next');
+    step(0.5);
+    return out + `\n   then: ${$('h1').textContent}`;
+  });
+  console.log(n, told);
+}
+console.log(tab.errors ? tab.errors + ' errors' : 'No errors');
+await tab.close();

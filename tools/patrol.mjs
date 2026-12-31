@@ -7,7 +7,7 @@ import { reach, lineTo } from '../src/sim/flight.js';
 import { floorAt } from '../src/sim/land.js';
 import { planFor } from '../src/sim/guidance.js';
 import { nudge, extras } from './tree.mjs';
-import { BASIC } from '../src/data/weapons.js';
+import { BASIC, faults } from '../src/data/weapons.js';
 const TRIES = +process.argv[2] || 40,
   AT = (+process.argv[3] || 1) - 1,
   FACTS = process.argv[4]?.split(' ') ?? ['gannet', 'harrow', 'sallow', 'lantern', 'cutler'].slice(0, AT); // the story so far, all won
@@ -33,11 +33,13 @@ const PLANS = {
   'autopilot and kick, two at once': { open: { ...L, brain: 'auto', gadget: 'kick' }, hard: { ...H, brain: 'auto' }, when: 0.97, how: 'mix', most: 2 },
   'autopilot, hugger and sharp camera, three at once': { open: { ...L, brain: 'auto', eye: 'sharp', gadget: 'hug' }, hard: { ...H, brain: 'auto', eye: 'sharp' }, when: 0.97, how: 'mix', most: 3 },
 };
+// Too heavy to fly? Leave out the extra, then the good camera.
+const light = b => [{}, { gadget: 'none' }, { gadget: 'none', eye: 'old' }].map(q => ({ ...b, ...q })).find(b => !faults(b).length);
 // The long hatches carry the build for the target that matters most, the short ones the build for anything in the open.
 const loads = (p, mission) => {
   const hard = mission.targets.some(t => t.must && t.armour),
     open = mission.targets.some(t => !t.armour);
-  return [0, 1, 2, 3, 4, 5].map(i => ({ ...(i < 4 ? (open ? p.open : p.hard) : hard ? p.hard : p.open), motor: i < 4 ? 'std' : 'long' }));
+  return [0, 1, 2, 3, 4, 5].map(i => light({ ...(i < 4 ? (open ? p.open : p.hard) : hard ? p.hard : p.open), motor: i < 4 ? 'std' : 'long' }));
 };
 function thumb(f, how) {
   if (f.stage > 1) return nudge(f);
