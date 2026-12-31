@@ -14,7 +14,7 @@
 .gun-view .turn[data-way='▶']{right:12px;top:50%;transform:translateY(-50%)}
 .gun-view .turn[data-way='▲']{left:50%;top:12%;transform:translateX(-50%)}
 .gun-view .turn[data-way='▼']{left:50%;bottom:58px;transform:translateX(-50%)}
-.gun-view .call{position:absolute;left:0;right:0;top:calc(56px + env(safe-area-inset-top,0px));text-align:center;font-size:23px;padding:0 24px;text-shadow:0 1px 4px #000d}
+.gun-view .call{position:absolute;left:0;right:0;top:calc(56px + env(safe-area-inset-top,0px));text-align:center;font-size:calc(23px*var(--big,1));padding:0 24px;text-shadow:0 1px 4px #000d}
 /* The controls */
 .gun-station{display:grid;grid-template-columns:minmax(92px,1fr) minmax(130px,1.7fr) minmax(92px,1fr);gap:12px;align-items:center;height:100%;container-type:size;-webkit-user-select:none;user-select:none}
 .gun-station .col{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}

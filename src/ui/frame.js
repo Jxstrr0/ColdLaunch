@@ -6,13 +6,19 @@
 //   const { w, h } = frame.size();     the window in pixels. Use this for the camera and for anything drawn over the picture.
 //
 // desk is how many pixels of a phone's height the controls need. The window gets the rest.
+//
+// Three things take turns in the space beside the window, so nothing ever covers the view: the desk, a card (the briefing,
+// the workshop, the debrief), and paper laid over either (the route chart, research).
 export function makeFrame(host = document.body) {
   const el = document.createElement('div');
   el.id = 'frame';
   el.innerHTML = `
     <div id="window"><div id="over"></div><div id="status"></div><p id="radio" aria-live="polite"></p><div id="looks" role="group" aria-label="View"></div></div>
-    <div id="desk" class="con-panel"><div id="tabs" role="group" aria-label="Stations"></div><div id="station"></div><div id="plan"></div></div>`;
+    <div id="desk" class="con-panel"><div id="tabs" role="group" aria-label="Stations"></div><div id="ask"></div><div id="station"></div></div><div id="plan"></div>`;
   host.prepend(el);
+  const card = document.getElementById('sheet') || document.createElement('main');
+  card.id = 'sheet';
+  el.insertBefore(card, el.lastChild);
   const at = id => el.querySelector('#' + id),
     win = at('window'),
     canvas = document.getElementById('c') || document.createElement('canvas');
@@ -83,16 +89,17 @@ export function makeFrame(host = document.body) {
       el.style.setProperty('--desk', px + 'px');
       measure();
     },
-    // Paper laid over the desk: the route chart. It takes more of a phone's height, and hands back a place to draw.
+    // The card, in the desk's place. With nothing on it, the desk comes back.
+    card(html) {
+      card.innerHTML = html;
+      el.classList.toggle('carded', !!html);
+      measure();
+    },
+    // Paper laid over the desk or the card. It takes more of a phone's height, and hands back a place to draw.
     plan(on = true) {
       el.classList.toggle('planning', on);
       measure();
       return at('plan');
-    },
-    // No desk at all, for the briefing, the port and the debrief.
-    bare(on = true) {
-      el.classList.toggle('bare', on);
-      measure();
     },
     // The view keys: [['outside', 'Outside'], ...], which one is lit, and what to do when one is pressed.
     looks(list, lit, pick) {

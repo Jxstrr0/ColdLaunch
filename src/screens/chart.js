@@ -1,7 +1,8 @@
 // The chart: where you plan a stage 3 or 4 shot. Tap to add a turn, drag anything to move it, then fire.
 //   openChart(el, { run, site, build, most }, done)   done(plan, howMany), or done(null) if you back out
 // It only shows what the ship has been told: places as reported, not as they are, and dummies look like anything else.
-import { land, river, watcher } from '../sim/land.js';
+import { land, river, watcher, jamReach } from '../sim/land.js';
+import { heard } from '../sim/mission.js';
 import { reach } from '../sim/flight.js';
 import { WAYS, planFor } from '../sim/guidance.js';
 import { part, stageOf } from '../data/weapons.js';
@@ -78,7 +79,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       mid = plan.dest.z;
     } else {
       x0 = Math.min(...all.map(p => p.x)) - 350;
-      const top = Math.max(...all.map(p => p.x)) + 650;
+      const top = Math.max(...all.map(p => p.x)) + 1200;
       mid = (Math.min(...all.map(p => p.z)) + Math.max(...all.map(p => p.z))) / 2;
       k = Math.min(H / (top - x0), W / Math.max(1600, ...all.map(p => Math.abs(p.z - mid) * 2 + 700)));
     }
@@ -110,11 +111,20 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       const p = told(m);
       g.strokeStyle = RED;
       g.lineWidth = 1.2;
-      if (m.radar) ring(p, m.radar.r, [7, 5]);
-      if (m.jams) ring(p, m.jams === true ? 1000 : m.jams, [2, 4], '#f0583a26');
+      if (m.radar && heard(run, m)) ring(p, m.radar.r, [7, 5]);
+      if (m.jams) {
+        g.beginPath();
+        for (let a = 0; a < 6.3; a += 0.1) g.lineTo(X({ z: p.z + Math.sin(a) * jamReach(m, a) }), Y({ x: p.x + Math.cos(a) * jamReach(m, a) }));
+        g.setLineDash([2, 4]);
+        g.fillStyle = '#f0583a26';
+        g.fill();
+        g.stroke();
+        g.setLineDash([]);
+      }
       g.strokeStyle = AMBER;
       if (m.off) ring(p, m.off, [3, 3], '#ffb44d26');
-      g.fillStyle = m.friendly ? '#9fd6c4' : AMBER;
+      // one you were ordered to sink looks like all the others
+      g.fillStyle = m.friendly && !m.ordered ? '#9fd6c4' : AMBER;
       g.beginPath();
       if (m.kind === 'ship') g.ellipse(X(p), Y(p), 8, 3.5, turned(m.heading), 0, 7);
       else g.rect(X(p) - 5, Y(p) - 5, 10, 10);
@@ -239,10 +249,13 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
   }
 
   const spots = () => [...plan.points, plan.dest];
+  // Where a finger is on the map, in the map's own pixels. A big screen shows the desk enlarged.
+  const under = e => {
+    const r = map.getBoundingClientRect();
+    return [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * H) / r.height];
+  };
   map.onpointerdown = e => {
-    const r = map.getBoundingClientRect(),
-      px = e.clientX - r.left,
-      py = e.clientY - r.top,
+    const [px, py] = under(e),
       hit = spots()
         .map(p => [Math.hypot(X(p) - px, Y(p) - py), p])
         .sort((a, b) => a[0] - b[0])[0];
@@ -261,8 +274,8 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
   };
   map.onpointermove = e => {
     if (!grab) return;
-    const r = map.getBoundingClientRect();
-    Object.assign(grab, back(Math.max(8, Math.min(W - 8, e.clientX - r.left)), Math.max(8, Math.min(H - 8, e.clientY - r.top))));
+    const [px, py] = under(e);
+    Object.assign(grab, back(Math.max(8, Math.min(W - 8, px)), Math.max(8, Math.min(H - 8, py))));
     draw();
   };
   map.onpointerup = map.onpointercancel = () => (grab = null);

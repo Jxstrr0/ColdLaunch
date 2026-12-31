@@ -12,11 +12,20 @@ const sitesOf = m => (Array.isArray(m) ? m : m.place || [m]);
 
 // Turn a mission's target list into live sites that share one coast. Sort order along the coast doesn't matter.
 // open: true means no coast at all, only sea.
-export function makePlace(targets, open) {
+// isle: { x, z, r } makes it an island: past r metres from there the land ends in the sea.
+export function makePlace(targets, open, isle) {
   const sites = targets.map(t => ({ z: 0, ...(t.kind === 'ship' ? commission(t) : t), dead: false })).sort((a, b) => a.z - b.z),
-    ashore = sites.filter(s => s.kind !== 'ship');
-  // Ships don't make a coast. If there is nothing else, the coast behind them is drawn from a copy of the first one, which stays put.
-  sites.shore = open ? [] : ashore.length ? ashore : sites.slice(0, 1).map(s => ({ ...s, place: null }));
+    ashore = sites.filter(s => s.kind !== 'ship' && !s.beside),
+    still = sites.filter(s => !s.moves);
+  // Ships don't make a coast. If there is nothing else, the coast behind them is drawn from copies of the ones at anchor.
+  sites.shore = open ? [] : ashore.length ? ashore : (still.length ? still : sites.slice(0, 1)).map(s => ({ ...s, place: null }));
+  sites.shore.isle = isle;
+  // beside: the id of a site it shares an inlet with. It gets level ground of its own there, and no inlet.
+  for (const s of sites.filter(s => s.beside)) {
+    const host = sites.find(h => h.id === s.beside);
+    s.seed = host.seed;
+    (host.pads ||= []).push(s);
+  }
   for (const s of sites) s.place = sites;
   return sites;
 }
@@ -39,14 +48,23 @@ function inlet(m, x, z) {
     shore * (4 + smooth(34, 74, d) * 11 + smooth(120, 520, d) * (150 + 55 * n) + smooth(60, 200, d) * 6 * n);
   if (m.ridge) h += m.ridge.h * Math.exp(-((((x - m.ridge.x) / m.ridge.w) * 1.9) ** 2)) * (1 + 0.12 * n);
   if (afloat(m)) return h; // afloat: no level ground around it
-  const t = Math.hypot(x - m.L, z - river(m, m.L)),
-    k = 1 - smooth(70, 170, t);
-  return h + (6 - h) * k;
+  for (const p of m.pads ? [m, ...m.pads] : [m]) {
+    const t = Math.hypot(x - p.L, z - river(p, p.L)),
+      k = 1 - smooth(70, 170, t);
+    h += (6 - h) * k;
+  }
+  return h;
 }
 // The height of the land here. Between two inlets it blends from one to the other.
 export function land(m, x, z) {
-  const S = shoreOf(m);
+  const S = shoreOf(m),
+    I = S.isle;
   if (!S.length) return -40; // open sea
+  if (!I) return coastAt(S, x, z);
+  const k = smooth(I.r * 0.78, I.r, Math.hypot(x - I.x, z - I.z) + 60 * Math.sin(x * 0.006 + z * 0.005));
+  return k >= 1 ? -20 : coastAt(S, x, z) * (1 - k) - 20 * k;
+}
+function coastAt(S, x, z) {
   let i = 0;
   while (i < S.length - 1 && z > S[i + 1].z) i++;
   const a = S[i],
@@ -86,4 +104,11 @@ export function watcher(m, x, z) {
 export const gunners = m => sitesOf(m).filter(s => s.guns && !s.dead);
 // Is this spot inside someone's jamming? jams is how far it reaches in metres, or true for the usual kilometre.
 export const jammed = (m, x, z) =>
-  sitesOf(m).some(s => s.jams && !s.dead && Math.hypot(s.L - x, spot(s)[2] - z) < (s.jams === true ? 1000 : s.jams));
+  sitesOf(m).some(s => s.jams && !s.dead && Math.hypot(s.L - x, spot(s)[2] - z) < jamReach(s, Math.atan2(z - spot(s)[2], x - s.L)));
+// How far it reaches in one direction (radians, 0 is inland). jamr is its reach in metres, for a site the story only calls a
+// jammer. behind: how much of that is left on the landward side, when it points out to sea.
+export function jamReach(s, way) {
+  const r = s.jams === true ? s.jamr || 1000 : s.jams;
+  if (s.behind === undefined) return r;
+  return r * (s.behind + (1 - s.behind) * smooth(-0.2, 0.6, -Math.cos(way)));
+}
