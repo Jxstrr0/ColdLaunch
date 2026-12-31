@@ -35,6 +35,7 @@ await p.evaluate(async ([light, ship, dpr, wide]) => {
     },
     start() {
       const m = { ...P.placed(story.open(story.fresh())), ship, kit: D.SHIPS[ship], threats: [] }, run = M.startRun(m, D.SHIPS[ship].hatches.map(() => BASIC));
+      W.leave(); // out of the home port
       GAME.game.mission = m;
       GAME.game.run = run; S.open(run); if (light) W.setWeather({ light });
       return run;
@@ -43,6 +44,7 @@ await p.evaluate(async ([light, ship, dpr, wide]) => {
     late({ build = BASIC, targets, threats = [], fit = [], sea = 'rough', route = [[0, 0], [300, 9000]] } = {}) {
       const kit = D.SHIPS[ship], t = targets || [{ id: 'blueship', kind: 'ship', name: 'Ship', L: 1900, z: 300, heading: 1.2, moves: true, tough: 2 }];
       const m = { id: 'look', side: 'red', ship, kit, sea, light, open: t.every(q => q.kind === 'ship'), route, targets: t.map(commission), threats, radio: [] };
+      W.leave();
       const run = M.startRun(m, kit.hatches.map(() => ({ ...BASIC, ...build })), { fit });
       GAME.game.mission = m; GAME.game.run = run; S.open(run); W.setWeather({ light: light || 'overcast', sea });
       for (let i = 0; i < 90; i++) M.stepRun(run, 1 / 60), (run.ev.length = 0);
