@@ -1,7 +1,7 @@
 // The new missile arrives: it flies itself and you correct it, so two can be in the air at once.
 export default {
   id: 'm4', title: 'Slow Lift', side: 'red', ship: 'boat', light: 'overcast', sea: 'heavy', stage: 2,
-  grants: ['stage2'],   // the story hands this over, so nobody gets stuck without it
+  grants: ['stage2', 'heavy'],   // the story hands these over, so nobody gets stuck without them
   port: [
     { who: 'captain', say: 'New missiles. They find their own way, more or less. You only need to correct them.' },
     { who: 'radar', say: 'The people who brought them would not say where they work. And somebody has painted over the serial numbers.' },

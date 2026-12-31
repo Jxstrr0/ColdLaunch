@@ -238,7 +238,7 @@ function ended(f) {
   }
   if (mine && navigator.vibrate) navigator.vibrate(f.end === 'hit' ? [60, 40, 160] : 80);
   if (!f.bounce || !mine) drop(f);
-  f.taught = award(save.lab, f.m.id, f.end, f.b);
+  f.taught = award(save.lab, f.m.id, f.end);
   keep();
 }
 // A missile that bounced off tumbles away while you watch.
