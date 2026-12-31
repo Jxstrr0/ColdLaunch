@@ -108,6 +108,11 @@ export const gun = S(() => burst('lowpass', 1500, 0.8, 0.35, 0.1, 260)),
 export const good = S(() =>
   [392, 523, 659, 784].forEach((f, i) => tone('triangle', f, 0.16, 0.45, f, i * 0.11)),
 );
+// A key click before someone speaks. From off the ship it comes through with hiss.
+export const squelch = S(net => {
+  burst('bandpass', 1900, 3, 0.16, net ? 0.28 : 0.06);
+  if (net) tone('square', 1040, 0.02, 0.06, 1040, 0.2);
+});
 // The ship's own gun, a shell landing on something, and the alarm when a missile is coming.
 export const cannon = S(() => {
     burst('lowpass', 2600, 0.7, 0.5, 0.11, 180);

@@ -1,0 +1,129 @@
+// The camera and its shots. Each shot places the camera for one frame.
+import * as T from 'three';
+import { floorAt, spot } from './sim/land.js';
+import { from, ship, heightAt } from './world/index.js';
+import { $, calm } from './ui.js';
+
+export const R = new T.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' });
+R.shadowMap.enabled = true;
+R.toneMapping = T.ACESFilmicToneMapping;
+R.toneMappingExposure = 1.05;
+export const cam = new T.PerspectiveCamera(60, 1, 0.5, 6000);
+let dpr = Math.min(devicePixelRatio || 1, 2);
+const size = () => {
+  R.setPixelRatio(dpr);
+  R.setSize(innerWidth, innerHeight, false);
+  cam.aspect = innerWidth / innerHeight;
+  cam.updateProjectionMatrix();
+};
+addEventListener('resize', size);
+size();
+// A slow phone gets a softer picture rather than a jerky one.
+let slowN = 0;
+export function easeOff(raw) {
+  if (raw > 0.03 && raw < 0.3) {
+    if (++slowN > 50 && dpr > 1) {
+      dpr = Math.max(1, dpr - 0.5);
+      size();
+      slowN = 0;
+    }
+  } else slowN = Math.max(0, slowN - 1);
+}
+
+// Shaking: quake is a bang nearby, shake is the missile being thrown about.
+export const feel = { quake: 0, shake: 0 };
+const V = new T.Vector3(),
+  aim = new T.Vector3(),
+  look = new T.Vector3(),
+  jog = k => (calm ? 0 : (Math.random() - 0.5) * k);
+export const mix = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+const wide = () => innerWidth >= 900;
+const lens = fov => {
+  cam.fov = fov;
+  cam.updateProjectionMatrix();
+  cam.up.set(0, 1, 0);
+};
+
+// Round the ship, looking at it from angle a (0 is dead ahead of the bow). The ship sits in the middle of whatever
+// the card below leaves free, and further off when that is only a strip.
+export function aroundShip(a, dist, high) {
+  const free = wide() ? 1 : 1 - $('#sheet').offsetHeight / innerHeight;
+  dist *= Math.max(1, 0.5 / free);
+  high *= Math.max(1, 0.5 / free);
+  const c = Math.cos(a) * dist,
+    s = Math.sin(a) * dist;
+  from(c, high, s, cam.position);
+  cam.position.y += jog(feel.quake);
+  lens(58);
+  cam.lookAt(from(3, 9, 0, V));
+  cam.rotateX(-Math.atan((1 - free) * Math.tan((cam.fov * Math.PI) / 360)));
+  if (wide()) cam.translateX(-11);
+}
+// The launch, seen from off the bow, from the seaward side so the coast is behind the ship.
+export function offTheBow(t) {
+  const side = Math.sin(-ship.rotation.y) >= 0 ? 1 : -1;
+  from(74, 7 + Math.sin(t * 1.3) * 0.5, side * 34, cam.position);
+  cam.position.y = Math.max(cam.position.y, heightAt(cam.position.x, cam.position.z) + 2.5);
+  cam.position.x += jog(feel.quake);
+  cam.position.y += jog(feel.quake);
+  lens(wide() ? 48 : 62);
+  cam.lookAt(from(14, 16 + Math.min(4, t * 2), 0, V));
+}
+// Start the chase right behind a missile.
+export function behind(f) {
+  cam.position.set(f.x - Math.cos(f.yaw) * 20, f.y + 6, f.z - Math.sin(f.yaw) * 20);
+  look.set(f.x + Math.cos(f.yaw) * 20, f.y, f.z + Math.sin(f.yaw) * 20);
+}
+export function chase(f, roll, dt) {
+  const c = Math.cos(f.pitch * 0.8),
+    hx = Math.cos(f.yaw),
+    hz = Math.sin(f.yaw),
+    D = 19 + Math.max(0, f.v - 95) * 0.07;
+  V.set(f.x - hx * c * D, f.y - Math.sin(f.pitch * 0.8) * D + 4.6, f.z - hz * c * D);
+  V.y = Math.max(V.y, floorAt(f.m, V.x, V.z) + 2.2);
+  const p = cam.position;
+  p.set(mix(p.x, V.x, 14, dt), mix(p.y, V.y, 9, dt), mix(p.z, V.z, 9, dt));
+  if (p.distanceTo(V) > 40) p.copy(V);
+  aim.set(f.x + hx * c * 46, f.y + Math.sin(f.pitch) * 46 + 1, f.z + hz * c * 46);
+  look.set(mix(look.x, aim.x, 16, dt), mix(look.y, aim.y, 12, dt), mix(look.z, aim.z, 12, dt));
+  cam.up.set(0, 1, 0);
+  cam.lookAt(look);
+  const low = Math.max(0, 1 - (f.y - floorAt(f.m, f.x, f.z)) / 40),
+    sh = (low * 0.1 + feel.shake * 0.5) * Math.min(1, f.v / 90);
+  p.x += jog(sh);
+  p.y += jog(sh);
+  if (!calm) cam.rotateZ(-roll * 0.16);
+  cam.fov = mix(cam.fov, 62 + Math.min(24, Math.max(0, f.v - 60) * 0.2), 4, dt);
+  cam.updateProjectionMatrix();
+}
+// Through the missile's own camera.
+export function nose(f, roll) {
+  const c = Math.cos(f.pitch),
+    hx = c * Math.cos(f.yaw),
+    hy = Math.sin(f.pitch),
+    hz = c * Math.sin(f.yaw),
+    j = f.b.eye === 'old' ? 0.5 : 0.12;
+  cam.position.set(f.x + hx * 6, f.y + hy * 6, f.z + hz * 6);
+  lens(58);
+  cam.lookAt(f.x + hx * 80 + jog(j), f.y + hy * 80 + jog(j), f.z + hz * 80);
+  cam.rotateZ(-roll * 0.5);
+  look.set(f.x + hx * 46, f.y + hy * 46, f.z + hz * 46);
+}
+// Circle the place a missile ended. drop lowers the aim so a card fits underneath.
+export const onTarget = f => /hit|light|flat|hurt|fooled/.test(f.end);
+export function circle(f, t, drop) {
+  const [x, y, z] = onTarget(f) ? spot(f.m) : [f.x, f.y, f.z],
+    a = (calm ? 0 : t * 0.12) + 2.5,
+    D = onTarget(f) ? 105 : 60;
+  V.set(x + Math.cos(a) * D, y + (onTarget(f) ? 40 : 14), z + Math.sin(a) * D);
+  V.y = Math.max(V.y, floorAt(f.m, V.x, V.z) + 5);
+  cam.position.copy(V);
+  cam.position.x += jog(feel.quake * 2);
+  cam.position.y += jog(feel.quake * 2);
+  lens(55);
+  cam.lookAt(x, y + drop, z);
+}
+export function settle(dt) {
+  feel.quake = Math.max(0, feel.quake - dt);
+  feel.shake = Math.max(0, feel.shake - dt * 1.4);
+}
