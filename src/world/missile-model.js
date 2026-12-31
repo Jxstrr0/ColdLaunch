@@ -1,7 +1,7 @@
 // The Blender missiles: assets/models/kolun.glb, verstak.glb and zhernov.glb, made by tools/blender/missiles.py.
 // Each file holds every part you can pick, as a node named "slot.id". dress() takes the ones a build uses.
 import * as T from 'three';
-import { GLTFLoader } from '../../vendor/three/loaders/GLTFLoader.js';
+import { loader } from './models.js';
 import { BASIC } from '../data/weapons.js';
 
 const FILES = { rubanok: 'kolun', topolka: 'verstak', kochan: 'zhernov' },
@@ -10,7 +10,7 @@ const FILES = { rubanok: 'kolun', topolka: 'verstak', kochan: 'zhernov' },
 
 // Load one missile's model, once. Resolves to true when it's in, or false if it couldn't load.
 export const loadMissile = (frame = BASIC.frame) =>
-  (asked[frame] ??= new GLTFLoader()
+  (asked[frame] ??= loader
     .loadAsync(new URL(`../../assets/models/${FILES[frame]}.glb`, import.meta.url).href)
     .then(({ scene }) => {
       const root = scene.children[0];
