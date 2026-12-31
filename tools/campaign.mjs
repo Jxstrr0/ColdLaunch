@@ -16,6 +16,7 @@ for (const a of acts) {
     known([m.port, m.supply, m.brief, m.targets, m.radio], m.id); // radio lines are picked when the mission opens
     for (const t of m.targets) { assert(!facts.has(t.id), 'target id used twice: ' + t.id); facts.add(t.id); text(t.name); }
     for (const g of ['won', 'part', 'lost', 'big']) facts.add(m.id + '-' + g);
+    for (const h of m.threats || []) { assert(EVENTS.includes(h.on)); assert(!h.from || m.targets.some(t => t.id === h.from), 'threat from nowhere: ' + h.from); }
     for (const s of m.sets || []) { known(s, m.id); facts.add(s.fact); }
     known(m.debrief, m.id);
     assert(m.targets.some(t => t.must), m.id + ' has nothing to win');

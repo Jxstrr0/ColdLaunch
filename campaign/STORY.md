@@ -75,6 +75,7 @@ Lines inside each ending change with what was kept from acts one and two.
 - Hit ships are left by their crews in good order. Everyone reaches the boats, and nobody shoots at boats.
 - Something in every briefing is wrong, and the player finds out by looking.
 - Military targets only. Nobody is shown being hurt. The {lost}'s crew reached the rafts, and the cabin is empty.
+- From act two on the missiles fly themselves from over the horizon, so the player's hands are on the gun. Every late mission but the first, which shows how safe distance can be, sends something back (`threats`). Hits are something the radar reports. Everyday lines marked `near` are for hand-flown missiles only, and `far` for the rest.
 - Radio lines are short enough to read while steering: 115 characters at most, everyday ones 60.
 - The captain is dry and never shouts jokes. Radar is exact and asks the awkward question. Fonar never explains.
 

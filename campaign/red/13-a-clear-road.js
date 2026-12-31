@@ -11,6 +11,7 @@ export default {
     { who: 'radar', say: 'I will take it across, Captain. In the {boat}. They still have her, at the end of the pier. She still leaks.' },
   ],
   supply: [{ when: '!sweeper', short: 1 }, { when: 'm12-lost', hull: -1 }],
+  threats: [{ on: 'leg', n: 2, from: 'orrinpair', kind: 'fast', delay: 16 }, { on: 'leg', n: 2, from: 'orrinpair', kind: 'fast', delay: 21 }, { on: 'leg', n: 3, from: 'orrinpair', kind: 'diver', delay: 12 }],
   stand: { radar: 'watch' },   // the radar operator is getting the boat ready, so someone else is at the scope
   brief: {
     place: 'Off Cape Orrin, after dark',
@@ -37,6 +38,8 @@ export default {
     { on: 'leg', n: 2, who: 'fonar', say: '{cruiser}, you are not on today\'s orders. State your business.' },
     { on: 'leg', n: 2, who: 'captain', say: 'Fishing.' },
     { on: 'leg', n: 3, who: 'radar', say: 'I found my old seat on the {boat}, Captain. Somebody has fixed the spring.' },
+    { on: 'incoming', who: 'watch', say: 'Something fast, coming here! Is it always this fast?' },
+    { on: 'incoming', who: 'captain', say: 'Always. On the gun, Weapons.' },
     { on: 'agreed', target: 'lonerock', who: 'watch', say: 'It has chosen our own post, Captain. Is that... Did we mean that?' },
     { on: 'target-hit', target: 'orrin', who: 'watch', say: 'Cape Orrin radar has stopped!' },
     { on: 'target-hit', target: 'orrinpair', who: 'captain', say: 'Battery is quiet. That is the road.' },
