@@ -195,9 +195,9 @@ export let refits = 0;
 /** What you are serving on: its entry in data/ships.js. The cameras read long and view from it. */
 export let kit = SHIPS.boat;
 
-/** A model from assets/models, ready to cast shadows. ships.js uses it too. */
-export const loadModel = name =>
-  loader.loadAsync(new URL(`../../assets/models/${name}.glb`, import.meta.url).href).then(({ scene: model }) => {
+/** A model from assets/models, ready to cast shadows. ships.js uses it too. first: before anything else. */
+export const loadModel = (name, first) =>
+  loader[first ? 'loadFirst' : 'loadAsync'](new URL(`../../assets/models/${name}.glb`, import.meta.url).href).then(({ scene: model }) => {
     model.traverse(o => {
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = true;
@@ -222,9 +222,19 @@ function pivot(o) {
 /** Go aboard another ship from data/ships.js. Resolves to true once she is in, or false if you are still on the last one. */
 export async function setShip(name) {
   wanted = name;
+  try {
+    localStorage.setItem('cold-launch-ship', name); // index.html sends for her early next time
+  } catch {}
+  if (name === 'boat') {
+    // she is there already, in plain shapes until her model comes
+    board(name);
+    return (KITS.boat.loaded ??= loadModel(name, true)
+      .then(dressBoat)
+      .catch(e => (console.warn('The ship model did not load, so the plain one stays.', e), false)));
+  }
   if (!KITS[name]) {
     KITS[name] = { group: null, lids: [], radars: [] };
-    KITS[name].loaded = loadModel(name)
+    KITS[name].loaded = loadModel(name, true)
       .then(model => {
         const at = n => model.getObjectByName(n);
         for (const { node } of SHIPS[name].mounts) pivot(at(node)), pivot(at(node + '_barrels'));
@@ -237,22 +247,24 @@ export async function setShip(name) {
   }
   if (!KITS[name].group && !(await KITS[name].loaded)) return false;
   if (wanted !== name) return false; // changed ships again while she was loading
-  if (aboard !== KITS[name]) {
-    ship.remove(aboard.group);
-    aboard = KITS[name];
-    kit = SHIPS[name];
-    ship.add(aboard.group);
-    span((kit.long || 72) * 0.6);
-    refits++;
-  }
+  board(name);
   return true;
+}
+function board(name) {
+  if (aboard === KITS[name]) return;
+  ship.remove(aboard.group);
+  // Her pictures leave the graphics chip. They go back by themselves if you ever serve on her again.
+  aboard.group.traverse(o => o.material && Object.values(o.material).forEach(v => v?.isTexture && v.dispose()));
+  aboard = KITS[name];
+  kit = SHIPS[name];
+  ship.add(aboard.group);
+  span((kit.long || 72) * 0.6);
+  refits++;
 }
 
 // Swap in the boat's Blender model. The lids, guns and their pivots stay the same objects, so anything already holding on
-// to them keeps working: only what they are made of changes. Resolves to true once it's in, false if it couldn't load.
-export const ready = loader
-  .loadAsync(new URL('../../assets/models/boat.glb', import.meta.url).href)
-  .then(({ scene: model }) => {
+// to them keeps working: only what they are made of changes.
+function dressBoat(model) {
     const boat = KITS.boat.group,
       plain = boat.children.filter(o => !lids.includes(o) && !/^gun_/.test(o.name)),
       skin = name => {
@@ -278,5 +290,4 @@ export const ready = loader
     boat.add(skin('hull'), radar);
     KITS.boat.radars = [radar];
     return true;
-  })
-  .catch(e => (console.warn('The ship model did not load, so the plain one stays.', e), false));
+}

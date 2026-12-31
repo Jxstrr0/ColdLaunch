@@ -274,6 +274,7 @@ const grid = new T.BufferGeometry();
 const sea = new T.Mesh(grid, material);
 sea.frustumCulled = false;
 sea.receiveShadow = true;
+sea.renderOrder = 1; // after the ship and the land, so the water behind them isn't painted for nothing
 
 scene.add(sea);
 

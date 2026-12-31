@@ -8,7 +8,7 @@ import * as sea from '../src/world/sea.js'; import * as sky from '../src/world/s
 const R = new T.WebGLRenderer({ canvas: c, antialias: true }); R.shadowMap.enabled = true; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
 R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); const cam = new T.PerspectiveCamera(50, innerWidth / innerHeight, .5, 6000); let clock = 0;
 window.LOOK = async ({ weather = 'clearing', t = 3, eye, at, fov = 50, lids = [], aim }) => {
-  LOOK.model = await W.ready; W.setWeather(weather); for (let i = 0; i < 6; i++) W.hatch(i, lids[i] || 0);
+  LOOK.model = await W.setShip('boat'); W.setWeather(weather); for (let i = 0; i < 6; i++) W.hatch(i, lids[i] || 0);
   if (aim) for (const n of ['gun_bow', 'gun_stern']) { W.ship.getObjectByName(n).rotation.y = aim[0]; W.ship.getObjectByName(n + '_barrels').rotation.z = aim[1]; }
   for (const end = clock + t; clock < end;) { clock += 1 / 15; place({ x: clock * 11, z: 0, heading: 0 }, .73, clock); fx.tick(1 / 15, clock, [], cam); }
   const s = W.ship.position; cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(s.x + eye[0], eye[1], eye[2]); cam.lookAt(s.x + at[0], at[1], at[2]); cam.updateMatrixWorld();

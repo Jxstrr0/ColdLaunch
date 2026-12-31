@@ -1,8 +1,9 @@
 // The camera and its shots. Each shot places the camera for one frame.
 import * as T from 'three';
 import { floorAt, spot } from './sim/land.js';
-import { from, ship, kit, heightAt } from './world/index.js';
+import { from, ship, kit, heightAt, scene, onModel } from './world/index.js';
 import { $, calm, frame } from './ui.js';
+import { onLook } from './quality.js';
 
 export const R = new T.WebGLRenderer({
   canvas: frame.canvas,
@@ -13,25 +14,54 @@ R.shadowMap.enabled = true;
 R.toneMapping = T.ACESFilmicToneMapping;
 R.toneMappingExposure = 1.05;
 export const cam = new T.PerspectiveCamera(60, 1, 0.5, 6000);
-let dpr = Math.min(devicePixelRatio || 1, 2);
+const dots = Math.min(devicePixelRatio || 1, 2);
+let share = 1;
 const size = () => {
   const { w, h } = frame.size();
-  R.setPixelRatio(dpr);
+  R.setPixelRatio(Math.max(0.66, dots * share));
   R.setSize(w, h, false);
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
 };
 frame.onsize(size);
-// A slow phone gets a softer picture rather than a jerky one.
-let slowN = 0;
-export function easeOff(raw) {
-  if (raw > 0.03 && raw < 0.3) {
-    if (++slowN > 50 && dpr > 1) {
-      dpr = Math.max(1, dpr - 0.5);
-      size();
-      slowN = 0;
-    }
-  } else slowN = Math.max(0, slowN - 1);
+// A phone that struggles gets a softer picture rather than a jerky one.
+onLook(({ soft, dots }) => {
+  share = dots;
+  size();
+  const type = soft ? T.PCFShadowMap : T.BasicShadowMap;
+  if (type === R.shadowMap.type) return;
+  R.shadowMap.type = type;
+  scene.traverse(o => o.material && [o.material].flat().forEach(m => (m.needsUpdate = true)));
+});
+// Get the paint ready ahead of time, for the window and for the small monitor, which needs its own. Otherwise the picture
+// stops for a moment when something is first seen, or when the monitor first comes on.
+const film = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType }); // the same kind as the monitor's
+export function warm(what = scene) {
+  R.compile(what, cam, scene);
+  R.setRenderTarget(film);
+  R.compile(what, cam, scene);
+  R.setRenderTarget(null);
+}
+// A model has arrived. Hand its pictures to the graphics chip one at a time, so nothing
+// stutters. On a phone the missiles' pictures are halved: you never see one big enough to tell.
+const phone = Math.min(screen.width, screen.height) < 600,
+  rest = () => new Promise(done => setTimeout(done, 30));
+onModel(async (model, url) => {
+  const maps = new Set();
+  model.traverse(o => o.material && Object.values(o.material).forEach(v => v?.isTexture && maps.add(v)));
+  if (phone && /kolun|verstak|zhernov/.test(url)) for (const t of maps) halve(t);
+  await rest(); // whoever asked for it has it now, and has set it up
+  warm(model);
+  for (const t of maps) R.initTexture(t), await rest();
+});
+function halve(t) {
+  const c = document.createElement('canvas');
+  c.width = t.image.width / 2;
+  c.height = t.image.height / 2;
+  const to = c.getContext('2d');
+  to.imageSmoothingQuality = 'high';
+  to.drawImage(t.image, 0, 0, c.width, c.height);
+  t.image = c;
 }
 
 // Shaking: quake is a bang nearby, shake is the missile being thrown about.

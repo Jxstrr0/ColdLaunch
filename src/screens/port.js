@@ -9,7 +9,7 @@ import { $, frame, sheet, on, ashore, talk } from '../ui.js';
 import * as show from '../show.js';
 import * as W from '../world/index.js';
 import { map } from '../charts.js';
-import { aroundShip } from '../camera.js';
+import { aroundShip, warm } from '../camera.js';
 import { orbit } from '../input.js';
 import { loadout } from './loadout.js';
 
@@ -39,6 +39,7 @@ export const port = {
     show.open(game.run);
     for (const h of game.run.hatches) W.loadMissile(h.b.frame); // so they are here before the first hatch opens
     W.setWeather?.({ light: mission.light, sea: mission.sea }, 0);
+    warm();
     ashore();
     mission.port?.length ? scene(mission, extras) : briefing(mission, extras);
   },
