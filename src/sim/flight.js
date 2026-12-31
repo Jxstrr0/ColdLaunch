@@ -1,5 +1,5 @@
 // How a missile flies and what the shore does about it. No drawing here. Every number is invented for play.
-import { part, power, stageOf, LINK } from '../data/weapons.js';
+import { BASIC, part, power, stageOf, LINK } from '../data/weapons.js';
 import { spot, floorAt, watcher, gunners, jammed } from './land.js';
 // How far a build flies, flat and level, before it is too slow to hold itself up.
 export function reach(b) {
@@ -19,7 +19,7 @@ export function reach(b) {
 export function launch(m, build, { x, z, yaw = Math.atan2(spot(m)[2] - z, m.L - x) }) {
   return {
     m,
-    b: { ...build },
+    b: { ...BASIC, ...build },
     x,
     y: 30,
     z,

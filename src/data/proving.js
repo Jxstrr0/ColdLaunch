@@ -64,6 +64,6 @@ export const provingMission = p => ({
     [p.from, 0],
     [p.from, 9000],
   ],
-  targets: p.sites.map(s => ({ z: 0, must: !s.dummy, ...s })),
+  targets: p.sites.map((s, i) => ({ z: 0, name: p.sites.length > 1 ? `Contact ${'one two three'.split(' ')[i]}` : p.name, must: !s.dummy, ...s })),
   radio: [],
 });
