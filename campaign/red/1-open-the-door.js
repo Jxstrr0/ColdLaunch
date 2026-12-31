@@ -1,6 +1,6 @@
 // Flown by hand, crude camera. The first patrol.
 export default {
-  id: 'm1', title: 'Open the Door', side: 'red', ship: 'missileboat', light: 'dawn', sea: 'moderate', stage: 1,
+  id: 'm1', title: 'Open the Door', side: 'red', ship: 'boat', light: 'dawn', sea: 'moderate', stage: 1,
   port: [
     { who: 'captain', say: 'Welcome aboard the {boat}. She is small, she leaks, and she is faster than she looks.' },
     { who: 'captain', say: 'I sail. {radar} watches. You shoot. Nobody touches anybody else\'s job.' },
