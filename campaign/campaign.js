@@ -3,8 +3,10 @@
 // The story remembers a list of short words, for example 'gannet' once the Gannet Head radar is destroyed.
 // Anything in a mission file can carry `when: 'gannet !harrow'`, which means: gannet is remembered AND harrow is not.
 import { RED } from './red/index.js';
+import { lessons as red } from './red/lessons.js';
 import { named } from './names.js';
 export const CAMPAIGNS = { red: RED };
+export const lessons = named(red);
 
 export const fresh = (side = 'red') => ({ side, at: 0, facts: [], log: [] });
 export const holds = (when, facts) => !when || when.split(' ').every(w => w[0] === '!' ? !facts.includes(w.slice(1)) : facts.includes(w));

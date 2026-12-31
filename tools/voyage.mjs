@@ -36,10 +36,8 @@ for (let n = +from; n <= +to; n++) {
     S.lab.own.push('heavy', 'kick');
     S.load = [0, 1, 2, 3, 4, 5].map(i => ({ ...S.load[i], head: i < 4 ? 'light' : 'heavy', gadget: i < 4 ? 'kick' : 'none', motor: i < 4 ? 'std' : 'long' }));
     step(0.5);
-    for (let i = 0; i < 4 && G.view === 'port'; i++) tap('#next'), step(0.3);
-    if (G.view === 'port') G.go(G.screens.port);
-    seen.add(G.view);
-    tap('#next');
+    // through the cards and out to sea. A brand new player skips most of them
+    for (let i = 0; i < 6 && G.view !== 'deck'; i++) seen.add(G.view), tap('#next'), step(0.3);
     const run = G.game.run;
     // on the small boat, use the builds above. Later ships keep what the crew loaded, with the warhead the job needs
     const deep = run.sites.some(m => m.must && m.armour > 1);

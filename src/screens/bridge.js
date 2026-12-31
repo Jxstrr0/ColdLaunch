@@ -25,6 +25,7 @@ import { makeGuide } from './guide.js';
 import { openChart } from './chart.js';
 import { loadout } from './loadout.js';
 import { after } from './after.js';
+import * as teach from '../teach.js';
 
 const LAST = 6; // seconds before the end that the monitor comes on
 // Does this missile need your hands on it?
@@ -103,7 +104,7 @@ export const bridge = {
     sheet('');
     W.leave(); // out of the home port, if that is where she was
     Object.assign(game, { paused: false, f: null });
-    if (run !== game.run) setUp();
+    if (run !== game.run) (setUp(), teach.look(run, null, 'missiles'));
     salvo = run.launches.length > 0; // you may have left while one was still on its way out
     drawn = '';
     missiles.draw();
@@ -134,6 +135,7 @@ export const bridge = {
     if ((wait -= dt) > 0) return;
     wait = 0.2;
     choose();
+    teach.look(run, game.f, frame.now);
     missiles.draw();
     if (frame.now !== 'track') track.draw(watched);
     frame.tick();
@@ -197,6 +199,8 @@ function route(i, m) {
   const b = run.hatches[i].b,
     same = run.hatches.filter(h => h.state === 'ready' && h.b.brain === b.brain && !faults(h.b, h).length),
     all = [run.hatches[i], ...same.filter(h => h.i !== i)];
+  if (b.brain === 'pack' && all.length > 1) teach.teach('pack');
+  teach.teach('route'); // this one is said first
   openChart(frame.plan(true), { run, site: m, build: b, most: all.length }, (plan, n) => {
     frame.plan(false);
     if (plan) for (const h of all.slice(0, n)) shoot(h.i, m, plan);
