@@ -11,6 +11,7 @@ import * as radio from './radio.js';
 import { hear } from './screens/bridge.js';
 
 const rnd = k => (Math.random() - 0.5) * k,
+  loading = new Set(), // hatches with a spare on its way in
   seenBy = new Map(); // a launch or a flight -> { m: its missile, ... }
 export const rollOf = f => seenBy.get(f)?.roll || 0;
 export const meshOf = f => seenBy.get(f)?.m;
@@ -23,12 +24,17 @@ export function open(run) {
   for (const q of [...seenBy.keys()]) drop(q);
   W.build(run.sites);
   radio.hush();
+  A.weather(run.mission.sea, run.mission.light);
 }
 
 // Called every frame the mission is moving.
 export function frame(run, dt) {
+  A.hearFrom(cam);
+  A.sail(dt);
+  for (const h of run.hatches) if (h.state === 'loading') loading.add(h);
+    else if (loading.delete(h)) A.load();
   for (const h of run.hatches) if (h.state !== 'opening') W.hatch(h.i, h.state === 'empty' ? 1 : 0);
-  for (const l of run.launches) if (l.t > 0) lift(l, dt);
+  for (const l of run.launches) if (l.t > 0) lift(run, l, dt);
   for (const f of run.flights) air(f, dt);
   if (!game.f || game.f.end) A.air(0, 0.1);
   for (const e of run.ev) happen(run, e);
@@ -38,13 +44,13 @@ export function frame(run, dt) {
 }
 
 // The launch: hatch open, cold pop, tip over towards the target, light up, gone.
-function lift(l, dt) {
+function lift(run, l, dt) {
   const t = l.t,
     i = l.h.i;
   let s = seenBy.get(l);
   if (!s) seenBy.set(l, (s = { m: W.makeMissile(l.h.b) })), (s.m.group.visible = false);
   W.hatch(i, Math.min(1, t / 0.45));
-  if (t > 0.1 && !s.clank) (s.clank = true), A.clang();
+  if (t > 0.1 && !s.clank) (s.clank = true), A.hatch(run.ship);
   if (!l.from) return;
   const p = l.from,
     y0 = (s.y0 ??= W.hatchAt(i).y),
@@ -59,14 +65,13 @@ function lift(l, dt) {
     };
   if (!s.out) {
     s.out = s.m.group.visible = true;
-    A.pop();
-    A.far();
+    A.eject(p);
     cloud(30, 1.3, 7, 22);
     feel.quake = 0.25;
   }
   if (go > 0 && !s.lit) {
     s.lit = true;
-    A.whoosh();
+    A.light(p);
     feel.quake = 0.5;
     cloud(12, 1.2, 29, 16);
   }
@@ -104,7 +109,7 @@ function air(f, dt) {
     cy = Math.cos(f.yaw),
     sy = Math.sin(f.yaw);
   for (const e of f.ev) {
-    if (e === 'sam' && mine) A.locked();
+    if (e === 'sam' && mine) A.locked(), A.away({ x: f.m.L, z: spot(f.m)[2] });
     if (e === 'kick') mine && A.whoosh(), mine && (feel.shake = 1);
     if (e === 'decoy') {
       if (mine) A.pop();
@@ -145,12 +150,19 @@ function air(f, dt) {
 }
 
 // Sounds of defending the ship.
-const DEFENCE = { incoming: () => A.alarm(), 'gun-hit': () => A.tink(), stopped: () => A.boom(0.5), 'drone-down': () => A.boom(0.4), struck: () => A.boom(1), cover: () => A.whoosh() };
+const DEFENCE = {
+  incoming: () => A.alarm(),
+  'gun-hit': e => A.tink(e.q),
+  stopped: e => A.crack(0.9, e.q),
+  'drone-down': e => A.crack(0.7, e.q),
+  struck: () => A.hit(),
+  cover: e => A.away(e.c),
+};
 let shells = 0;
 function happen(run, e) {
   W.gunEvent(e);
   hear(e);
-  DEFENCE[e.on]?.();
+  DEFENCE[e.on]?.(e);
   if (e.on === 'flying') {
     // hand the missile over from its launch to its flight
     const l = [...seenBy.keys()].find(q => q.h?.i === e.f.hatch && q.from);
@@ -162,13 +174,16 @@ function happen(run, e) {
   if (e.on === 'splash' || e.on === 'shiphit') {
     const s = run.ship,
       near = e.on === 'shiphit' ? 14 : 90;
-    A.far();
-    if (e.on === 'splash') W.splash(s.x + 30 + rnd(near), s.z + rnd(near * 1.6), 1.5);
-    else {
+    A.far(e.target && { x: e.target.L, z: spot(e.target)[2] });
+    if (e.on === 'splash') {
+      const at = { x: s.x + 30 + rnd(near), z: s.z + rnd(near * 1.6) };
+      W.splash(at.x, at.z, 1.5);
+      A.splash(0.9, at);
+    } else {
       W.blast(s.x + rnd(near), 7, s.z + rnd(near), 0.5, ['#7f8f90', '#7c3f2e']);
       feel.quake = 1.4;
       game.struck = 1.6;
-      A.boom(0.6);
+      A.hit(0.75);
       if (navigator.vibrate) navigator.vibrate(120);
     }
   }
@@ -182,25 +197,24 @@ function ended(f) {
     mine = f === game.f,
     [x, y, z] = spot(f.m);
   s.m.burn(0);
-  const loud = mine ? 1 : 0.4;
   if (f.end === 'hit' || f.end === 'hurt' || f.end === 'fooled') {
     if (f.m.dead) W.wreck(f.m);
     if (f.m.kind === 'ship') W.blast(f.x, Math.max(4, f.y), f.z, 1.5, ['#8d999b', '#5c6668', '#2b3130']);
     else W.blast(x, y + 6, z, 1.9);
-    A.boom(loud);
+    A.boom(1, f);
     if (mine) feel.quake = 1.6;
   } else if (f.end === 'light' || f.end === 'flat') {
-    A.clang();
+    if (mine) A.clang();
     W.blast(f.x, f.y, f.z, 0.35, ['#e4e3d6', '#b8321f']);
     f.bounce = [-22, 24, 16];
     if (mine) feel.quake = 0.5;
   } else if (f.end === 'ground' && land(f.m, f.x, f.z) < 0) {
     W.splash(f.x, f.z, 2);
     W.splash(f.x + 6, f.z, 1.5);
-    A.boom(0.4 * loud);
+    A.splash(0.9, f);
   } else {
     W.blast(f.x, f.y, f.z, 0.7, ['#e4e3d6', '#b8321f', '#2b3130']);
-    A.boom(0.8 * loud);
+    A.boom(0.8, f);
     if (mine) feel.quake = 1;
   }
   if (mine && navigator.vibrate) navigator.vibrate(f.end === 'hit' ? [60, 40, 160] : 80);
