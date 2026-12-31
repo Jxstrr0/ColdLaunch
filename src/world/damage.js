@@ -6,6 +6,7 @@ import { ship, hurt, kit } from './ship.js';
 import { marks, MOST } from './scars.js';
 import { lower } from './ships.js';
 import { pyre } from './fx.js';
+import { radarOut } from '../sim/damage.js';
 
 const FIRES = 3, // the most that burn at once. The newest do
   ray = new T.Raycaster(),
@@ -57,6 +58,7 @@ export function tick(dt, run, clock) {
   hurt.lean = D.home ? D.lean * 0.4 : D.lean;
   hurt.down = sink * 2.4 * big ** 0.6;
   hurt.nose = sink * 0.028;
+  hurt.blind = lost || radarOut(run);
   ship.updateMatrixWorld();
   marks.uShip.value.copy(ship.matrixWorld).invert();
   marks.uScars.value = show.length;

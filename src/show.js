@@ -162,6 +162,7 @@ const DEFENCE = {
   stopped: e => A.crack(0.9, e.q),
   'drone-down': e => A.crack(0.7, e.q),
   struck: () => A.hit(),
+  lost: () => A.boom(0.8),
   cover: e => A.away(e.c),
 };
 let shells = 0;

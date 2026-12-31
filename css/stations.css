@@ -65,6 +65,11 @@
 .ms-hatches .opening { background: radial-gradient(ellipse at 50% 60%, #ffcf7a, #b5480f 55%, #140a05); color: #fff; }
 .ms-hatches .loading::before { filter: brightness(0.6); }
 
+/* Hit: the lid is scorched, crossed out and stuck. An amber edge means the repair crew is at it. */
+.ms-hatches .out { --lid: #37302b; color: #fff1d8; }
+.ms-hatches .out::after { content: ''; position: absolute; z-index: -1; inset: 3px; opacity: .75; background: linear-gradient(to top right, #0000 46%, #c8321c 47% 53%, #0000 54%), linear-gradient(to bottom right, #0000 46%, #c8321c 47% 53%, #0000 54%); }
+.ms-hatches .crew { box-shadow: 0 0 0 2px #14100e, 0 0 0 4px var(--amber); }
+
 .ms-act { display: flex; gap: 9px; padding: 0 2px 2px; }
 .ms-act > * { flex: 1 1 0; min-width: 0; }
 .ms-act > #fire { flex-grow: 1.7; }
