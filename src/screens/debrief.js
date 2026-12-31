@@ -34,10 +34,10 @@ function draw(run) {
     lost = run.sites.filter(m => m.must && !m.dead).map(m => m.name);
   const down = run.sites.filter(m => m.dead).map(m => m.name);
   sheet(
-    `<h1 class="con-plate">${TITLE[end.grade]}</h1>${talk(end.lines, PEOPLE)}
-    <div class="con-screen facts"><span>Destroyed</span><b>${down.join(', ') || 'Nothing'}</b>
-      ${lost.length ? `<span>Still standing</span><b class="bad">${lost.join(', ')}</b>` : ''}
-      <span>Hull</span><b class="${run.hull < 3 ? 'bad' : ''}">${Math.max(0, run.hull)} of ${run.kit.hull}${run.beaten ? ', forced home' : ''}</b>
+    `<h1 class="con-plate">${run.sunk ? 'Towed home' : TITLE[end.grade]}</h1>${talk(end.lines, PEOPLE)}
+    <div class="con-screen facts"><span>Destroyed</span><b>${run.sunk ? 'Nothing that counts' : down.join(', ') || 'Nothing'}</b>
+      ${lost.length && !run.sunk ? `<span>Still standing</span><b class="bad">${lost.join(', ')}</b>` : ''}
+      <span>Hull</span><b class="${run.hull < 3 ? 'bad' : ''}">${run.hull} of ${run.kit.hull}${run.beaten ? ', forced home' : ''}</b>
       <span>Learned from ${S.length} ${S.length === 1 ? 'missile' : 'missiles'}</span><b>${data} data</b></div>
     ${
       S.length

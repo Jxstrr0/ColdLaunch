@@ -189,7 +189,9 @@ function happen(run, e) {
     }
   }
   // once she is beaten, only what happens next matters
-  if ((!run.beaten && run.damage.lost === null) || (e.on !== 'shiphit' && e.on !== 'struck')) radio.call(e.on, { n: e.n, target: e.target?.id });
+  // and when a hit knocks something out, what broke is the news
+  const out = run.ev.some(e => /^(hatch|gun|radar)-out$/.test(e.on));
+  if ((!run.beaten && run.damage.lost === null && !out) || (e.on !== 'shiphit' && e.on !== 'struck')) radio.call(e.on, { n: e.n, target: e.target?.id });
 }
 
 // A missile's last moment, wherever you are looking.

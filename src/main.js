@@ -11,6 +11,7 @@ import { frame } from './ui.js';
 import { spot } from './sim/land.js';
 import { port } from './screens/port.js';
 import { debrief } from './screens/debrief.js';
+import { lost } from './screens/lost.js';
 import { bridge, tv } from './screens/bridge.js';
 import './keys.js';
 
@@ -30,7 +31,8 @@ export function tick(dt) {
     }
     show.frame(run, dt);
     radio.tick(dt);
-    if (run.done && screen === bridge) go(debrief);
+    if (run.damage.lost > 0.8 && screen !== lost) go(lost); // whatever you were doing
+    else if (run.done && screen === bridge) go(debrief);
   }
   screen.frame?.(dt);
   const at = run?.ship || { x: -1500, z: -900, heading: 0.8 };
