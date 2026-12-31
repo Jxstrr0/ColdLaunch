@@ -1,0 +1,57 @@
+// The research screen: four stages of guidance down the page, and every part under the stage that opens it.
+//   openResearch(el, lab, onClose)   el is emptied and filled. lab is changed in place when something is learned.
+import { SLOTS, PARTS } from '../data/weapons.js';
+import { NODES, node, canLearn, learn, cost } from '../sim/research.js';
+
+export const STAGES = [
+  { n: 1, name: 'By hand', job: 'You steer it in.' },
+  { n: 2, name: 'Corrected', job: 'It flies itself. You nudge the ones going wide.' },
+  { n: 3, name: 'Planned', job: 'You draw the route and the destination, then let go.' },
+  { n: 4, name: 'Pack', job: 'They share what they see. You choose when to spend them.' },
+];
+// The stage a part belongs under: the latest guidance anywhere in what it needs.
+export const tier = p => Math.max(p.slot === 'brain' ? p.stage : 1, ...(p.needs || []).map(n => tier(node(n))));
+
+export function openResearch(el, lab, onClose, onLearn = () => {}) {
+  let pick = null;
+  const state = p => {
+      const c = canLearn(lab, p.id);
+      return c.own ? 'own' : c.locked ? 'locked' : c.ok ? 'ready' : 'short';
+    },
+    tag = (p, s) => (s === 'own' ? 'Yours' : s === 'locked' ? 'Locked' : cost(lab, p.id) + ' data');
+  function tile(p) {
+    const s = state(p),
+      cheap = s !== 'own' && lab.hints.includes(p.id);
+    return `<button class="con-key rs-part ${s === 'own' ? 'own on' : s}${pick === p.id ? ' picked' : ''}" data-id="${p.id}" aria-pressed="${pick === p.id}">
+      <small>${SLOTS[p.slot]}</small><b>${p.name}</b><em>${tag(p, s)}</em>${cheap ? '<i>Cheaper now</i>' : ''}</button>`;
+  }
+  function detail() {
+    if (!pick) return '<p class="rs-hint">Tap a part to see what it does and what it needs.</p>';
+    const p = node(pick),
+      c = canLearn(lab, pick),
+      why = c.own ? 'You have this. Fit it in the workshop.' : c.why;
+    return `<div><b>${p.name}</b><p>${p.say}.${p.beats ? ` <span>Answers: ${p.beats.toLowerCase()}.</span>` : ''}</p>
+      ${why ? `<p class="rs-why">${why}</p>` : ''}${lab.hints.includes(pick) && !c.own ? '<p class="rs-why">Losing that missile taught you something, so this costs less.</p>' : ''}</div>
+      ${c.own ? '' : `<button class="con-key red" id="rs-learn" ${c.ok ? '' : 'disabled'}>Research<small>${c.cost} data</small></button>`}`;
+  }
+  function draw(top = 0) {
+    const has = b => lab.own.includes(PARTS.brain[b - 1].id);
+    el.innerHTML = `<section class="con-panel rs" aria-label="Research">
+      <header><h1 class="con-plate">Research</h1><span class="con-screen rs-data"><b>${lab.data}</b> data</span><button class="con-key" id="rs-close">Done</button></header>
+      <div class="rs-list">${STAGES.map(s => {
+        const list = NODES.filter(p => p.slot !== 'brain' && tier(p) === s.n && (p.cost || p.slot === 'frame')),
+          brain = PARTS.brain[s.n - 1];
+        return `<div class="rs-stage ${has(s.n) ? 'lit' : ''}"><div class="rs-num">${s.n}</div>
+          <div class="rs-head"><h2>${s.name}</h2><p>${s.job}</p>${s.n > 1 ? tile({ ...brain, slot: 'brain' }) : ''}</div>
+          <div class="rs-grid">${list.map(tile).join('')}</div></div>`;
+      }).join('')}</div>
+      <footer class="con-screen rs-detail">${detail()}</footer></section>`;
+    el.querySelector('.rs-list').scrollTop = top;
+    el.querySelector('#rs-close').onclick = () => ((el.innerHTML = ''), onClose?.());
+    for (const b of el.querySelectorAll('[data-id]')) b.onclick = () => ((pick = b.dataset.id), again());
+    const go = el.querySelector('#rs-learn');
+    if (go) go.onclick = () => learn(lab, pick) && (onLearn(pick), again());
+  }
+  const again = () => draw(el.querySelector('.rs-list').scrollTop);
+  draw();
+}
