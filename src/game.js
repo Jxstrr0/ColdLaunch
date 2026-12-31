@@ -1,5 +1,6 @@
 // What the game is doing right now, and what it remembers between visits.
 import { BASIC } from './data/weapons.js';
+import { SHIPS } from './data/ships.js';
 import { newLab } from './sim/research.js';
 import { fresh } from '../campaign/campaign.js';
 
@@ -20,8 +21,8 @@ export const keep = () => {
   } catch {}
 };
 // The build in each hatch, with the motor that fits it.
-export const loadFor = kit =>
-  kit.hatches.map((h, i) => ({ ...BASIC, ...save.load[i], motor: h.long ? save.load[i]?.motor || 'long' : 'std' }));
+export const loadFor = ship =>
+  SHIPS[ship].hatches.map((h, i) => ({ ...BASIC, ...save.load[i], motor: h.long ? save.load[i]?.motor || 'long' : 'std' }));
 
 export const game = {
   run: null, // the mission being sailed, from startRun()

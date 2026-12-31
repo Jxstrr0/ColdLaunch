@@ -4,7 +4,6 @@
 // about 1300 m apart along z. seed changes the shape of an inlet.
 // radar.r: how far it sees. most: how many missiles it sends at one of yours. guns: how fierce they are.
 // armour: only a heavy warhead from above gets through. shells: chance that each shell hits the ship close in.
-import { SHIPS } from './ships.js';
 const KINDS = {
   radar: { radar: { r: 1700 } },
   bunker: { guns: 1, armour: true, shells: 0.32 },
@@ -40,7 +39,6 @@ export function placed(mission) {
   return {
     ...mission,
     route: P.route,
-    kit: SHIPS[mission.ship],
     targets: mission.targets.map(t => {
       const s = { ...KINDS[t.kind], ...P[t.id], ...t };
       if (t.extraguns) Object.assign(s, { guns: (s.guns || 0) * 1.35 || 0.4, shells: (s.shells || 0.15) * 1.3 });

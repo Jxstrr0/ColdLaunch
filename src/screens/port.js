@@ -20,7 +20,7 @@ export const port = {
     if (!mission) return noMore();
     for (const g of mission.grants || []) grant(save.lab, g); // the story hands these over
     keep();
-    game.run = startRun(mission, loadFor(mission.kit));
+    game.run = startRun(mission, loadFor(mission.ship));
     Object.assign(game, { heard: {}, paused: true, fast: false, f: null, nose: false, target: null, hatch: 0 });
     show.open(game.run);
     W.setWeather?.({ light: mission.light, sea: mission.sea }, 0);

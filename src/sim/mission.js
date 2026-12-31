@@ -47,7 +47,7 @@ const GAP = 1.6, // seconds between two hatches
 
 // mission: from placed() in data/places.js. load: one build per hatch.
 export function startRun(mission, load) {
-  const kit = SHIPS[mission.ship],
+  const kit = mission.kit || SHIPS[mission.ship],
     more = { short: 0, long: 0, hull: 0, ...mission.supply }, // what the story adds or takes away
     empty = { short: Math.max(0, -more.short), long: Math.max(0, -more.long) },
     sites = makePlace(mission.targets.map(t => ({ ...t, hp: t.tough || 1 }))),
