@@ -137,6 +137,7 @@ function planned(f, run, dt) {
   if (noise && !f.dive) {
     f.side ||= Math.random() < 0.5 ? -1 : 1;
     f.lost = Math.min(0.9, (f.lost || 0) + 0.06 * dt);
+    f.strayed ||= f.lost > 0.1;
     if (/heat|match/.test(f.b.eye) && gap(f, P.dest) < P.wake) {
       const m = choose(f, live(run).filter(m => sees(f, m)), P.dest);
       if (m) return lock(f, m, run), goAt(f, m);
@@ -221,5 +222,5 @@ export function settle(f) {
   else if (f.end === 'ground' && f.cut && f.stage < 3) f.end = 'jammed';
   else if (f.end === 'ground' && f.cmd && T.flat < 220) f.end = f.m.dummy ? 'fooled' : 'wide';
   else if (f.end === 'missed' && f.stage > 2 && !f.mark) f.end = 'empty';
-  if (f.lost > 0.1 && !f.mark && /empty|wide|ground/.test(f.end)) f.end = 'jammed';
+  if (f.strayed && !f.mark && /empty|wide|ground/.test(f.end)) f.end = 'jammed';
 }

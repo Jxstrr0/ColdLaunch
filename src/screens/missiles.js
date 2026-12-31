@@ -9,41 +9,48 @@ import { game } from '../game.js';
 import { on, km } from '../ui.js';
 
 const WORD = { opening: 'Away', empty: 'Gone' };
-// The foredeck seen from above.
-const DECK = `<svg class="deck" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
-  <path d="M0 3H128C160 5 186 26 199 50C186 74 160 95 128 97H0Z" fill="#26302f"/><path d="M0 7H127C157 9 181 28 193 50C181 72 157 91 127 93H0Z" fill="#7c3f2e"/>
-  <path d="M0 13H124M0 87H124M150 20V80" stroke="#0003" stroke-width="1.5" fill="none"/><circle cx="162" cy="50" r="9" fill="#93a1a0" stroke="#26302f" stroke-width="2"/><path d="M168 47H186M168 53H186" stroke="#26302f" stroke-width="2.5"/></svg>`;
+// The foredeck seen from above. more: how much further forward the bow is on a longer ship.
+const deck = (
+  more = 0,
+) => `<svg class="deck" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 3H${128 + more}C${160 + more * 0.6} 5 ${186 + more * 0.2} 26 199 50C${186 + more * 0.2} 74 ${160 + more * 0.6} 95 ${128 + more} 97H0Z" fill="#26302f"/><path d="M0 7H${127 + more}C${157 + more * 0.6} 9 ${181 + more * 0.2} 28 193 50C${181 + more * 0.2} 72 ${157 + more * 0.6} 91 ${127 + more} 93H0Z" fill="#7c3f2e"/>
+  <path d="M0 13H${124 + more}M0 87H${124 + more}" stroke="#0003" stroke-width="1.5" fill="none"/><ellipse cx="${166 + more * 0.45}" cy="50" rx="${more ? 6 : 9}" ry="9" fill="#93a1a0" stroke="#26302f" stroke-width="2"/><path d="M${171 + more * 0.35} 47H188M${171 + more * 0.35} 53H188" stroke="#26302f" stroke-width="2.5"/></svg>`;
+
+// The hatches as keys, each where it really is on the deck. look(h) says how one stands: { on, off, kind, word }.
+export function hatchBoard(hatches, look) {
+  // Two rows, port and starboard. The cruiser's side tubes get a column of their own at the back, or the keys get too small.
+  const col = h => (h.tube ? 0 : h.x),
+    row = h => Math.sign(h.z),
+    line = of => [...new Set(hatches.map(of))].sort((a, b) => a - b),
+    [rows, cols] = [line(row), line(col)],
+    many = cols.length > 4;
+  return `<div class="ms-board">${deck(many ? 36 : 0)}<div class="ms-hatches${many ? ' many' : ''}" role="group" aria-label="Hatch" style="grid-template:repeat(${rows.length},minmax(0,1fr))/repeat(${cols.length},minmax(0,1fr))">${hatches
+    .map(h => {
+      const { on, off, kind, word } = look(h);
+      return `<button class="${kind}${on ? ' on' : ''}" data-h="${h.i}" ${off ? 'disabled' : ''} style="grid-area:${rows.indexOf(row(h)) + 1}/${cols.indexOf(col(h)) + 1}">${h.i + 1}<small>${word}</small></button>`;
+    })
+    .join('')}</div></div>`;
+}
 
 // act: fire(hatch, target, plan) sends one off and says true if it went; route(hatch, target) opens the chart for one that
 // needs its route drawn; refit() and home() are the other two keys.
 // What is picked is in game.target and game.hatch.
 export function missileStation(el, run, act) {
-  // Two rows, port and starboard. The cruiser's side tubes get a column of their own at the back, or the keys get too small.
-  const col = h => (h.tube ? 0 : h.x),
-    row = h => Math.sign(h.z),
-    cols = [...new Set(run.hatches.map(col))].sort((a, b) => a - b),
-    rows = [...new Set(run.hatches.map(row))].sort((a, b) => a - b);
   el.className = 'ms';
   el.innerHTML = `
     <div class="ms-targets" role="group" aria-label="Target"></div>
     <div class="ms-mid">
-      <div class="ms-board">${DECK}<div class="ms-hatches${cols.length > 4 ? ' many' : ''}" role="group" aria-label="Hatch" style="grid-template:repeat(${rows.length},minmax(0,1fr))/repeat(${cols.length},minmax(0,1fr))"></div></div>
+      ${hatchBoard(run.hatches, () => ({ kind: '', word: '' }))}
       <div class="range"></div>
     </div>
     <div class="ms-act"><button class="con-key" id="home">Head home<small>End the run</small></button><button class="con-key" id="way"><b></b><small></small></button><button class="con-key" id="refit">Refit<small></small></button><button id="fire">Fire<small></small></button></div>`;
   const $ = q => el.querySelector(q);
-  $('.ms-hatches').innerHTML = run.hatches
-    .map(
-      h =>
-        `<button data-h="${h.i}" style="grid-area:${rows.indexOf(row(h)) + 1}/${cols.indexOf(col(h)) + 1}">${h.i + 1}<small></small></button>`,
-    )
-    .join('');
   const hatches = [...$('.ms-hatches').children],
     fire = $('#fire');
-  on('.ms-hatches [data-h]', d => ((game.hatch = +d.h), draw()));
-  on('#home', act.home);
-  on('#refit', act.refit);
-  on('#way', () => ((ways[game.target.id] = wayTo(game.target) === 'low' ? 'top' : 'low'), draw()));
+  on('.ms-hatches [data-h]', d => ((game.hatch = +d.h), draw()), el);
+  on('#home', act.home, el);
+  on('#refit', act.refit, el);
+  on('#way', () => ((ways[game.target.id] = wayTo(game.target) === 'low' ? 'top' : 'low'), draw()), el);
   fireSwitch(fire, () => {
     const m = game.target,
       stage = stageOf(run.hatches[game.hatch].b);
@@ -64,7 +71,7 @@ export function missileStation(el, run, act) {
       .map(m => `<button class="con-key" data-t="${m.id}"><b></b><small></small></button>`)
       .join('');
     targets = [...$('.ms-targets').children];
-    on('.ms-targets [data-t]', d => ((game.target = sites.find(m => m.id === d.t)), draw()));
+    on('.ms-targets [data-t]', d => ((game.target = sites.find(m => m.id === d.t)), draw()), el);
   }
   // After a shot, move on to the next loaded hatch, one like it if there is one.
   function next() {
@@ -107,7 +114,7 @@ export function missileStation(el, run, act) {
       b.disabled = q.state !== 'ready';
     });
     // The red part of the dial is where this missile falls short.
-    const max = [4, 8, 16, 32].find(n => n * 1000 >= Math.max(far, 3000)) || 32;
+    const max = [4, 8, 16, 32, 64, 100].find(n => n * 1000 >= Math.max(far, 3000)) || 100;
     if (max !== scale) needle = dial($('.range'), { label: 'Range', unit: 'km', max: (scale = max) });
     needle.red(far / 1000);
     needle(+(d / 1000).toFixed(2), km(d));

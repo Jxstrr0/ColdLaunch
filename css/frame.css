@@ -122,7 +122,7 @@
 
 /* No desk: the briefing, the port and the debrief use the whole screen. */
 #frame.bare { grid-template-rows: 100% 0; }
-#frame.bare > #desk, #frame.bare #looks, #frame.bare #window::after { display: none; }
+#frame.bare > #desk, #frame.bare #looks, #frame.bare #radio, #frame.bare #window::after { display: none; }
 
 @media (min-width: 760px) and (min-aspect-ratio: 1/1) {
   #frame, #frame.planning { grid-template: 100% / minmax(0, 1fr) clamp(340px, 34vw, 430px); }
@@ -132,6 +132,7 @@
 /* A phone on its side: a narrower desk, so the window stays wide. */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   #frame, #frame.planning { grid-template: 100% / minmax(0, 1fr) clamp(290px, 44vw, 370px); }
+  #frame.bare { grid-template: 100% / 100% 0; }
   #desk { padding-right: calc(11px + env(safe-area-inset-right, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -147,7 +148,6 @@
 #tv b.bad { color: #ff8a6b; }
 #tv:focus-visible { outline: 3px solid #fff; }
 #frame.watching #radio { right: calc(clamp(128px, 36%, 230px) + 24px); }
-#frame:not(.bare) ~ #top { display: none; }
 #tabs [hidden] { display: none; }
 #tabs button:disabled { opacity: 0.45; }
 #status .bad { color: #ff8a6b; }
@@ -171,5 +171,5 @@
 
 /* Names of places on the coast. */
 .tag { position: absolute; left: 0; top: 0; color: #fff; text-align: center; font: 600 15px/1.15 Oswald, 'Arial Narrow', Arial, sans-serif; text-shadow: 0 1px 3px #000c; white-space: nowrap; }
-.tag::after { content: ''; display: block; width: 2px; height: 20px; margin: 3px auto 0; background: #fff; }
+.tag::after { content: ''; display: block; width: 2px; height: var(--stem, 20px); margin: 3px auto 0; background: #fff; }
 .tag.on { color: #ffd45c; }

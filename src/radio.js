@@ -23,5 +23,5 @@ export function tick(dt) {
   const who = PEOPLE[l.who];
   frame.say(who?.name || l.who, l.say);
   left = 1.6 + l.say.length * 0.045;
-  A.squelch(who?.on === 'net');
+  A.squelch(who?.on === 'net', left - 0.6);
 }

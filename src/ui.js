@@ -8,14 +8,14 @@ export const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 // The window and the desk. Ashore there is no desk, and the picture fills the screen.
 export const frame = makeFrame();
 onScreen(s => frame.bare(!s.desk));
-// Fill the card at the bottom. An empty one disappears.
-export function sheet(html) {
-  $('#sheet').innerHTML = html;
-  $('#sheet').scrollTop = 0;
+// Fill the card: what it says, and the keys along its bottom edge. An empty one disappears.
+export function sheet(html, keys = '') {
+  $('#sheet').innerHTML = html && `<div class="body">${html}</div><div class="keys">${keys}</div>`;
 }
-// Every button that matches gets the same tap, and the click sound. fn gets the button's data-* values.
-export const on = (q, fn) =>
-  document.querySelectorAll(q).forEach(
+// Every button on the card that matches gets the same tap, and the click sound. fn gets the button's data-* values.
+// Buttons anywhere else need their own root: the desk keeps its keys while a card is up, and some have the same names.
+export const on = (q, fn, root = $('#sheet')) =>
+  root.querySelectorAll(q).forEach(
     e =>
       (e.onclick = () => {
         A.wake();
@@ -23,33 +23,19 @@ export const on = (q, fn) =>
         fn(e.dataset);
       }),
   );
-// The bar along the top when there is no desk: your data, then any buttons [id, label, action], then sound.
-export function topBar(buttons = [], pills = true) {
-  $('#top').innerHTML =
-    (pills ? `<div class="pill">Data ${save.lab.data}</div>` : '') +
-    `<div class="right">${buttons.map(([id, label]) => `<button id="${id}">${label}</button>`).join('')}` +
-    `<button id="snd">${A.on ? 'Sound on' : 'Sound off'}</button></div>`;
-  for (const [id, , act] of buttons) on('#' + id, act);
-  sound('#snd');
-}
-function sound(q) {
-  const b = $(q);
-  b.onclick = () => {
-    A.wake();
-    A.setOn(!A.on);
-    (b.querySelector('span') || b).textContent = A.on ? 'Sound on' : 'Sound off';
-  };
-}
-// The same bar at sea: plates over the window.
-export function onStage(plates, buttons) {
-  frame.status.innerHTML = `${plates}<i class="gap"></i>${[
-    ...buttons,
-    ['sound', A.on ? 'Sound on' : 'Sound off'],
-  ]
+// The plates along the top of the picture, then any keys [id, label, action], then sound.
+export function plates(html, keys = []) {
+  frame.status.innerHTML = `${html}<i class="gap"></i>${[...keys, ['sound', A.on ? 'Sound on' : 'Sound off']]
     .map(([id, label]) => `<button class="con-plate" id="${id}"><span>${label}</span></button>`)
     .join('')}`;
-  for (const [id, , act] of buttons) on('#' + id, act);
-  sound('#sound');
+  for (const [id, , act] of keys) on('#' + id, act, frame.status);
+  $('#sound').onclick = () => {
+    A.wake();
+    A.setOn(!A.on);
+    $('#sound span').textContent = A.on ? 'Sound on' : 'Sound off';
+  };
 }
+// The same with your data on it, for everything ashore.
+export const ashore = () => plates(`<span class="con-plate">Data ${save.lab.data}</span>`);
 export const talk = (lines, people) =>
-  `<div class="talk">${lines.map(l => `<p><b>${people[l.who]?.name || l.who}</b>${l.say}</p>`).join('')}</div>`;
+  `<div class="con-screen talk">${lines.map(l => `<p><b>${people[l.who]?.name || l.who}</b>${l.say}</p>`).join('')}</div>`;

@@ -11,8 +11,8 @@ export const PARTS = {
   // The body: which missile this is. "base" is its own weight, "limit" is what the parts may add up to.
   frame: [
     { id: 'rubanok', name: 'Kolun', kg: 0, hatch: 'any', base: 32, limit: 80, push: 960, legs: 1, cost: 0, say: 'Small and plentiful. Short legs' },
-    { id: 'topolka', name: 'Verstak', kg: 0, hatch: 'long', base: 60, limit: 116, push: 2700, legs: 2.3, cost: 4, needs: ['auto'], say: 'Crosses the horizon. Needs a long hatch' },
-    { id: 'kochan', name: 'Zhernov', kg: 0, hatch: 'tube', base: 120, limit: 150, push: 6200, legs: 3.1, cost: 8, needs: ['topolka', 'route'], say: 'Huge, with very long legs. It thinks for itself' },
+    { id: 'topolka', name: 'Verstak', kg: 0, hatch: 'long', base: 60, limit: 116, push: 2700, legs: 8, sly: 4.5, cost: 4, needs: ['auto'], say: 'Crosses the horizon. Needs a long hatch' },
+    { id: 'kochan', name: 'Zhernov', kg: 0, hatch: 'tube', base: 120, limit: 150, push: 6200, legs: 16, sly: 7, cost: 8, needs: ['topolka', 'route'], say: 'Huge, with very long legs. It thinks for itself' },
   ],
   motor: [
     { id: 'std', name: 'Standard', kg: 20, burn: 19, cost: 0, say: 'Short legs, and you carry plenty' },

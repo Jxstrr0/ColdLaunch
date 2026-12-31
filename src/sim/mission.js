@@ -57,7 +57,7 @@ export function startRun(mission, load, { fit = [] } = {}) {
     empty = { short: Math.max(0, -more.short), long: Math.max(0, -more.long) },
     sites = makePlace(mission.targets.map(t => ({ ...t, hp: t.tough || 1 })), mission.open, mission.isle),
     [a, b] = mission.route;
-  for (const m of sites) m.report = { ...report(m), heading: m.heading };
+  for (const m of sites) (m.report = report(m)), (m.err = [m.report.x - m.L, m.report.z - m.z]);
   const run = {
     mission,
     kit,
@@ -124,10 +124,15 @@ export function turnHome(run) {
 export function stepRun(run, dt, watched, inp) {
   if (run.done) return;
   run.t += dt;
+  // While something is jamming your radar, only the jammer still shows: it is shouting where it is.
+  const noise = run.sites.some(m => m.jams && !m.dead);
   for (const m of run.sites)
-    if (m.kind === 'ship') sailShip(m, dt);
-    else if (m.moves && !m.dead) m.slid = (m.slid || 0) + (m.moves === true ? 7 : m.moves) * dt;
-  track(run, dt);
+    if (m.kind === 'ship') {
+      sailShip(m, dt);
+      if (noise && !m.jams) continue;
+      m.report.x = m.L + m.err[0]; // radar keeps up with a ship: as wrong as the first report was, but no older
+      m.report.z = m.z + m.err[1];
+    } else if (m.moves && !m.dead) m.slid = (m.slid || 0) + (m.moves === true ? 7 : m.moves) * dt;
   sail(run, dt);
   shore(run, dt);
   for (const h of run.hatches) if (h.state === 'loading' && (h.wait -= dt) < 0) h.state = 'ready';
@@ -185,15 +190,6 @@ function sail(run, dt) {
   s.heading += Math.max(-0.07 * dt, Math.min(0.07 * dt, off));
   s.x += Math.cos(s.heading) * run.kit.speed * dt;
   s.z += Math.sin(s.heading) * run.kit.speed * dt;
-}
-
-// Your radar keeps the chart up to date with ships that move. While something is jamming it, only the jammer still shows: it is
-// shouting where it is.
-function track(run, dt) {
-  if ((run.sweep = (run.sweep ?? 0) - dt) > 0) return;
-  run.sweep = 12;
-  const noise = run.sites.some(m => m.jams && !m.dead);
-  for (const m of run.sites) if (m.kind === 'ship' && m.moves && (!noise || m.jams)) m.report = { ...report(m), heading: m.heading };
 }
 
 // Shells from the coast, and word of what is in reach.

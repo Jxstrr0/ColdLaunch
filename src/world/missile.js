@@ -1,6 +1,7 @@
 // A missile you can see. It grows with its parts. Nose is +x.
 import * as T from 'three';
 import { scene, mesh, box, cyl, std, dark, red, pale } from './kit.js';
+import { dress, loadMissile } from './missile-model.js';
 const white = std('#e4e3d6', { flatShading: false, roughness: 0.45 }),
   steel = std('#8a9691'),
   iron = std('#4b5453'),
@@ -12,18 +13,40 @@ const white = std('#e4e3d6', { flatShading: false, roughness: 0.45 }),
   hull = std('#8f9a96', { flatShading: false, roughness: 0.5 }),
   olive = std('#5e6b4a');
 
-// Makes one missile: { group, tail, shape(build), burn(k), point(flight, roll), remove() }.
+// Makes one missile: { group, tail, shape(build), fold(k), burn(k), point(flight, roll), remove() }.
+// It wears the Blender model. The plain shapes below stand in until that has loaded, or for good if it can't.
 export function makeMissile(build) {
   const group = new T.Group(),
     body = new T.Group(),
-    m = { group, tail: 0, shape };
-  let flame, flame2;
+    m = { group, tail: 0, shape },
+    // Throw away the plain shapes and the flames. The Blender ones are shared, so they stay.
+    strip = () => {
+      body.traverse(q => q.userData.shared || q.geometry?.dispose());
+      body.clear();
+    };
+  let flame,
+    flame2,
+    worn,
+    fins = [],
+    folded = 0,
+    lit = 0;
   group.rotation.order = 'YZX';
   scene.add(group);
   group.add(body);
   function shape(b) {
-    body.traverse(q => q.geometry?.dispose());
-    body.clear();
+    strip();
+    worn = b;
+    fins = [];
+    const model = dress(b);
+    if (model) {
+      for (const o of model.parts) o.traverse(q => (q.userData.shared = true)), body.add(o);
+      fins = model.fins;
+      const k = b.frame === 'kochan' ? 1.35 : 0.8;
+      fire(-2 * (model.tail + 0.75), k);
+      m.tail = model.tail;
+      return m.fold(folded);
+    }
+    loadMissile(b.frame).then(ok => ok && worn === b && (shape(b), m.burn(lit)));
     if (b.frame === 'topolka' || b.frame === 'kochan') return bigger(b);
     const long = b.motor === 'long',
       R = b.head === 'heavy' ? 1 : 0.78,
@@ -145,8 +168,17 @@ export function makeMissile(build) {
     if (b.brain === 'pack') box(body, amber, 1.2, 0.12, 0.35, 2.6, R, 0); // the small light the others look for
     fire(L, kochan ? 1.7 : 1.1);
   }
+  // Lay the fins and wings flat to fit the hatch: 1 is folded, 0 is out. They start out.
+  m.fold = k => {
+    folded = k;
+    for (const { o, axis, angle } of fins) {
+      o.rotation[axis] = angle * k;
+      if (axis === 'x') o.scale.y = 1 - 0.45 * k; // tucks the tips in, so big fins fit too
+    }
+  };
   // How hard the motor burns: 0 is out.
   m.burn = k => {
+    lit = k;
     flame.visible = flame2.visible = k > 0;
     const j = k * (0.85 + Math.random() * 0.3);
     flame.scale.set(j, 0.8 + k * 0.25, 0.8 + k * 0.25);
@@ -157,7 +189,8 @@ export function makeMissile(build) {
     group.rotation.set(roll, -f.yaw, f.pitch);
   };
   m.remove = () => {
-    body.traverse(q => q.geometry?.dispose());
+    worn = null;
+    strip();
     scene.remove(group);
   };
   shape(build);

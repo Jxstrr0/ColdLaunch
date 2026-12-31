@@ -72,7 +72,7 @@ const GAME = (window.GAME = {
     return screen.name;
   },
 });
-await W.ready; // the ship's model, or the plain one if it can't load
+await Promise.all([W.ready, W.loadMissile()]); // the ship and the first missile, or the plain ones if they can't load
 go(port);
 document.querySelector('#boot').remove();
 requestAnimationFrame(n => {

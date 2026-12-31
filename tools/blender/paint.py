@@ -8,9 +8,9 @@ import shapes as S
 K = ship.LOOK; L = lambda n: np.load(f'{OUT}/{n}.npy')
 pos, nor, idm, edge, ao = L('pos'), L('nor'), L('id')[..., 0], L('edge')[..., 0], L('ao')[..., 0]
 SZ = pos.shape[0]; full = idm > .01
-P = ((pos[full] - .5) * 100).astype(np.float32); x, y, z = P[:, 0], P[:, 2], -P[:, 1]
+P = ((pos[full] - .5) * 2 * ship.LOOK.get('span', 50)).astype(np.float32); x, y, z = P[:, 0], P[:, 2], -P[:, 1]
 Nn = nor[full] * 2 - 1; nx, ny, nz = Nn[:, 0], Nn[:, 2], -Nn[:, 1]
-pid = np.round(idm[full] * 16 - 1).astype(int); wear = np.clip(1 - np.abs(edge[full]), 0, 1); shade = zoom(ao, SZ // ao.shape[0], order=1)[full]
+pid = np.round(idm[full] * 32 - 1).astype(int); wear = np.clip(1 - np.abs(edge[full]), 0, 1); shade = zoom(ao, SZ // ao.shape[0], order=1)[full]
 is_ = lambda *n: np.isin(pid, [S.PAINTS.index(k) for k in n])
 rng = np.random.default_rng(7); G = [rng.random((48, 48, 48), dtype=np.float32) for _ in range(5)]
 def noise(a, b, c, k=0): return map_coordinates(G[k % 5], [a, b, c], order=1, mode='grid-wrap', prefilter=False)
@@ -20,23 +20,30 @@ def fbm(s, k=0, o=4, sy=1.):
     return t / n
 step = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1))
 hexc = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
-COL = dict(hull='#87949a', upper='#a2aca9', deck='#84402f', black='#25282a', glass='#16242a', white='#d2d3c6', red='#8f3426', dark='#1c1f20', gunmetal='#4a5052', yellow='#c79a2b', tube='#84918f', hatch='#b3bab4')
-RGH = dict(hull=.62, upper=.62, deck=.86, black=.8, glass=.14, white=.55, red=.6, dark=.9, gunmetal=.5, yellow=.7, tube=.6, hatch=.62)
+COL = dict(hull='#87949a', upper='#a2aca9', deck='#84402f', black='#25282a', glass='#16242a', white='#d2d3c6', red='#8f3426', dark='#1c1f20', gunmetal='#4a5052', yellow='#c79a2b', tube='#84918f', hatch='#b3bab4',
+           concrete='#b0ab99', olive='#626b48', sand='#b5a67f', wood='#77684e', canvas='#7b7952', earth='#73693f', char='#24221f', rubble='#8b8475', tin='#8f9792')
+RGH = dict(hull=.62, upper=.62, deck=.86, black=.8, glass=.14, white=.55, red=.6, dark=.9, gunmetal=.5, yellow=.7, tube=.6, hatch=.62, concrete=.9, olive=.75, sand=.75, wood=.92, canvas=.95, earth=1, char=.95, rubble=.95, tin=.6)
 c = np.stack([hexc(COL[k]) for k in S.PAINTS])[pid]; rough = np.array([RGH[k] for k in S.PAINTS], np.float32)[pid]; H = np.zeros(len(x), np.float32)
 def mix(col, a): global c; a = np.clip(a, 0, 1)[:, None]; c = c * (1 - a) + (hexc(col) if isinstance(col, str) else col) * a
 def tone(a): global c; c = c * (1 + a[:, None])
 steel = is_('hull', 'upper', 'tube', 'hatch', 'white', 'red'); wall = np.abs(ny) < .55; side = wall & (np.abs(nz) > np.abs(nx)); along = np.where(side, x, z)
 big, mid, fine = fbm(.11, 0), fbm(.7, 1), fbm(3.2, 2)
+# saving fills the gaps between shapes, so edges don't bleed
+idx = distance_transform_edt(~full, return_distances=False, return_indices=True)
+def save(name, v, size=SZ):
+    v = np.asarray(v, np.float32); a = np.zeros((SZ, SZ) + v.shape[1:], np.float32); a[full] = v; a = a[tuple(idx)]; im = Image.fromarray((np.clip(a[::-1], 0, 1) * 255 + .5).astype(np.uint8)); im = im if size == SZ else im.resize((size, size), Image.LANCZOS); im.save(f'{OUT}/{name}.png')
+def finish(): save('colour', c); save('orm', np.stack([np.clip(shade, 0, 1), rough, np.zeros_like(rough)], 1), 1024); lo, hi = -2.5, 1.5; save('height', (H - lo) / (hi - lo))
+def grid(u, v, su, sv, w, off=.5):
+    r = np.floor(v / sv); uu = u / su + (r % 2) * off; du = np.abs(uu - np.round(uu)) * su; dv = np.abs(v / sv - np.round(v / sv)) * sv
+    return np.maximum(np.exp(-(du / w) ** 2), np.exp(-(dv / w) ** 2)), np.floor(uu), r
+def cell(a, b, k): return G[k][(a.astype(int) * 7) % 48, (b.astype(int) * 13) % 48, k * 5]
+if hasattr(ship, 'weather'): ship.weather(sys.modules[__name__]); finish(); print('painted'); sys.exit()   # not a ship: it has its own weathering
 # --- red underside, black waterline band
 hull = is_("hull")
 shell = hull & (y < 4.8) & (K['shell'](x, y, z))
 wob = (mid - .5) * .12
 mix('#7c2a1f', shell * step(.42, .36, y + wob)); mix('#1d2123', shell * (step(.36, .42, y + wob) * step(.92, .86, y + wob)))
 # --- plates: welded seams, slightly different greys, touch-up squares
-def grid(u, v, su, sv, w, off=.5):
-    r = np.floor(v / sv); uu = u / su + (r % 2) * off; du = np.abs(uu - np.round(uu)) * su; dv = np.abs(v / sv - np.round(v / sv)) * sv
-    return np.maximum(np.exp(-(du / w) ** 2), np.exp(-(dv / w) ** 2)), np.floor(uu), r
-def cell(a, b, k): return G[k][(a.astype(int) * 7) % 48, (b.astype(int) * 13) % 48, k * 5]
 ws, a, b = grid(along, y - .3, 4.8, 1.55, .035); plate = steel & wall & ~is_('white', 'red')
 tone(np.where(plate, (cell(a, b, 0) - .5) * .10, 0)); H += np.where(plate, ws * .5, 0); mix('#5e6869', plate * ws * .28)
 ts, a2, b2 = grid(along + 1.3, y + .4, 1.9, .95, .03, .37); touch = plate & (cell(a2, b2, 1) > .87); tone(np.where(touch, np.where(cell(a2, b2, 2) > .5, .10, -.10), 0))
@@ -86,9 +93,5 @@ mix('#22261f', shell * step(1.5, .7, y + (mid - .5) * .9) * .45 * (y > .3)); mix
 ship.soot(sys.modules[__name__])
 sh = np.clip(shade, 0, 1); c = c * 1.16 * (.68 + .32 * sh)[:, None]; mix('#2c2a25', steel * step(.55, .15, sh) * .35)
 rough = np.clip(rough + rust * .3 + stain * .15 + (fine - .5) * .16 - shell * step(1.6, .8, y) * .22 - deck * step(.52, .3, big) * .25, .1, 1); H += rust * .5 * fine - hole * 2
-# --- write out, filling the gaps so edges don't bleed
-idx = distance_transform_edt(~full, return_distances=False, return_indices=True)
-def save(name, v, size=SZ):
-    v = np.asarray(v, np.float32); a = np.zeros((SZ, SZ) + v.shape[1:], np.float32); a[full] = v; a = a[tuple(idx)]; im = Image.fromarray((np.clip(a[::-1], 0, 1) * 255 + .5).astype(np.uint8)); im = im if size == SZ else im.resize((size, size), Image.LANCZOS); im.save(f'{OUT}/{name}.png')
-save('colour', c); save('orm', np.stack([sh, rough, np.zeros_like(rough)], 1), 1024); lo, hi = -2.5, 1.5; save('height', (H - lo) / (hi - lo))
+finish()
 print('painted; mean colour', c.mean(0), 'rust', rust.mean())

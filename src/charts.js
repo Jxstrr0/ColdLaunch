@@ -1,7 +1,10 @@
 // Two drawings: the captain's chart for the briefing, and the side view of a flight.
 import { land, river, seenAbove, spot } from './sim/land.js';
+import { paintLand } from './ui/glass.js';
 import { WHY as MORE } from './sim/research.js';
 import { known } from './sim/mission.js';
+const PALE = '#fff1d0',
+  RED = '#ff6a45';
 function paper(c, h) {
   const w = c.clientWidth,
     k = Math.min(devicePixelRatio || 1, 2),
@@ -14,7 +17,7 @@ function paper(c, h) {
 
 // Looking down on the coast, with the shore at the top and the ship's route along the bottom.
 export function map(c, run) {
-  const h = 170,
+  const h = 180,
     [g, w] = paper(c, h),
     R = run.mission.route,
     zs = [...R.map(p => p[1]), ...run.sites.map(m => m.z)],
@@ -24,14 +27,16 @@ export function map(c, run) {
     x1 = Math.max(...run.sites.map(m => m.L)) + 420,
     X = z => ((z - z0) / (z1 - z0)) * w,
     Y = x => h - ((x - x0) / (x1 - x0)) * h,
-    cell = 3;
-  for (let i = 0; i < w; i += cell)
-    for (let j = 0; j < h; j += cell) {
-      const y = land(run.sites, x0 + ((h - j) / h) * (x1 - x0), z0 + (i / w) * (z1 - z0));
-      g.fillStyle = y < 0 ? (y < -6 ? '#a9c3c4' : '#c2d5d2') : y < 25 ? '#ddd3ac' : y < 90 ? '#c9b983' : '#b19f6c';
-      g.fillRect(i, j, cell, cell);
-    }
-  g.strokeStyle = '#1d2a2c';
+    sea = document.createElement('canvas'),
+    S = 1.5; // the land is painted a little coarse, then stretched
+  sea.width = Math.ceil(w / S);
+  sea.height = Math.ceil(h / S);
+  paintLand(sea, run.sites, (i, j) => ({
+    x: x0 + ((h - j * S) / h) * (x1 - x0),
+    z: z0 + ((i * S) / w) * (z1 - z0),
+  }));
+  g.drawImage(sea, 0, 0, w, h);
+  g.strokeStyle = PALE;
   g.lineWidth = 2;
   g.setLineDash([6, 5]);
   g.beginPath();
@@ -39,7 +44,7 @@ export function map(c, run) {
   g.stroke();
   g.setLineDash([]);
   const [ax, az] = R[0];
-  g.fillStyle = '#1d2a2c';
+  g.fillStyle = PALE;
   g.beginPath();
   g.arc(X(az), Y(ax), 5, 0, 7);
   g.fill();
@@ -49,10 +54,13 @@ export function map(c, run) {
     const [x, , z] = spot(m),
       px = X(z),
       py = Y(x);
-    g.strokeStyle = m.must ? '#b8321f' : '#1d2a2c';
+    g.strokeStyle = m.must ? RED : '#ffb44d';
     g.lineWidth = 3;
     g.strokeRect(px - 6, py - 6, 12, 12);
-    g.fillStyle = m.must ? '#7a1c0f' : '#1d2a2c';
+    g.fillStyle = m.must ? '#ffc2ae' : '#ffd9a0';
+    g.strokeStyle = '#190f07';
+    g.lineWidth = 4;
+    g.strokeText(m.name, Math.max(50, Math.min(w - 50, px)), py + 22);
     g.fillText(m.name, Math.max(50, Math.min(w - 50, px)), py + 22);
   }
 }
@@ -72,26 +80,26 @@ export function side(c, f) {
     steps = fn => {
       for (let i = 0; i <= w; i += 3) fn(i, x0 + (i / w) * (x1 - x0));
     };
-  g.fillStyle = '#bfd3d2';
+  g.fillStyle = '#190f07';
   g.fillRect(0, 0, w, h);
   const eyes = f.eyes || [];
   let shown = false;
-  g.fillStyle = '#b8321f3d';
+  g.fillStyle = '#7a2413';
   steps((i, x) => {
     const s = Math.min(...eyes.map(r => seenAbove(r, x, at(x))));
     if (s > 9999 || Y(s) < 0) return;
     g.fillRect(i, 0, 3, Y(s));
     shown = true;
   });
-  g.fillStyle = '#41595d';
+  g.fillStyle = '#2f1c0b';
   g.fillRect(0, Y(0), w, h);
-  g.fillStyle = '#8b7a45';
+  g.fillStyle = '#8a5a24';
   g.beginPath();
   g.moveTo(0, h);
   steps((i, x) => g.lineTo(i, Y(Math.max(-9, land(m, x, at(x))))));
   g.lineTo(w, h);
   g.fill();
-  g.fillStyle = '#1d2a2c';
+  g.fillStyle = PALE;
   g.fillRect(X(m.L) - 5, Y(20), 10, Y(6) - Y(20));
   const line = (colour, width, use) => {
     g.strokeStyle = colour;
@@ -105,18 +113,18 @@ export function side(c, f) {
     }
     g.stroke();
   };
-  line('#1d2a2c', 2.5, () => true);
-  line('#b8321f', 4, p => p.y > p.s);
+  line(PALE, 2.5, () => true);
+  line(RED, 4, p => p.y > p.s);
   const ex = Math.min(w - 9, X(P.at(-1).x)),
     ey = Math.max(9, Y(P.at(-1).y));
-  g.strokeStyle = '#b8321f';
+  g.strokeStyle = RED;
   g.lineWidth = 3.5;
   g.beginPath();
   if (f.end === 'hit') g.arc(ex, ey, 7, 0, 7);
-  else for (const s of [-1, 1]) g.moveTo(ex - 6, ey - 6 * s), g.lineTo(ex + 6, ey + 6 * s);
+  else for (const s of [-1, 1]) (g.moveTo(ex - 6, ey - 6 * s), g.lineTo(ex + 6, ey + 6 * s));
   g.stroke();
   g.font = '13px "PT Sans",Arial';
-  g.fillStyle = '#7a1c0f';
+  g.fillStyle = '#ffb9a3';
   if (shown) g.fillText('Radar sees you up here', Math.max(6, X(m.L) - 150 - w * 0.1), 14);
 }
 // How each ending reads: [title, what to try].

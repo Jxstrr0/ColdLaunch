@@ -44,14 +44,14 @@ const PLACES = {
   },
   // An island. The battery sits in the mouth of the inlet, right under the straight line in.
   m6: {
-    route: standOff(3000, -500, 1700),
+    route: standOff(8000, -500, 1900),
     isle: { x: 1950, z: 300, r: 1350 },
     farrow: { z: 300, L: 2100, seed: 1.4, radar: { r: 3600 } },
     farrowguns: { z: 300, L: 1420, beside: 'farrow' },
   },
   // Four at anchor. The last leg goes close enough for the short missiles.
   m7: {
-    route: [[-4600, -2700], [-3500, -1300], [-2900, -500], [-1950, 500], [-3300, 2300]],
+    route: [[-8200, -3600], [-7300, -2200], [-5200, -900], [-1950, 300], [-3900, 2600]],
     answer: [reply('marl3', 'skimmer', 3), reply('marl2', 'skimmer', 3, 'target-hit', 'marl3'), reply('marl3', 'skimmer', 3, 'target-hit', 'marl2')],
     marl1: { L: 300, z: -1050, seed: 2.2, heading: 1.45 },
     marl2: { L: 380, z: -350, seed: 4.1, heading: 1.62 },
@@ -60,7 +60,7 @@ const PLACES = {
   },
   // The jammer points out to sea and is thin behind. The enemy ship steams up and down in front of it all.
   m8: {
-    route: standOff(3000, -600, 1700),
+    route: standOff(9000, -600, 2000),
     answer: [reply('blueship', 'skimmer', 4), reply('pair', 'diver', 3, 'target-hit', 'tarn')],
     tarn: { z: 0, L: 1950, seed: 3.3, back: 1900, jamr: 1500, behind: 0.2, ridge: { x: 1500, h: 70, w: 200 } },
     pair: { z: 1250, L: 1900, seed: 5.6, back: 1900 },
@@ -68,7 +68,7 @@ const PLACES = {
   },
   // Another island. The shed shares the bunker's yard.
   m9: {
-    route: standOff(3000, -400, 1900),
+    route: standOff(10000, -400, 2200),
     isle: { x: 1900, z: 550, r: 1450 },
     answer: [reply('ostenguns', 'diver', 4), reply('ostenguns', 'skimmer', 3, 'miss')],
     ostenguns: { z: 0, L: 1650, seed: 0.9 },
@@ -78,11 +78,11 @@ const PLACES = {
   // Open sea. Three ships close in together, near enough for the short missiles by the last leg. The fourth drifts alone.
   m10: {
     open: true,
-    route: [[-4600, -2800], [-3400, -1000], [-2850, 1300], [-4500, 3000]],
+    route: [[-6800, -3200], [-5600, -1400], [-3500, 900], [-3300, 2700], [-5200, 4500]],
     answer: [reply('lead', 'skimmer', 4), reply('left', 'diver', 3, 'target-hit', 'lead'), reply('right', 'skimmer', 3, 'target-hit', 'left')],
-    lead: { jamr: 700, course: [[900, -1200], [-1500, 1300], [600, 2600]] },
-    left: { course: [[1500, -1500], [-900, 1000], [1200, 2300]] },
-    right: { course: [[1100, -400], [-1300, 2100], [800, 3400]] },
+    lead: { jamr: 700, course: [[1900, -900], [-2200, 1900], [600, 3400]] },
+    left: { course: [[2500, -1300], [-1500, 1600], [1200, 3200]] },
+    right: { course: [[2200, -200], [-1900, 2700], [800, 4200]] },
     friend: { L: -300, z: -3300, heading: 0.7 },
   },
 };

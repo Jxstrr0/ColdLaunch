@@ -1,8 +1,9 @@
 // The research screen: four stages of guidance down the page, and every part under the stage that opens it.
 //   openResearch(el, lab, onClose)   el is emptied and filled. lab is changed in place when something is learned.
-import { SLOTS, PARTS } from '../data/weapons.js';
+import { SLOTS as PART_SLOTS, PARTS } from '../data/weapons.js';
 import { NODES, node, canLearn, learn, cost } from '../sim/research.js';
 
+const SLOTS = { ...PART_SLOTS, ship: 'Ship' };
 export const STAGES = [
   { n: 1, name: 'By hand', job: 'You steer it in.' },
   { n: 2, name: 'Corrected', job: 'It flies itself. You nudge the ones going wide.' },
@@ -29,7 +30,7 @@ export function openResearch(el, lab, onClose, onLearn = () => {}) {
     if (!pick) return '<p class="rs-hint">Tap a part to see what it does and what it needs.</p>';
     const p = node(pick),
       c = canLearn(lab, pick),
-      why = c.own ? 'You have this. Fit it in the workshop.' : c.why;
+      why = c.own ? (p.slot === 'ship' ? 'It is fitted.' : 'You have this. Fit it in the workshop.') : c.why;
     return `<div><b>${p.name}</b><p>${p.say}.${p.beats ? ` <span>Answers: ${p.beats.toLowerCase()}.</span>` : ''}</p>
       ${why ? `<p class="rs-why">${why}</p>` : ''}${lab.hints.includes(pick) && !c.own ? '<p class="rs-why">Losing that missile taught you something, so this costs less.</p>' : ''}</div>
       ${c.own ? '' : `<button class="con-key red" id="rs-learn" ${c.ok ? '' : 'disabled'}>Research<small>${c.cost} data</small></button>`}`;
@@ -39,12 +40,15 @@ export function openResearch(el, lab, onClose, onLearn = () => {}) {
     el.innerHTML = `<section class="con-panel rs" aria-label="Research">
       <header><h1 class="con-plate">Research</h1><span class="con-screen rs-data"><b>${lab.data}</b> data</span><button class="con-key" id="rs-close">Done</button></header>
       <div class="rs-list">${STAGES.map(s => {
-        const list = NODES.filter(p => p.slot !== 'brain' && tier(p) === s.n && (p.cost || p.slot === 'frame')),
+        const list = NODES.filter(p => p.slot !== 'brain' && p.slot !== 'ship' && tier(p) === s.n && (p.cost || p.slot === 'frame')),
           brain = PARTS.brain[s.n - 1];
         return `<div class="rs-stage ${has(s.n) ? 'lit' : ''}"><div class="rs-num">${s.n}</div>
           <div class="rs-head"><h2>${s.name}</h2><p>${s.job}</p>${s.n > 1 ? tile({ ...brain, slot: 'brain' }) : ''}</div>
           <div class="rs-grid">${list.map(tile).join('')}</div></div>`;
-      }).join('')}</div>
+      }).join('')}
+        <div class="rs-stage rs-ship"><div class="rs-num"><svg viewBox="0 0 24 24" width="22" aria-hidden="true"><path d="M2 14h20l-3 6H5zM7 13V9h7v4zM10 8V3h1.5v5z" fill="currentColor"/></svg></div>
+          <div class="rs-head"><h2>The ship</h2><p>For stopping what comes back. Your crew works these unless you take over.</p></div>
+          <div class="rs-grid">${NODES.filter(p => p.slot === 'ship').map(tile).join('')}</div></div></div>
       <footer class="con-screen rs-detail">${detail()}</footer></section>`;
     el.querySelector('.rs-list').scrollTop = top;
     el.querySelector('#rs-close').onclick = () => ((el.innerHTML = ''), onClose?.());

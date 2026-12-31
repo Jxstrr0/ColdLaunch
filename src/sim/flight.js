@@ -1,15 +1,20 @@
 // How a missile flies and what the shore does about it. No drawing here. Every number is invented for play.
-import { BASIC, part, power, stageOf, LINK } from '../data/weapons.js';
+import { BASIC, PARTS, part, power, stageOf, LINK } from '../data/weapons.js';
 import { spot, floorAt, watcher, gunners, jammed } from './land.js';
 import { touches } from './ships.js';
 // How far a build flies, flat and level, before it is too slow to hold itself up.
+const reaches = {}; // worked out once per build, because the ship asks all the time
 export function reach(b) {
+  const key = Object.keys(PARTS).map(s => b[s]).join();
+  return (reaches[key] ??= farthest(b));
+}
+function farthest(b) {
   const d = part('fins', b.fins).drag,
     { mass: m, push, burn } = power(b);
   let v = 60,
     x = 0,
     t = 0;
-  while (v > 46 && t < 240) {
+  while (v > 46 && t < 1200) {
     v += ((t < burn ? push / m : 0) - 0.00108 * d * v * v) * 0.1;
     x += v * 0.1;
     t += 0.1;
@@ -174,12 +179,13 @@ export function step(f, dt, sx, sy, held, cmd) {
   const { floor: S, by } = watcher(m, f.x, f.z);
   f.floor = S;
   f.seen = f.y > S;
-  f.lock = clamp(f.lock + (f.seen ? dt / 1.7 : -dt / 1.1), 0, 1);
+  const sly = part('frame', f.b.frame).sly || 1; // the later missiles are hard to hold on radar, and dodge by themselves
+  f.lock = clamp(f.lock + (f.seen ? dt / (1.7 * sly) : -dt / 1.1), 0, 1);
   f.wait -= dt;
   if (by && f.lock >= 1 && f.wait <= 0 && f.fired < (by.most || 6) && (!by.twin || !busy(by, f)) && (by === m ? T : away(f, by)).d > 260) {
     const [x, y, z] = spot(by);
     const deck = by.kind === 'ship'; // a launcher ashore stands a little way off, a ship's is on board
-    f.inc.push({ x: deck ? x : x - 24, y: y + 4 + (deck ? 8 : 0), z: deck ? z : z + 30, dx: -0.55, dy: 0.83, dz: 0, t: 0, by });
+    f.inc.push({ x: deck ? x : x - 24, y: y + 4 + (deck ? 8 : 0), z: deck ? z : z + 30, dx: -0.55, dy: 0.83, dz: 0, t: 0, by, slip: sly > 1 && Math.random() > 1 / sly });
     f.fired++;
     f.wait = 3.4;
     f.ev.push('sam');
@@ -206,7 +212,9 @@ export function step(f, dt, sx, sy, held, cmd) {
     i.x += i.dx * sp * dt;
     i.y += i.dy * sp * dt;
     i.z += i.dz * sp * dt;
-    if (Math.hypot(i.x - f.x, i.y - f.y, i.z - f.z) < 9) {
+    const off = Math.hypot(i.x - f.x, i.y - f.y, i.z - f.z);
+    if (i.slip && !i.fooled && off < 90) (i.fooled = { x: f.x, y: f.y, z: f.z }), f.ev.push('slip'); // it turned too late
+    if (off < 9) {
       i.dead = true;
       return finish(f, 'shot');
     }
@@ -235,7 +243,7 @@ export function step(f, dt, sx, sy, held, cmd) {
     }
     if (!clear) continue;
     f.guns = g;
-    f.hp -= ((dt * g.guns * 0.5) / crowd(g, f)) * (105 / f.v) ** 2 * (A.down > 0.85 ? 0.12 : A.down > 0.6 ? 0.5 : 1);
+    f.hp -= ((dt * g.guns * 0.5) / crowd(g, f) / sly) * (105 / f.v) ** 2 * (A.down > 0.85 ? 0.12 : A.down > 0.6 ? 0.5 : 1);
     if (f.hp <= 0) return finish(f, 'guns');
   }
   if (!f.path.length || f.t - f.path.at(-1).t > 0.15) f.path.push({ t: f.t, x: f.x, y: f.y, z: f.z, s: S });
@@ -259,7 +267,7 @@ export function step(f, dt, sx, sy, held, cmd) {
     if (off > f.near + (roam ? 2500 : 500) || f.t > Math.max(roam ? 200 : 75, 40 + Math.hypot(f.from.x - m.L, f.from.z - m.z) / 40)) finish(f, 'missed');
     return;
   }
-  if (f.x > m.L + (roam ? 2500 : 420) || f.t > (roam ? 200 : 75) || Math.abs(f.z - (m.z || 0)) > (roam ? 6000 : Math.max(900, Math.abs(f.from.z - (m.z || 0)) + 300))) return finish(f, 'missed');
+  if (f.x > m.L + (roam ? 2500 : 420) || f.t > (roam ? 900 : 75) || Math.abs(f.z - (m.z || 0)) > (roam ? 6000 : Math.max(900, Math.abs(f.from.z - (m.z || 0)) + 300))) return finish(f, 'missed');
 }
 // Several missiles arriving together split a site's attention. air is every missile up at once, set by the mission.
 const crowd = (g, f) => Math.max(1, (f.air || []).filter(q => !q.end && q.m.place === f.m.place && away(q, g).flat < 520).length);

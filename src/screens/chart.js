@@ -13,6 +13,8 @@ const AMBER = '#ffb44d',
   RED = '#f0583a',
   MINE = '#fff1d0';
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+// A heading as an angle on the page, where the coast (+x) is up.
+const turned = h => Math.atan2(-Math.cos(h), Math.sin(h));
 const km = d => (d / 1000).toFixed(1) + ' km';
 const told = m => m.report || { x: m.L, z: river(m, m.L) };
 
@@ -77,7 +79,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       mid = plan.dest.z;
     } else {
       x0 = Math.min(...all.map(p => p.x)) - 350;
-      const top = Math.max(...all.map(p => p.x)) + 650;
+      const top = Math.max(...all.map(p => p.x)) + 1200;
       mid = (Math.min(...all.map(p => p.z)) + Math.max(...all.map(p => p.z))) / 2;
       k = Math.min(H / (top - x0), W / Math.max(1600, ...all.map(p => Math.abs(p.z - mid) * 2 + 700)));
     }
@@ -121,23 +123,27 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       }
       g.strokeStyle = AMBER;
       if (m.off) ring(p, m.off, [3, 3], '#ffb44d26');
-      g.fillStyle = m.friendly ? '#9fd6c4' : AMBER;
+      // one you were ordered to sink looks like all the others
+      g.fillStyle = m.friendly && !m.ordered ? '#9fd6c4' : AMBER;
       g.beginPath();
-      if (m.kind === 'ship') g.ellipse(X(p), Y(p), 8, 3.5, 0, 0, 7);
+      if (m.kind === 'ship') g.ellipse(X(p), Y(p), 8, 3.5, turned(m.heading), 0, 7);
       else g.rect(X(p) - 5, Y(p) - 5, 10, 10);
       g.fill();
-      if (m.moves) {
-        // where it will be in a minute
-        const way = p.heading ?? Math.PI / 2,
-          go = (m.moves === true ? m.hull?.speed || 7 : m.moves) * 60,
-          to = [X({ z: p.z + Math.sin(way) * go }), Y({ x: p.x + Math.cos(way) * go })],
-          barb = a => (g.moveTo(...to), g.lineTo(to[0] - 7 * Math.sin(way + a), to[1] + 7 * Math.cos(way + a)));
+      if (m.moves && !(m.kind === 'ship' && !m.way)) {
+        // an arrow to where it will be in a minute
+        const [h, v] = m.kind === 'ship' ? [m.heading, m.way] : [Math.PI / 2, m.moves === true ? 7 : m.moves],
+          L = v * 60 * k;
+        g.save();
+        g.translate(X(p), Y(p));
+        g.rotate(turned(h));
         g.beginPath();
-        g.moveTo(X(p), Y(p));
-        g.lineTo(...to);
-        barb(0.6);
-        barb(-0.6);
+        g.moveTo(9, 0);
+        g.lineTo(L, 0);
+        g.lineTo(L - 5, -4);
+        g.moveTo(L, 0);
+        g.lineTo(L - 5, 4);
         g.stroke();
+        g.restore();
       }
       // its name, unless that would land on top of another one
       const w = g.measureText(m.name || '').width,

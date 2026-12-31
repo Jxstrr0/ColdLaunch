@@ -13,6 +13,7 @@ def tex(n, cs): q = N.new('ShaderNodeTexImage'); q.image = load(n, cs); return q
 L.new(tex('colour', 'sRGB').outputs[0], bs.inputs['Base Color']); nm = N.new('ShaderNodeNormalMap'); L.new(tex('normal', 'Non-Color').outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], bs.inputs['Normal'])
 sp = N.new('ShaderNodeSeparateColor'); L.new(tex('orm', 'Non-Color').outputs[0], sp.inputs[0]); L.new(sp.outputs[1], bs.inputs['Roughness']); L.new(sp.outputs[2], bs.inputs['Metallic'])
 g = bpy.data.node_groups.new('glTF Material Output', 'ShaderNodeTree'); g.interface.new_socket('Occlusion', in_out='INPUT', socket_type='NodeSocketFloat'); gn = N.new('ShaderNodeGroup'); gn.node_tree = g; L.new(sp.outputs[0], gn.inputs[0])
+if not ship.PIVOT: ship.build()   # a set of pieces only knows its parts once it's built
 # cut into parts, each turning about its own hinge
 parts = list(ship.PIVOT); tag = np.array([a.value for a in me.attributes['part'].data]); B = lambda p: (p[0], -p[2], p[1]); made = {}
 for i, name in enumerate(parts):
