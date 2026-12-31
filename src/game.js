@@ -21,8 +21,13 @@ export const keep = () => {
   } catch {}
 };
 // The build in each hatch, with the motor that fits it.
-export const loadFor = ship =>
-  SHIPS[ship].hatches.map((h, i) => ({ ...BASIC, ...save.load[i], motor: h.long ? save.load[i]?.motor || 'long' : 'std' }));
+// A ship you have not loaded before gets the best missile you have in her long hatches.
+export const loadFor = ship => {
+  const all = SHIPS[ship].hatches,
+    was = save.load.length === all.length ? save.load : [],
+    best = save.lab.own.includes('route') ? { frame: 'topolka', brain: 'route' } : {};
+  return all.map((h, i) => ({ ...BASIC, ...(h.long ? best : {}), ...was[i], motor: h.long ? was[i]?.motor || 'long' : 'std' }));
+};
 
 export const game = {
   run: null, // the mission being sailed, from startRun()

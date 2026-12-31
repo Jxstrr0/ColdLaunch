@@ -9,7 +9,7 @@
 // A plan is { way, points: [{ x, z, way }], dest: { x, z }, wake }. Stage 2 only uses way. Missiles fired with the same plan
 // object fly as one pack.
 import { part } from '../data/weapons.js';
-import { spot, floorAt } from './land.js';
+import { spot, floorAt, jammed } from './land.js';
 import { away, guess, lineTo, finish } from './flight.js';
 
 // The ways in. high is metres up, steep is how far down the target must be (radians) before it dives, near is metres.
@@ -126,11 +126,29 @@ function corrected(f, run, dt, inp) {
 }
 
 // ---- Stage 3 ----
-function planned(f, run) {
+function planned(f, run, dt) {
   const P = f.plan,
     lane = (x, z) => [x - Math.sin(bearing(f, x, z)) * (f.lane || 0), z + Math.cos(bearing(f, x, z)) * (f.lane || 0)];
   if (f.mark && f.mark.dead && !f.dive) f.mark = null; // someone else got it: look for another
   if (f.mark) return goAt(f, f.mark);
+  // Inside their jamming it wanders off its heading, further the longer it is in there, and most eyes see nothing. So come in
+  // from where the jamming is thin, or carry a clean link. Something it has already picked out, it keeps.
+  const noise = f.b.gadget !== 'link' && jammed(f.m, f.x, f.z);
+  if (noise && !f.dive) {
+    f.side ||= Math.random() < 0.5 ? -1 : 1;
+    f.lost = Math.min(0.9, (f.lost || 0) + 0.06 * dt);
+    f.strayed ||= f.lost > 0.1;
+    if (/heat|match/.test(f.b.eye) && gap(f, P.dest) < P.wake) {
+      const m = choose(f, live(run).filter(m => sees(f, m)), P.dest);
+      if (m) return lock(f, m, run), goAt(f, m);
+    }
+    const [x, z] = P.points[f.leg] ? [P.points[f.leg].x, P.points[f.leg].z] : [P.dest.x, P.dest.z];
+    if (P.points[f.leg] && gap(f, { x, z }) < 60 + f.v * 0.8) f.leg++;
+    if (gap(f, P.dest) < 300) f.past = true;
+    if (f.past && gap(f, P.dest) > 600) finish(f, 'empty');
+    return { bear: f.past ? f.yaw : bearing(f, x, z) + f.side * f.lost, high: height(f, P.way), ease: f.ease };
+  }
+  f.lost = 0; // out of the jamming, it finds its way again
   const p = P.points[f.leg];
   if (p) {
     const [x, z] = lane(p.x, p.z),
@@ -185,7 +203,7 @@ export function thinkAll(run, dt) {
 // What step() should be given for this missile. inp is your thumb if you are watching it, otherwise null.
 export function steer(f, run, dt, inp) {
   if (f.stage === 1 || f.taken) return inp || HANDS_OFF;
-  f.cmd = f.stage === 2 ? corrected(f, run, dt, inp) : planned(f, run);
+  f.cmd = f.stage === 2 ? corrected(f, run, dt, inp) : planned(f, run, dt);
   if (f.pack && !f.pack.known && f.pack.look === f && !f.dive) f.cmd.high = Math.max(f.cmd.high, 300);
   return { ...HANDS_OFF, cmd: f.cmd };
 }
@@ -204,4 +222,5 @@ export function settle(f) {
   else if (f.end === 'ground' && f.cut && f.stage < 3) f.end = 'jammed';
   else if (f.end === 'ground' && f.cmd && T.flat < 220) f.end = f.m.dummy ? 'fooled' : 'wide';
   else if (f.end === 'missed' && f.stage > 2 && !f.mark) f.end = 'empty';
+  if (f.strayed && !f.mark && /empty|wide|ground/.test(f.end)) f.end = 'jammed';
 }
