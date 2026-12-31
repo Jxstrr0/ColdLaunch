@@ -6,7 +6,8 @@
 // already gone, it never comes. A drone needs no from. Each line happens once. Two at once is two lines.
 //
 // run.gun is the autocannon. The screen writes manned, want { yaw, pitch } and trigger. Nobody on it? The crew shoots,
-// and not very well. Angles are the world's: yaw 0 looks along +x and grows towards +z, pitch grows upwards.
+// and stops about three in four, so you can stay on the attack. A good hand on the gun does better.
+// Angles are the world's: yaw 0 looks along +x and grows towards +z, pitch grows upwards.
 import { GUNS, SIGHTS } from '../data/guns.js';
 import { THREATS } from '../data/threats.js';
 import { spot, floorAt } from './land.js';
@@ -36,12 +37,13 @@ export function startDefence(run) {
     rounds: kind.rounds,
     next: 0,
     fired: 0,
+    skill: 0.034, // how far off the crew can be, in radians: smaller is better
     crew: { t: 0 },
   };
 }
 export const inbound = run => run.threats.some(q => q.k.hurt);
-// The one to worry about: whatever gets here first.
-export const nearest = run => run.threats.reduce((a, q) => (!a || q.d < a.d ? q : a), null);
+// The one to worry about: the one you picked on the scope, or else whatever is closest.
+export const nearest = run => (run.threats.includes(run.gun.pick) ? run.gun.pick : run.threats.reduce((a, q) => (!a || q.d < a.d ? q : a), null));
 
 // Where a mount's barrels turn, in the world. The screen sets gun.lift, how far the sea has raised the ship.
 export function gunAt(run, i = run.gun.mount) {
@@ -212,21 +214,21 @@ function crew(run, dt) {
     c = G.crew;
   c.t += dt;
   G.trigger = false;
-  if (!q || (!q.k.hurt && G.rounds < G.kind.rounds * 0.8)) return;
+  if (!q || (!q.k.hurt && q.t < 14)) return; // practice is yours first
   const L = leadOn(run, q),
-    off = (q.luck ??= Math.random() * 0.075), // each time, they are out by this much, in radians
+    off = (q.luck ??= Math.random() * G.skill * (G.sight.lead ? 0.7 : 1)), // each time, they are out by this much, in radians
     a = q.ph + 0.25 * Math.sin(c.t * 1.7);
   G.want.yaw = L.yaw + off * Math.cos(a);
   G.want.pitch = L.pitch + off * 0.7 * Math.sin(a);
   G.trigger = q.d < 800 && q.d > 170 && c.t % 1.7 < 1; // too fast for them right at the end
 }
 // Roughly point the gun at what is coming, for when nobody's thumb is on it. Close, but not on.
-export function swing(run) {
+export function swing(run, now = false) {
   const q = nearest(run);
   if (!q) return;
   const b = bearing(run, q),
     G = run.gun;
-  if (Math.hypot(wrap(b.yaw - G.want.yaw), b.pitch - G.want.pitch) < 0.16) return;
+  if (Math.hypot(wrap(b.yaw - G.want.yaw), b.pitch - G.want.pitch) < (now ? 0.06 : 0.16)) return;
   G.want.yaw = b.yaw + 0.05 * Math.sin(q.ph * 3);
   G.want.pitch = b.pitch + 0.03;
 }

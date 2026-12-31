@@ -26,6 +26,8 @@ export default {
   radio: [
     { on: 'start', who: 'captain', say: 'Slow ahead. Let them think we are fishing.' },
     { on: 'start', who: 'radar', say: 'Their dish is turning. It has not stopped on us.' },
+    { on: 'drone', who: 'captain', say: 'That drone is ours. Shoot it down before somebody ashore wants it back.' },
+    { on: 'drone-down', who: 'captain', say: 'Very good. That was state property. Nobody saw anything.' },
     { on: 'inrange', target: 'gannet', who: 'radar', say: 'Gannet Head is in reach.' },
     { on: 'inrange', target: 'gannet', who: 'captain', say: 'Your choice, Weapons. Closer is easier. Closer is also closer.' },
     { on: 'launch', who: 'captain', say: 'Hatch open. There she goes. Keep her low.' },
