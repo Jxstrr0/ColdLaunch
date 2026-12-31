@@ -31,15 +31,18 @@ export function grade(mission, hit) {
 }
 
 // Take a finished mission and move the story on. Returns the new state and the debrief to show.
-// result: { hit: ['gannet'], fooled: [ids of dummies hit], big: true if the biggest missile was fired, hull: 4, ... }.
+// result: { hit: ['gannet'], fooled: [ids of dummies hit], big: true if the biggest missile was fired, sunk: true if she was lost, hull: 4, ... }.
 // Losing never ends the campaign.
 export function record(state, result) {
   const m = open(state), all = [...result.hit, ...(result.fooled || [])], hit = m.targets.map(t => t.id).filter(id => all.includes(id)), g = grade(m, hit);
   const facts = [...new Set([...state.facts, ...hit, m.id + '-' + g, ...(result.big ? [m.id + '-big'] : [])])];
   for (const s of m.sets || []) if (!facts.includes(s.fact) && holds(s.when, facts)) facts.push(s.fact);
-  const lines = [...m.debrief[g], ...(m.debrief.always || [])].filter(l => holds(l.when, facts));
+  const lines = [...(result.sunk ? towed(m, state.at) : m.debrief[g]), ...(m.debrief.always || [])].filter(l => holds(l.when, facts));
   return { state: { ...state, at: state.at + 1, facts, log: [...state.log, { id: m.id, grade: g, ...result, hit }] }, grade: g, lines };
 }
+
+// What is said after losing her, whichever mission it was.
+const towed = (m, n) => (s => s[n % s.length].filter(l => !(l.regular && m.stand?.[l.who])))(CAMPAIGNS[m.side].sunk);
 
 // The story as it stood just before mission n (0 is the first), told again from its log.
 export const before = (state, n) => (state.log.length < n ? { ...state, at: n } : state.log.slice(0, n).reduce((s, r) => record(s, r).state, fresh(state.side)));
