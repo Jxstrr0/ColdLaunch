@@ -307,7 +307,7 @@ const bed = {},
     rough: { sea: 0.31, wind: 0.17, slap: 10, creak: 17 },
     heavy: { sea: 0.4, wind: 0.28, slap: 6.5, creak: 11 },
   };
-let now = ['rough', 'overcast'],
+let now = ['calm', 'clear'], // alongside, until a mission says otherwise
   next = {};
 /** sea and light are the mission's own words, as in world/sea.js and world/sky.js. */
 export function weather(sea = 'rough', light = 'overcast') {
