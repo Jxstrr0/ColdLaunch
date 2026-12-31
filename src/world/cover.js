@@ -7,7 +7,7 @@ const V = new T.Vector3(),
   Q = new T.Quaternion(),
   X = new T.Vector3(1, 0, 0),
   pool = [],
-  GAP = 7; // metres between puffs
+  GAP = 5; // metres between puffs
 function model() {
   const g = new T.Group(),
     body = new T.Group();
@@ -70,7 +70,7 @@ export function tick(dt, run, cam) {
     const went = c.v * dt;
     for (let s = GAP - p.smoke; s <= went; s += GAP) {
       const b = 4 + went - s;
-      puff(c.x - c.dir[0] * b, c.y - c.dir[1] * b, c.z - c.dir[2] * b, c.lit ? 1.1 : 0.7, c.lit ? 1.1 : 0.8, '#ffffff', '#cfcbc0', [rv(3), rv(3), rv(3)], 2);
+      puff(c.x - c.dir[0] * b, c.y - c.dir[1] * b, c.z - c.dir[2] * b, c.lit ? 1.5 : 0.9, 1, '#ffffff', '#cfcbc0', [rv(3), rv(3), rv(3)], 2.4);
     }
     p.smoke = (p.smoke + went) % GAP;
   }
