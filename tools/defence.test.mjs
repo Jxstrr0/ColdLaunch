@@ -40,7 +40,7 @@ ev = sail(run, 40, aim);
 ok('a well aimed gun stops it, and the result says so', count(ev, 'stopped') === 1 && run.hull === SHIPS.boat.hull && result(run).stopped === 1);
 let got = 0;
 for (let i = 0; i < 80; i++) got += count(sail(go([low]), 30), 'stopped');
-ok(`the crew alone stops some, not most (${got} of 80)`, got > 16 && got < 44);
+ok(`the crew alone stops most, not all (${got} of 80)`, got > 46 && got < 74);
 run = go([]);
 sail(run, 6, r => (idle(r), (r.gun.trigger = true)));
 ok('holding the trigger overheats the gun', run.gun.fired > 30 && run.gun.fired < 6 * run.gun.kind.rate * 0.95);
