@@ -13,7 +13,7 @@ import { planFor } from '../src/sim/guidance.js';
 const [, , only, tries = 3] = process.argv;
 
 // A decent player looks at one missile for two seconds, then the next, and nudges it towards where the target seems to be.
-function nudge(f) {
+export function nudge(f) {
   const T = lineTo(f),
     [gx, , gz] = guess(f),
     [x, , z] = spot(f.m),
@@ -25,7 +25,7 @@ function nudge(f) {
   return { held: true, x: lim(c * ez - s * ex), y: f.dive ? lim(c * ex + s * ez) : 0 };
 }
 // Extras go off by themselves when they would help: decoys when a missile is close, the kick when guns are.
-function extras(f) {
+export function extras(f) {
   const close = f.inc.some(i => !i.fooled && Math.hypot(i.x - f.x, i.y - f.y, i.z - f.z) < 280);
   if (f.uses && (f.b.gadget === 'decoy' ? close : lineTo(f).d < 480)) use(f);
 }
