@@ -19,14 +19,27 @@ const say = (s, c = '') => {
   put($('#warn'), s);
   $('#warn').className = c;
 };
+// What each missile camera's picture is like. The first is an old tube that smears and hisses; each one after is clearer.
+const EYES = {
+  old: { grain: 0.24, look: 'grayscale(1) sepia(.45) contrast(1.35) brightness(1.02) blur(.9px)' },
+  sharp: { grain: 0.05, look: 'grayscale(1) sepia(.2) contrast(1.2) brightness(1.06)' },
+  heat: {
+    grain: 0.03,
+    look: 'grayscale(1) invert(1) sepia(.75) saturate(1.7) contrast(1.35) brightness(.92)',
+  },
+  match: { grain: 0, look: 'saturate(.65) contrast(1.15)' },
+};
+let eye = null;
 // Outside view or sensor view. f: the missile you are looking from, if any.
 export function eyes(f) {
   const nose = !!f && game.nose;
   frame.over.classList.toggle('guided', f?.stage === 2);
   $('#fly').className = f ? (nose ? 'show nose' : 'show') : '';
   if (!f) say('');
-  $('#grain').style.opacity = nose ? (f.b.eye === 'old' ? 0.2 : 0.05) : 0;
-  frame.canvas.style.filter = nose ? 'grayscale(1) sepia(.35) contrast(1.25) brightness(1.05)' : '';
+  eye = nose ? EYES[f.b.eye] || EYES.sharp : null;
+  $('#fly').classList.toggle('crude', nose && f.b.eye === 'old');
+  $('#grain').style.opacity = eye ? eye.grain : 0;
+  frame.canvas.style.filter = eye ? eye.look : '';
 }
 export function tick(f) {
   const clear = part('eye', f.b.eye).clear,
@@ -46,7 +59,8 @@ export function tick(f) {
       : 'About ' + km(Math.round(L.d / 300) * 300 || 200).replace('0.0', '0.1'),
   );
   put($('#altl'), Math.round(f.y - floorAt(f.m, f.x, f.z)) + ' m up');
-  if (game.nose && f.b.eye === 'old')
+  if (eye) $('#grain').style.opacity = f.cut ? 0.65 : eye.grain; // too far away, or jammed
+  if (eye)
     $('#grain').style.backgroundPosition = `${(Math.random() * 220) | 0}px ${(Math.random() * 220) | 0}px`;
   if (f.stall) say('Too slow, falling', 'hot');
   else if (f.guns) say('Guns!', 'hot');

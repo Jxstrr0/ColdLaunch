@@ -83,5 +83,5 @@ export function tick(dt, run, clock) {
 function burn(h, fierce, smoking, dt, big) {
   if (fierce <= 0 && !smoking) return;
   const at = woundAt(h);
-  pyre((h.fire ||= {}), dt, at.x, at.y + 0.3, at.z, (h.big ? 0.26 : 0.15) * Math.sqrt(big), Math.max(0.05, fierce));
+  pyre((h.fire ||= {}), dt, at.x, at.y + 0.3, at.z, (h.big ? 0.26 : 0.15) * Math.sqrt(big) * (smoking && fierce >= 1 ? 1.6 : 1), Math.max(0.05, fierce));
 }

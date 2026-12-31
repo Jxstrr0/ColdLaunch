@@ -132,7 +132,7 @@ p {
   box-shadow: 0 0 0 2px #17201f;
 }
 .intel em {
-  color: #ffd9a0;
+  color: var(--warm, #ffd9a0);
 }
 
 /* Drawings on glass. */

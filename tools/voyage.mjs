@@ -23,7 +23,7 @@ for (let n = +from; n <= +to; n++) {
       $ = q => document.querySelector(q),
       seen = new Set(),
       tap = q => {
-        if (!$(q) || $(q).disabled) throw Error(`cannot tap ${q} on ${G.view}`);
+        if (!$(q) || $(q).disabled) throw Error(`cannot tap ${q} on ${G.view}: "${$(q)?.textContent}", hatches ${G.game.run?.hatches.map(h => h.state)}, home ${G.game.run?.home}`);
         $(q).click();
       };
     G.hold = G.blind = true;
