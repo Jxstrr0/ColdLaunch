@@ -12,7 +12,7 @@ const MAX = 1100,
   buf = new T.InstancedInterleavedBuffer(data, SIZE).setUsage(T.DynamicDrawUsage),
   live = []; // the puffs in the air, in no order
 // Which film a puff plays, and how many frames each one has.
-export const FILM = { burst: 0, smoke: 1, spray: 2 },
+const FILM = { burst: 0, smoke: 1, spray: 2 },
   FRAMES = [16, 32, 32];
 /** Smoke goes where the wind takes it. Metres a second, the same way the sea's streaks run. */
 export const wind = { x: -3.6, y: 0.5, z: -2.4 };
