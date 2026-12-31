@@ -20,7 +20,7 @@ export const port = {
     if (!mission) return noMore();
     for (const g of mission.grants || []) grant(save.lab, g); // the story hands these over
     keep();
-    game.run = startRun(mission, loadFor(mission.ship));
+    game.run = startRun(mission, loadFor(mission.ship), { fit: save.lab.own });
     Object.assign(game, { heard: {}, paused: true, fast: false, f: null, nose: false, target: null, hatch: 0 });
     W.setShip(mission.ship);
     show.open(game.run);

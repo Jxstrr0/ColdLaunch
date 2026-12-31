@@ -28,3 +28,5 @@
 .gun-station .heat{width:min(100%,100cqh - 80px,130px)}
 .gun-station .rounds{font:600 15px/1.1 Oswald,"Arial Narrow",Arial,sans-serif;padding:8px 9px;text-align:center;white-space:nowrap}
 .gun-station .rounds b{font-size:25px}.gun-station .rounds.few b{color:#ff8a6b}
+.gun-station .cover{width:100%;padding:4px 4px 7px;font-size:16px}.gun-station .cover[hidden]{display:none}
+.gun-station .col:has(.cover:not([hidden])){gap:8px}.gun-station .col:has(.cover:not([hidden])) .scope{width:min(100%,100cqh - 112px,150px)}

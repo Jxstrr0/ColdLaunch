@@ -4,14 +4,17 @@ import * as W from '../src/world/index.js';
 import * as A from '../src/audio.js';
 import { startRun, stepRun } from '../src/sim/mission.js';
 import { leadOn } from '../src/sim/defence.js';
-import { SIGHTS } from '../src/data/guns.js';
+import { SHIPS } from '../src/data/ships.js';
 import { BASIC } from '../src/data/weapons.js';
 import { range } from './range-mission.js';
 import { paint } from '../src/ui/console.js';
 import { makeGunStation } from '../src/screens/gun.js';
 const ask = new URLSearchParams(location.search),
   shot = (kind, delay) => ({ on: 'start', from: kind === 'drone' ? undefined : 'radar', kind, delay }),
-  WAVES = { low: [shot('skimmer', 2)], high: [shot('diver', 2)], fast: [shot('fast', 2)], both: [shot('skimmer', 2), shot('diver', 4)], drone: [shot('drone', 2)] };
+  WAVES = { low: [shot('skimmer', 2)], high: [shot('diver', 2)], fast: [shot('fast', 2)], both: [shot('skimmer', 2), shot('diver', 4)], drone: [shot('drone', 2)], wave: [{ ...shot('fast', 2), count: 4, gap: 2.5 }] },
+  // &fit=sam1,sam2,director tries out what a ship can be fitted with. The launchers here are invisible stand-ins.
+  fit = (ask.get('fit') || '').split(',');
+if (/sam/.test(fit)) Object.assign(SHIPS.boat, { sams: [{ x: 12, y: 7, face: 0 }, { x: -19, y: 9, face: Math.PI }], longsams: [{ x: -14, y: 8, z: 1.5 }] });
 const R = new T.WebGLRenderer({ canvas: document.querySelector('#c'), antialias: true });
 R.shadowMap.enabled = true;
 R.toneMapping = T.ACESFilmicToneMapping;
@@ -28,8 +31,7 @@ let run,
   outside = false;
 function again() {
   gun.close();
-  run = startRun(range(WAVES[ask.get('wave') || 'both']), Array(6).fill(BASIC));
-  run.gun.sight = SIGHTS[ask.get('sight') || 'ring'];
+  run = startRun(range(WAVES[ask.get('wave') || 'both']), Array(6).fill(BASIC), { fit });
   if (!built) W.build(run.sites), (built = run.sites);
   gun.open(run);
 }
@@ -56,6 +58,7 @@ function frame(dt, draw = true) {
     if (e.on === 'gun-hit') A.tink();
     if (e.on === 'stopped' || e.on === 'drone-down') A.boom(0.6);
     if (e.on === 'struck') A.boom(1);
+    if (e.on === 'cover') A.whoosh();
   }
   run.ev.length = 0;
   W.shine(run.ship.x, 0, run.ship.z);

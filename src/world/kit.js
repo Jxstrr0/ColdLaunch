@@ -29,3 +29,6 @@ export const con = std('#a9a797'),
   hullGrey = std('#7f8f90', { flatShading: false, roughness: 0.6 }),
   grey = std('#93a1a0'),
   lite = std('#aeb9b5');
+// Fire and flares: added on top of what is behind, and never lost in the haze.
+export const glow = c =>
+  new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, fog: false });

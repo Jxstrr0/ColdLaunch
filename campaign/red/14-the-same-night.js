@@ -7,7 +7,12 @@ export default {
     { who: 'captain', say: 'Weapons. If anybody tells you tonight that the sea is clear, you know what to think.' },
   ],
   supply: [{ when: 'm13-lost', hull: -1 }, { when: 'lonerock', short: -1 }],   // Fonar was slow to send stores after Lone Rock
-  threats: [{ on: 'leg', n: 2, from: 'hunter1', kind: 'fast', delay: 20 }, { on: 'leg', n: 3, from: 'hunter2', kind: 'fast', delay: 16 }],
+  threats: [
+    { on: 'leg', n: 2, from: 'hunter1', kind: 'fast', delay: 20, count: 4 },
+    { on: 'leg', n: 3, from: 'hunter2', kind: 'fast', delay: 16, count: 4 },
+    { on: 'flying', from: 'hunter1', kind: 'skimmer', delay: 5, count: 3 },
+    { on: 'flying', from: 'hunter2', kind: 'diver', delay: 6, count: 3 },
+  ],
   stand: { radar: 'watch' },
   brief: {
     place: 'Open sea, fog, no wind',

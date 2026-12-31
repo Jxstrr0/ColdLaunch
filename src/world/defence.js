@@ -1,15 +1,15 @@
 // What comes at the ship, the ship's own guns turning and firing, and their tracer.
 import * as T from 'three';
-import { scene, mesh, box, cyl, std, rv, dark, pale } from './kit.js';
+import { scene, mesh, box, cyl, std, rv, glow, dark, pale } from './kit.js';
 import { ship, mounts, refits } from './ship.js';
 import { sway } from '../sim/defence.js';
+import * as cover from './cover.js';
 import { puff, blast, splash, chunk } from './fx.js';
 const O = new T.Object3D(),
   V = new T.Vector3(),
   Q = new T.Quaternion(),
   blue = std('#2f5d8c'),
   orange = std('#d8702a');
-const glow = c => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, fog: false });
 
 // A few of each, made once and reused. Nose is +x.
 function model(kind) {
@@ -76,11 +76,13 @@ export function tick(dt, run, cam) {
       yaw = Math.atan2(-V.z, V.x);
       pitch = Math.asin(V.y);
     }
+    for (const part of o.turn.children) if (part.isMesh) part.visible = !(on && G.sighting);
     const was = o.turn.rotation.y;
     o.turn.rotation.y = was + Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was)) * ease;
     o.tip.rotation.z += (pitch - o.tip.rotation.z) * ease;
     if (on) G.lift = o.tip.getWorldPosition(V).y - m.y;
   });
+  cover.tick(dt, run, cam);
   // muzzle flash and a wisp of smoke
   lit -= dt;
   if (G.fired < fired) fired = G.fired; // a new mission
@@ -126,6 +128,7 @@ export function tick(dt, run, cam) {
 // Bangs for the things sim/defence.js reports.
 export function happened(e) {
   const { q } = e;
+  cover.happened(e);
   if (e.on === 'gun-hit') for (let i = 0; i < 4; i++) puff(q.x + rv(2), q.y + rv(2), q.z + rv(2), 0.8, 0.35, '#fff3c0', '#ff9a3c', [q.vx * 0.5 + rv(20), rv(20), q.vz * 0.5 + rv(20)], 1.5);
   if (e.on === 'stopped' || e.on === 'drone-down') {
     blast(q.x, q.y, q.z, q.k.hurt ? 0.9 : 0.5, ['#d9dccd', q.k.hurt ? '#2f5d8c' : '#d8702a', '#2b3130']);

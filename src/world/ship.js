@@ -76,9 +76,9 @@ export function place({ x, z, heading }, moved, clock) {
     );
   };
   const bow = kit.stem || 37;
-  for (const k of [-1, 1])
+  for (const k of big > 1.5 ? [-1, 1, -1, 1] : [-1, 1])
     if (Math.random() < moved * 0.95)
-      wash(bow, 0.5, k * 1.5, 0.8 * Math.sqrt(big), 1.1, '#ffffff', '#c9d6d6', 1.2 + Math.random() * big, k * 6, 1.2);
+      wash(bow, 0.5, k * 1.5, 0.8, 1.1, '#ffffff', '#c9d6d6', 1.2 + Math.random() * big, k * 6, 1.2);
   if (Math.random() < moved * 0.55)
     wash(2 - long / 2, 0.4, (Math.random() - 0.5) * wide * 0.7, 1.4, 1.8, '#eef4f2', '#b9c8c8', 1, 0, 1.4);
 }

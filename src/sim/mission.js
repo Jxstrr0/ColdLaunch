@@ -33,6 +33,9 @@ export const EVENTS = [
   'struck', // { q, n } it got through and cost n of the hull
   'drone', // { q } a practice drone is up, and drone-down when it is shot
   'gun-hit', // { q } a shell has hit it, but it is still coming; also gun-hot and gun-empty
+  'cover', // { c, q } the crew launches an air defence missile (c) at q
+  'cover-miss', // { c, q } it went past
+  'cover-out', // { } the last one is gone
   'hull-low', // { }
   'last-missile', // { } the last hatch is empty
   'turn-home', // { }
@@ -47,7 +50,8 @@ const GAP = 1.6, // seconds between two hatches
   HOME = 7; // seconds from "turning for home" to the debrief
 
 // mission: from placed() in data/places.js. load: one build per hatch.
-export function startRun(mission, load) {
+// fit: ids of what the ship has been fitted with. Anything not in FITS (data/guns.js) is ignored.
+export function startRun(mission, load, { fit = [] } = {}) {
   const kit = mission.kit || SHIPS[mission.ship],
     more = { short: 0, long: 0, hull: 0, ...mission.supply }, // what the story adds or takes away
     empty = { short: Math.max(0, -more.short), long: Math.max(0, -more.long) },
@@ -57,6 +61,7 @@ export function startRun(mission, load) {
   const run = {
     mission,
     kit,
+    fit,
     sites,
     t: 0,
     ship: { x: a[0], z: a[1], heading: Math.atan2(b[1] - a[1], b[0] - a[0]) },

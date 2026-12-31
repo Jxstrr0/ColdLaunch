@@ -11,7 +11,12 @@ export default {
     { who: 'radar', say: 'I will take it across, Captain. In the {boat}. They still have her, at the end of the pier. She still leaks.' },
   ],
   supply: [{ when: '!sweeper', short: 1 }, { when: 'm12-lost', hull: -1 }],
-  threats: [{ on: 'leg', n: 2, from: 'orrinpair', kind: 'fast', delay: 16 }, { on: 'leg', n: 2, from: 'orrinpair', kind: 'fast', delay: 21 }, { on: 'leg', n: 3, from: 'orrinpair', kind: 'diver', delay: 12 }],
+  threats: [
+    { on: 'leg', n: 2, from: 'orrinpair', kind: 'fast', delay: 16, count: 3 },
+    { on: 'leg', n: 3, from: 'orrinpair', kind: 'diver', delay: 12, count: 2 },
+    { on: 'flying', from: 'orrinpair', kind: 'fast', delay: 5, count: 3 },
+    { on: 'flying', from: 'orrinpair', kind: 'skimmer', delay: 6, count: 3 },
+  ],
   stand: { radar: 'watch' },   // the radar operator is getting the boat ready, so someone else is at the scope
   brief: {
     place: 'Off Cape Orrin, after dark',

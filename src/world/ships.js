@@ -49,7 +49,7 @@ function boatsAway(s) {
     const g = new T.Group();
     if (i) mesh(raft, black, g, 0, 0.3, 0), mesh(tent, orange, g, 0, 1.2, 0);
     else mesh(boat, orange, g, 0, 0.6, 0);
-    g.userData = { along: (i - 2) * 11 + rv(5), off: 0, far: 26 + rv(14) + (i % 2) * 9 };
+    g.userData = { side: i % 2 ? 1 : -1, along: (i - 2) * 11 + rv(5), off: 0, far: 26 + rv(14) + (i % 2) * 9 };
     scene.add(g);
     return g;
   });
@@ -110,9 +110,10 @@ function burn(s, dt) {
   if ((s.puff -= dt) > 0) return;
   s.puff = m.dead ? 0.09 + Math.min(0.25, s.age * 0.003) : 0.3;
   const at = s.fire[(Math.random() * (m.dead ? s.fire.length : 1)) | 0].getWorldPosition(V),
-    size = m.hull.long / 80;
-  puff(at.x + rv(4), at.y + 1, at.z + rv(4), 1.6 * size, 5.5, '#38332f', '#8f8a82', [4 + rv(3), 9 + rv(3), rv(3)], 3.4);
-  if (m.dead && s.age < 60) puff(at.x + rv(5), at.y, at.z + rv(4), 1.1 * size, 0.7, '#ffcf6a', '#d9481c', [2, 7, rv(3)], 0.8);
+    size = m.hull.long / 110,
+    up = m.dead ? Math.random() ** 1.5 : Math.random() * 0.3; // how far up the column this puff starts
+  puff(at.x + up * 34 + rv(4), at.y + 2 + up * 46 * size, at.z + rv(4 + up * 10), (1.8 + up * 3.4) * size, 3.6, '#1f1c1a', '#5d5853', [14 + rv(6), 16 + rv(6), rv(6)], 1.6);
+  if (m.dead && s.age < 60) puff(at.x + rv(9) * size, at.y + 1, at.z + rv(8) * size, 1.5 * size, 0.8, '#ffcf6a', '#d9481c', [3, 12, rv(3)], 0.9);
 }
 function lower(s, dt, clock, x, z) {
   if (s.down < 0.12) return;
@@ -121,7 +122,7 @@ function lower(s, dt, clock, x, z) {
     n = Math.sin(s.m.heading);
   for (const b of s.boats) {
     const u = b.userData,
-      side = -s.lean * (s.m.hull.wide / 2 + 3 + u.off); // away from the side she leans to
+      side = u.side * (s.m.hull.wide / 2 + 3 + u.off);
     u.off += (u.far - u.off) * (1 - Math.exp(-0.08 * dt));
     const bx = x + c * u.along - n * side,
       bz = z + n * u.along + c * side,
