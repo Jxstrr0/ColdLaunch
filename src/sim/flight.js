@@ -1,0 +1,235 @@
+// How a missile flies and what the shore does about it. No drawing here. Every number is invented for play.
+import { part, weight } from '../data/weapons.js';
+import { spot, floorAt, watcher, gunners } from './land.js';
+// How far a build flies, flat and level, before it is too slow to hold itself up.
+export function reach(b) {
+  const d = part('fins', b.fins).drag,
+    burn = part('motor', b.motor).burn;
+  let v = 60,
+    x = 0,
+    t = 0;
+  const m = 32 + weight(b);
+  while (v > 46 && t < 90) {
+    v += ((t < burn ? 960 / m : 0) - 0.00108 * d * v * v) * 0.1;
+    x += v * 0.1;
+    t += 0.1;
+  }
+  return x;
+}
+// A missile just clear of the ship at x, z, already turned towards its target m.
+export function launch(m, build, { x, z, yaw = Math.atan2(spot(m)[2] - z, m.L - x) }) {
+  return {
+    m,
+    b: { ...build },
+    x,
+    y: 30,
+    z,
+    v: 42,
+    yaw,
+    pitch: 0.15,
+    t: 0,
+    fuel: part('motor', build.motor).burn,
+    hold: 32,
+    held: false,
+    dive: false,
+    lock: 0,
+    ph: Math.random() * 6,
+    hp: 1,
+    inc: [],
+    fired: 0,
+    wait: 0,
+    uses: part('gadget', build.gadget).uses || 0,
+    kick: 0,
+    bait: null,
+    end: null,
+    seen: false,
+    guns: null,
+    path: [],
+    ev: [],
+    peak: 0,
+  };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+  wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+export function use(f) {
+  if (!f.uses || f.end) return;
+  f.uses--;
+  if (f.b.gadget === 'kick') {
+    f.kick = 2.4;
+    f.ev.push('kick');
+  }
+  if (f.b.gadget === 'decoy') {
+    f.lock = 0;
+    f.bait = { x: f.x, y: f.y, z: f.z, t: 3 };
+    f.inc.forEach(i => (i.fooled = { x: f.x, y: f.y - 12, z: f.z }));
+    f.ev.push('decoy');
+  }
+}
+// Where the missile thinks the target is. The old camera is well off until it gets close.
+export function guess(f) {
+  const [x, y, z] = spot(f.m);
+  if (f.b.eye === 'sharp') return [x, y, z];
+  const d = Math.hypot(x - f.x, z - f.z),
+    e = Math.max(0, Math.min(1, (d - 180) / 900)) * 95;
+  return [
+    x + e * Math.sin(f.t * 0.5 + f.ph),
+    y + e * 0.12 * (1 + Math.sin(f.t * 0.8 + f.ph)),
+    z + e * Math.cos(f.t * 0.37 + f.ph * 2),
+  ];
+}
+// How far, how steep and which way from the missile to a site. lineTo is the one it was fired at.
+export const lineTo = f => away(f, f.m);
+export function away(f, m) {
+  const [tx, ty, tz] = spot(m),
+    h = Math.hypot(tx - f.x, tz - f.z);
+  return {
+    d: Math.hypot(h, f.y - ty),
+    flat: h,
+    down: Math.atan2(f.y - ty, h),
+    bear: Math.atan2(tz - f.z, tx - f.x),
+  };
+}
+// One small step. sx, sy are the finger: -1..1, right and up. Guidance (sim/guidance.js) feeds the same three inputs.
+export function step(f, dt, sx, sy, held) {
+  if (f.end) return;
+  const m = f.m,
+    fin = part('fins', f.b.fins),
+    G = floorAt(m, f.x, f.z),
+    T = lineTo(f);
+  f.t += dt;
+  const [gx, gy, gz] = guess(f),
+    old = f.b.eye !== 'sharp',
+    drift = old ? 0.07 * Math.sin(f.t * 0.9 + f.ph) : 0;
+  let wp,
+    wy = Math.atan2(gz - f.z, gx - f.x) + drift;
+  if (f.dive) {
+    wp = -Math.atan2(f.y - gy, Math.hypot(gx - f.x, gz - f.z));
+    wy -= drift;
+  } else if (held) {
+    wp = Math.sign(sy) * Math.pow(Math.abs(sy), 1.25) * 1.2;
+    wp = Math.max(wp, -0.06 - Math.max(0, f.y - G - 6) * 0.007); // eases off near the ground
+    wy = f.x > m.L ? f.yaw : wy + sx * 1.0;
+    f.hold = f.y + Math.sin(f.pitch) * 8;
+  } else {
+    let h = f.hold;
+    if (f.b.gadget === 'hug' && f.y - G < 75) {
+      let g = 0;
+      for (let k = 0; k < 6; k++)
+        g = Math.max(g, floorAt(m, f.x + Math.cos(f.yaw) * k * 34, f.z + Math.sin(f.yaw) * k * 34) - k * 2);
+      h = f.hold = g + 13;
+    }
+    wp = clamp((h - f.y) * 0.035, -0.5, 0.75) + drift * 0.45;
+  }
+  const mx = fin.turn * clamp(f.v / 95, 0.35, 1.25) * dt,
+    dp = clamp(wp - f.pitch, -mx, mx),
+    dy = clamp(wrap(wy - f.yaw), -mx, mx);
+  f.pitch = clamp(f.pitch + dp, -1.5, 1.35);
+  f.yaw += dy;
+  const mass = 32 + weight(f.b) - (1 - Math.max(0, f.fuel) / part('motor', f.b.motor).burn) * 8,
+    air = Math.exp(-f.y / 1100);
+  let F = 0;
+  if (f.fuel > 0) {
+    F = 960;
+    f.fuel -= dt;
+    if (f.fuel <= 0) f.ev.push('out');
+  }
+  if (f.kick > 0) {
+    F += 4700;
+    f.kick -= dt;
+  }
+  f.v +=
+    (F / mass - 0.00108 * fin.drag * f.v * f.v * air - 9 * Math.sin(f.pitch)) * dt -
+    (Math.abs(dp) + Math.abs(dy)) * f.v * 0.1;
+  if (f.v < 30) {
+    f.v = 30;
+    f.pitch = Math.max(-1.5, f.pitch - 1.6 * dt);
+    f.stall = (f.stall || 0) + dt;
+  }
+  const c = Math.cos(f.pitch);
+  f.x += f.v * c * Math.cos(f.yaw) * dt;
+  f.y += f.v * Math.sin(f.pitch) * dt;
+  f.z += f.v * c * Math.sin(f.yaw) * dt;
+  f.peak = Math.max(f.peak, f.y);
+  // radar: a moment to notice you, then missiles
+  const { floor: S, by } = watcher(m, f.x, f.z);
+  f.floor = S;
+  f.seen = f.y > S;
+  f.lock = clamp(f.lock + (f.seen ? dt / 1.7 : -dt / 1.1), 0, 1);
+  f.wait -= dt;
+  if (by && f.lock >= 1 && f.wait <= 0 && f.fired < (by.most || 6) && (by === m ? T : away(f, by)).d > 260) {
+    const [x, y, z] = spot(by);
+    f.inc.push({ x: x - 24, y: y + 4, z: z + 30, dx: -0.55, dy: 0.83, dz: 0, t: 0 });
+    f.fired++;
+    f.wait = 3.4;
+    f.ev.push('sam');
+  }
+  for (const i of f.inc) {
+    const g = i.fooled || (f.lock < 0.25 ? null : f);
+    i.t += dt;
+    const sp = Math.min(185, 60 + i.t * 90);
+    if (g) {
+      const lead = i.fooled ? 0 : Math.min(2, Math.hypot(f.x - i.x, f.y - i.y, f.z - i.z) / (sp + f.v)),
+        ax = g.x + (i.fooled ? 0 : f.v * c * Math.cos(f.yaw) * lead) - i.x,
+        ay = g.y + (i.fooled ? 0 : f.v * Math.sin(f.pitch) * lead) - i.y,
+        az = g.z + (i.fooled ? 0 : f.v * c * Math.sin(f.yaw) * lead) - i.z,
+        n = Math.hypot(ax, ay, az) || 1,
+        k = Math.min(1, 1.9 * dt);
+      i.dx += (ax / n - i.dx) * k;
+      i.dy += (ay / n - i.dy) * k;
+      i.dz += (az / n - i.dz) * k;
+      const q = Math.hypot(i.dx, i.dy, i.dz);
+      i.dx /= q;
+      i.dy /= q;
+      i.dz /= q;
+    }
+    i.x += i.dx * sp * dt;
+    i.y += i.dy * sp * dt;
+    i.z += i.dz * sp * dt;
+    if (Math.hypot(i.x - f.x, i.y - f.y, i.z - f.z) < 9) {
+      i.dead = true;
+      return finish(f, 'shot');
+    }
+    if (
+      i.t > 11 ||
+      i.y < floorAt(m, i.x, i.z) ||
+      (i.fooled && Math.hypot(i.x - i.fooled.x, i.y - i.fooled.y, i.z - i.fooled.z) < 10)
+    ) {
+      i.dead = true;
+      f.ev.push('pop');
+      f.popAt = [i.x, i.y, i.z];
+    }
+  }
+  f.inc = f.inc.filter(i => !i.dead);
+  if (f.bait && (f.bait.t -= dt) < 0) f.bait = null;
+  // guns: hate them slow and flat, cannot aim straight up, cannot shoot through a hill
+  f.guns = null;
+  for (const g of gunners(m)) {
+    const [gx, , gz] = spot(g),
+      A = g === m ? T : away(f, g);
+    if (A.d >= 440 || f.x >= gx + 30) continue;
+    let clear = true;
+    for (let i = 1; i < 6; i++) {
+      const t = i / 6;
+      if (floorAt(m, gx + (f.x - gx) * t, gz + (f.z - gz) * t) > 14 + (f.y - 14) * t) clear = false;
+    }
+    if (!clear) continue;
+    f.guns = g;
+    f.hp -= dt * g.guns * 0.5 * (105 / f.v) ** 2 * (A.down > 0.85 ? 0.12 : A.down > 0.6 ? 0.5 : 1);
+    if (f.hp <= 0) return finish(f, 'guns');
+  }
+  if (!f.path.length || f.t - f.path.at(-1).t > 0.15) f.path.push({ t: f.t, x: f.x, y: f.y, z: f.z, s: S });
+  if (T.d < 13 || (T.flat < 15 && f.y < 15)) {
+    const steep = -f.pitch;
+    f.angle = steep * 57.3;
+    if (m.armour && f.b.head !== 'heavy') return finish(f, 'light');
+    if (m.armour && steep < 0.75) return finish(f, 'flat');
+    return finish(f, 'hit');
+  }
+  if (f.y <= G + 1) return finish(f, f.stall ? 'slow' : 'ground');
+  if (f.x > m.L + 420 || f.t > 75 || Math.abs(f.z - (m.z || 0)) > 900) return finish(f, 'missed');
+}
+function finish(f, why) {
+  f.end = why;
+  f.path.push({ t: f.t, x: f.x, y: f.y, z: f.z, s: f.floor });
+  f.ev.push('end');
+}
