@@ -1,7 +1,8 @@
 // The ship's own guns. Every number is invented for play.
 // speed: metres a second. spread: how far shells wander, in radians. life: seconds before a shell burns out.
 // heat: how much one shell adds (1 is too hot to fire). cool: how much is lost a second. turn: radians a second.
-// down, up: how far the barrels tip. arc: how far a mount turns either side of where it faces.
+// down, up: how far the barrels tip. arc: how far a mount turns either side of where it faces,
+// unless something aboard is in its way (data/ships.js).
 export const GUNS = {
   twin: {
     name: 'Twin autocannon',
