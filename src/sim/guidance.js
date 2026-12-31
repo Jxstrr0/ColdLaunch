@@ -36,7 +36,8 @@ export const searching = f => f.stage > 2 && !f.mark;
 export const PACE = 140; // roughly how fast a long shot goes, metres a second
 // A plan for a shot at m. Say where it is fired from and a long shot gets a sensible first draft: ahead of a ship under way,
 // and in through the mouth of the inlet for anything ashore, because behind the hills it would see nothing until too late.
-export function planFor(m, way = 'low', from) {
+// Say what else is known to be there and it keeps its eye shut until it is past anything that lies on the way.
+export function planFor(m, way = 'low', from, others = []) {
   const plan = { way, points: [], dest: { ...(m.report || { x: m.L, z: spot(m)[2] }) }, wake: 1300 },
     d = plan.dest;
   if (!from) return plan;
@@ -45,6 +46,15 @@ export function planFor(m, way = 'low', from) {
     d.x += Math.cos(m.heading) * ahead;
     d.z += Math.sin(m.heading) * ahead;
   } else if (from.x < MOUTH - 2000) plan.points.push({ x: MOUTH, z: river(m, MOUTH) });
+  const last = plan.points.at(-1) || from,
+    L = gap(last, d);
+  for (const o of others) {
+    if (o === m) continue;
+    const p = o.report || { x: o.L, z: spot(o)[2] },
+      short = ((p.x - d.x) * (last.x - d.x) + (p.z - d.z) * (last.z - d.z)) / L, // how far before the destination it lies
+      aside = Math.abs((p.x - d.x) * (last.z - d.z) - (p.z - d.z) * (last.x - d.x)) / L;
+    if (short > 300 && aside < 500) plan.wake = clamp(Math.floor((short - 100) / 100) * 100, 500, plan.wake);
+  }
   return plan;
 }
 
@@ -52,6 +62,7 @@ export function planFor(m, way = 'low', from) {
 export function brief(f, plan) {
   f.plan = plan || planFor(f.m, f.m.armour ? 'top' : 'low'); // concrete only gives way from above
   f.leg = 0;
+  f.sent = f.m; // what you fired it at. It may pick something else when it gets there
   if (f.stage === 2) {
     // An autopilot is always a bit off to one side. Seeing that and correcting it is your job.
     const side = Math.random() < 0.5 ? -1 : 1,

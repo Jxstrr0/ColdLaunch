@@ -36,11 +36,11 @@ export function along(from, plan, step = 90) {
 
 export function openChart(el, { run, site, build, most = 1 }, done) {
   const ship = { x: run.ship.x, z: run.ship.z },
-    plan = planFor(site, site.armour ? 'top' : 'low', ship),
+    shown = run.sites.filter(m => !m.dead && !m.hidden),
+    plan = planFor(site, site.armour ? 'top' : 'low', ship, shown),
     far = reach(build),
     see = part('eye', build.eye).see,
-    pack = stageOf(build) === 4,
-    shown = run.sites.filter(m => !m.dead && !m.hidden);
+    pack = stageOf(build) === 4;
   const added = [...plan.points]; // turns in the order they were put down, for taking them back
   let n = Math.min(most, pack ? 2 : 1),
     grab = null;
