@@ -69,7 +69,7 @@ function frame(dt, draw = true) {
   run.ev.length = 0;
   W.shine(run.ship.x, 0, run.ship.z);
   W.tick(dt, run.ship, [], cam, run, R.domElement.height);
-  if (draw) R.render(W.scene, cam);
+  if (draw) W.prepare(R), R.render(W.scene, cam);
   if (!run.threats.length && !run.coming.length && (quiet += dt) > 4) (quiet = 0), again();
   return { t: run.t, threats: run.threats.map(q => [q.kind, Math.round(q.d), Math.round(q.y)]), gun: [run.gun.mount, run.gun.rounds, run.gun.hot], hull: run.hull };
 }

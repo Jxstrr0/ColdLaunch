@@ -152,7 +152,7 @@ function build() {
     trees.push({ x: at.x + x * c - z * s, y: y - 0.3, z: at.z + x * s + z * c, kind, high: 8 + rnd() * 8, turn: rnd() * 6.3, tint: 1.05 + rnd() * 0.65 });
   }
   woods = grow(scene, trees);
-  shelter(at.x - 95 * s, at.z + 95 * c, 250);
+  shelter(at.x - 95 * s, at.z + 95 * c, 250, [at.x - edge * s, at.z + edge * c, s, -c]);
   port.visible = true;
 }
 // After dark: a glow round every lamp and a pool of light under it, and people still up in some of the rooms.

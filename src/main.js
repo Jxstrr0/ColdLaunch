@@ -64,6 +64,7 @@ function rattle(dt) {
   frame.el.querySelector('#station').style.transform = k ? `translate(${by()}px, ${by()}px)` : '';
 }
 function draw() {
+  W.prepare(R);
   R.render(W.scene, cam);
   tv.draw(R, W.scene, () => (W.around(tv.cam), () => W.around(cam)));
 }
