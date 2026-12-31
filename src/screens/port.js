@@ -25,8 +25,13 @@ export const port = {
     if (!mission) return noMore();
     if (mission.act.first && mission.act.n > 1 && !game.replay && save.story.act !== mission.act.n) return go(leap);
     const had = save.lab.own.length;
-    for (const g of mission.grants || []) grant(save.lab, g); // the story hands these over
-    const extras = save.lab.own.slice(had).map(id => node(id).name);
+    const back = []; // what you had already built yourself: the story brings another, so its data comes back
+    for (const g of mission.grants || []) {
+      const n = grant(save.lab, g); // the story hands these over
+      if (n) back.push(`${node(g).name}, ${n} data back`);
+    }
+    const extras = save.lab.own.slice(had).map(id => node(id).name),
+      news = (extras.length ? `<p><b>New aboard:</b> ${extras.join(', ')}</p>` : '') + (back.length ? `<p><b>You had already built this:</b> ${back.join('. ')}</p>` : '');
     keep();
     const far = closest(mission);
     game.run = startRun(mission, loadFor(mission.ship, far), { fit: save.lab.own });
@@ -49,17 +54,17 @@ export const port = {
     warm();
     ashore();
     if (newcomer()) return castOff(mission);
-    mission.port?.length ? scene(mission, extras) : briefing(mission, extras);
+    mission.port?.length ? scene(mission, news) : briefing(mission, news);
   },
   camera(dt, t) {
     aroundShip(1.02 + Math.sin(t * 0.12) * 0.2 + orbit.a, 78, 21);
   },
 };
 const next = label => `<button class="con-key red" id="next">${label}</button>`;
-function scene(m, extras) {
+function scene(m, news) {
   sheet(`<h1 class="con-plate">${m.title}</h1>${talk(m.port, PEOPLE)}`, next('Briefing'));
   voice.read(m.port);
-  on('#next', () => briefing(m, extras));
+  on('#next', () => briefing(m, news));
 }
 // The very first time: why we are here, and straight to sea. The first missile is loaded and in reach.
 function castOff(m) {
@@ -67,10 +72,10 @@ function castOff(m) {
   voice.read(m.brief.lines);
   on('#next', setSail);
 }
-// extras: names of what the story has just handed over
-function briefing(m, extras) {
+// news: what the story has just handed over, ready to show
+function briefing(m, news) {
   sheet(
-    `<h1 class="con-plate">${m.title}</h1><p class="where">${m.brief.place}</p>${extras.length ? `<p><b>New aboard:</b> ${extras.join(', ')}</p>` : ''}
+    `<h1 class="con-plate">${m.title}</h1><p class="where">${m.brief.place}</p>${news}
     <div class="con-screen chart"><canvas id="map" role="img" aria-label="Chart of the coast, the ship's route and the targets"></canvas></div>
     ${talk(m.brief.lines, PEOPLE)}
     <h2>What we know</h2>

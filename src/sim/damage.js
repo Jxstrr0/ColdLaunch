@@ -52,7 +52,7 @@ function knockOut(run, at, [a, b]) {
     .sort((p, q) => p[0] - q[0])[0]?.[1];
   // never the last hatch she has: you can always shoot back
   if (!o || (o.kind === 'hatch' && run.hatches.filter(h => h.state === 'ready').length < 2)) return;
-  o.left = o.need = rnd(a, b);
+  o.left = o.need = rnd(a, b) * (run.fit.includes('parties') ? 0.5 : 1);
   if (o.kind === 'hatch') run.hatches[o.i].state = 'out';
   if (o.kind === 'gun') run.gun.mounts[o.i].out = true;
   run.damage.out.push(o);
