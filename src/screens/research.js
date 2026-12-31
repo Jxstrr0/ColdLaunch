@@ -30,7 +30,7 @@ export function openResearch(el, lab, onClose, onLearn = () => {}) {
     if (!pick) return '<p class="rs-hint">Tap a part to see what it does and what it needs.</p>';
     const p = node(pick),
       c = canLearn(lab, pick),
-      why = c.own ? (p.slot === 'ship' ? 'It is fitted.' : 'You have this. Fit it in the workshop.') : c.why;
+      why = c.own ? (p.slot === 'ship' ? 'It is fitted.' : 'You have this. Fit it when you load a hatch.') : c.why;
     return `<div><b>${p.name}</b><p>${p.say}.${p.beats ? ` <span>Answers: ${p.beats.toLowerCase()}.</span>` : ''}</p>
       ${why ? `<p class="rs-why">${why}</p>` : ''}${lab.hints.includes(pick) && !c.own ? '<p class="rs-why">Losing that missile taught you something, so this costs less.</p>' : ''}</div>
       ${c.own ? '' : `<button class="con-key red" id="rs-learn" ${c.ok ? '' : 'disabled'}>Research<small>${c.cost} data</small></button>`}`;

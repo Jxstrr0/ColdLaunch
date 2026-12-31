@@ -1,6 +1,6 @@
 // The gun's station on the ship's console: the live view above, the gun's controls below.
 // Hold a finger down to fire and drag to aim, on the thumb pad or on the view itself. Lift it, and the crew swings the gun
-// roughly towards whatever comes next. Ships with air defence missiles also get a key to hold them or let the crew launch,
+// roughly towards whatever comes next. Ships with interceptors also get a key to hold them or let the crew launch,
 // and tapping a threat on the scope spends one on it.
 //
 //   const gun = makeGunStation(el, { view })   once. el: where the controls go. view: the element over the 3D picture.
@@ -89,7 +89,7 @@ export function makeGunStation(el, { view }) {
   });
   addEventListener('keyup', e => keys.delete(e.key));
   addEventListener('blur', () => keys.clear());
-  // The crew's air defence missiles: let them launch, or save them.
+  // The crew's interceptors: let them launch, or save them.
   $('.cover').onclick = () => run && (run.cover.free = !run.cover.free);
   // Tap near a blip to pick it, and spend one of those on it if there are any.
   scope.onclick = e => {
@@ -198,7 +198,7 @@ export function makeGunStation(el, { view }) {
       b.hidden = !v;
       b.classList.toggle('on', C.free && +n > 0 && !radarOut(run));
       b.setAttribute('aria-pressed', C.free);
-      b.innerHTML = `${n > 0 ? word : 'None left'}<small>${n} air defence</small>`;
+      b.innerHTML = `${n > 0 ? word : 'None left'}<small>${n} interceptor${n === 1 ? '' : 's'}</small>`;
     });
     let see = false;
     if (q) {
