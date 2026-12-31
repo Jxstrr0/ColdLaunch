@@ -1,6 +1,6 @@
-# Ships made in Blender
+# Ships and shore targets made in Blender
 
-The ships are built by script, with no window open. To set up once (Python 3.13):
+They are built by script, with no window open. To set up once (Python 3.13):
 
     python3.13 -m venv /tmp/blender && /tmp/blender/bin/pip install bpy==5.3.1 pillow scipy
 
@@ -12,13 +12,19 @@ Then, for a ship described in `boat.py`:
     $B tools/blender/export.py boat    # writes assets/models/boat.glb
     node tools/shiplook.mjs /tmp/look  # pictures in the game's own sea
 
+The shore targets go the same way, with `shore` in place of `boat`, and `node tools/shiplook.mjs /tmp/look 1 shore` shows
+each one from outside, through the crude camera and after a hit. `ground.py` makes the two ground pictures.
+
 Changing only the paint? Skip `bake.py`. `look.py` makes quick pictures without the game.
 
 | File | What it does |
 |---|---|
 | `shapes.py` | Boxes, tubes, hull shapes, railings. Shared by every ship. |
 | `boat.py` | The player's boat: its shape, moving parts and markings. |
-| `bake.py`, `paint.py`, `export.py` | Shared by every ship. Give them the ship's file name. |
+| `shore.py` | Every shore target, its wreck, and the trucks, tents and towers around it. |
+| `ground.py` | The worn ground under a target, and the scorch mark after a hit. |
+| `bake.py`, `paint.py`, `export.py` | Shared by everything. Give them the ship's file name, or `shore`. `bake.py shore --shape` stops at the bare shape. |
+| `look_plots.py` | A sheet of small pictures, one for each shore piece. Faces seen from behind come out red. |
 
 ## Rules for a ship
 
@@ -28,6 +34,15 @@ Changing only the paint? Skip `bake.py`. `look.py` makes quick pictures without 
 - One set of pictures for the whole ship: colour 2048, roughness and shade 1024, dents 1024, all WebP.
 - The boat is about 16,000 triangles and 1.8 MB. It draws in 12 pieces.
 - No real ship names, numbers or flags.
+
+## Rules for a shore target
+
+- The same metres, with the sea and the missile coming from -x, so every target faces -x. The ground is y = 0.
+- A target is one node with its wreck beside it, named `<target>_wreck` (`radar_post` has `radar_wreck`). Parts that move
+  sit inside it: `dish`, `tracker`, `jam_head`. The flak gun is `aagun`, then `aagun_turn`, then `aagun_tip`.
+- In the file the pieces stand on a grid, well apart. The game puts each one where it belongs.
+- Which target gets which model: `lookOf` in `src/world/coast.js`. A mission can pick one with `look: 'coastgun'`.
+- Military sites only, and nobody in sight. All 34 pieces share one set of pictures: about 39,000 triangles and 3.7 MB.
 
 ## The cruiser and the target ships
 
