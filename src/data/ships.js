@@ -19,8 +19,8 @@ export const SHIPS = {
     // Four short and six long in the foredeck, front to back in the model: hatch_0 is nearest the bridge.
     hatches: [
       ...Array.from({ length: 10 }, (_, i) => ({ x: 34 + (i >> 1) * 3.3, z: i % 2 ? 1.75 : -1.75, long: i > 3 })),
-      { x: 38, z: -7.1, long: true, tube: true },
-      { x: 38, z: 7.1, long: true, tube: true },
+      { x: 34 + 3.3, z: -7.1, long: true, tube: true },
+      { x: 34 + 3.3, z: 7.1, long: true, tube: true },
     ],
     gun: 'twin',
     mounts: [

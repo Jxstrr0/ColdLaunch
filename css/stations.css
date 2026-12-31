@@ -32,6 +32,9 @@
 .ms-hatches small { display: block; margin-top: 2px; font: 700 12px/1 'PT Sans', Arial, sans-serif; }
 .ms-hatches .long { background: linear-gradient(#fff4, #0000 30%), #c65a42; color: #fff; }
 .ms-hatches .on { background: radial-gradient(ellipse at 50% 40%, #ffe3a6, var(--amber) 80%); color: var(--ink); box-shadow: inset 0 2px 3px #7a4300aa, 0 0 0 2px #14100e, 0 0 12px 2px #ffb44da0; }
+/* A bigger ship has more hatches, so the keys run further aft and leave the range to the dial. */
+.ms-hatches.many { inset: 11% 24% 11% 2%; gap: 8px 5px; }
+.ms-hatches.many small { display: none; }
 /* An open hatch is a black hole with its lid thrown back. An empty one stays open. */
 .ms-hatches .opening, .ms-hatches .empty { color: #a99c86; background: #0d0c0b; box-shadow: inset 0 6px 9px #000, 0 -5px 0 -1px #8f9a94, 0 0 0 2px #14100e; cursor: default; }
 .ms-hatches .opening { background: radial-gradient(ellipse at 50% 60%, #ffcf7a, #b5480f 55%, #140a05); color: #fff; }

@@ -16,13 +16,16 @@ const DECK = `<svg class="deck" viewBox="0 0 200 100" preserveAspectRatio="none"
 // act: fire(hatch, target) sends one off and says true if it went; refit() and home() are the other two keys.
 // What is picked is in game.target and game.hatch.
 export function missileStation(el, run, act) {
-  const cols = [...new Set(run.hatches.map(h => h.x))].sort((a, b) => a - b),
-    rows = [...new Set(run.hatches.map(h => h.z))].sort((a, b) => a - b);
+  // Two rows, port and starboard. The cruiser's side tubes get a column of their own at the back, or the keys get too small.
+  const col = h => (h.tube ? 0 : h.x),
+    row = h => Math.sign(h.z),
+    cols = [...new Set(run.hatches.map(col))].sort((a, b) => a - b),
+    rows = [...new Set(run.hatches.map(row))].sort((a, b) => a - b);
   el.className = 'ms';
   el.innerHTML = `
     <div class="ms-targets" role="group" aria-label="Target"></div>
     <div class="ms-mid">
-      <div class="ms-board">${DECK}<div class="ms-hatches" role="group" aria-label="Hatch" style="grid-template:repeat(${rows.length},minmax(0,1fr))/repeat(${cols.length},minmax(0,1fr))"></div></div>
+      <div class="ms-board">${DECK}<div class="ms-hatches${cols.length > 4 ? ' many' : ''}" role="group" aria-label="Hatch" style="grid-template:repeat(${rows.length},minmax(0,1fr))/repeat(${cols.length},minmax(0,1fr))"></div></div>
       <div class="range"></div>
     </div>
     <div class="ms-act"><button class="con-key" id="home">Head home<small>End the run</small></button><button class="con-key" id="refit">Refit<small></small></button><button id="fire">Fire<small></small></button></div>`;
@@ -30,7 +33,7 @@ export function missileStation(el, run, act) {
   $('.ms-hatches').innerHTML = run.hatches
     .map(
       h =>
-        `<button data-h="${h.i}" style="grid-area:${rows.indexOf(h.z) + 1}/${cols.indexOf(h.x) + 1}">${h.i + 1}<small></small></button>`,
+        `<button data-h="${h.i}" style="grid-area:${rows.indexOf(row(h)) + 1}/${cols.indexOf(col(h)) + 1}">${h.i + 1}<small></small></button>`,
     )
     .join('');
   const hatches = [...$('.ms-hatches').children],
