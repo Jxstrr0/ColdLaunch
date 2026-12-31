@@ -4,7 +4,6 @@ import { $, sheet, on } from '../ui.js';
 import { circle } from '../camera.js';
 import { floorAt, spot } from '../sim/land.js';
 import { WHY, side, verdict } from '../charts.js';
-import { puff } from '../world/index.js';
 import { tumble, forget } from '../show.js';
 import { armed } from '../sim/mission.js';
 import { bridge } from './bridge.js';
@@ -27,11 +26,6 @@ export const after = {
     t += dt;
     game.slow = t < 1.5 ? 0.35 : 0.8;
     tumble(f, dt * game.slow, floorAt(f.m, f.x, f.z));
-    if (f.end === 'hit' && Math.random() < 0.3) {
-      const [x, , z] = spot(f.m),
-        r = () => (Math.random() - 0.5) * 16;
-      puff(x + r(), 9, z + r(), 1.6, 3, '#4a433c', '#a39b8d', [2, 9, 0], 2.4);
-    }
     if (card) return;
     const others = game.run.flights;
     if (others.length ? t > 2 : t > 3.4) others.length ? go(bridge, others[0]) : why();

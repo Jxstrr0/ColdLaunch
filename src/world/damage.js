@@ -1,11 +1,11 @@
 // What damage looks like on your own ship: scars where she was hit, fires that burn down, smoke while she is in a bad way,
 // a lean, and the rafts going away if she is lost. What it does to the mission is in sim/damage.js.
 import * as T from 'three';
-import { scene, rv } from './kit.js';
+import { scene } from './kit.js';
 import { ship, hurt, kit } from './ship.js';
 import { marks, MOST } from './scars.js';
 import { lower } from './ships.js';
-import { puff } from './fx.js';
+import { pyre } from './fx.js';
 
 const FIRES = 3, // the most that burn at once. The newest do
   ray = new T.Raycaster(),
@@ -81,11 +81,7 @@ export function tick(dt, run, clock) {
 }
 // fierce: 1 is a fresh fire, 0 or less is out. smoking: keeps on giving smoke after that.
 function burn(h, fierce, smoking, dt, big) {
-  if (fierce <= -0.5 && !smoking) return;
-  const k = (h.big ? 1 : 0.6) * big ** 0.4;
-  for (h.puff = (h.puff || 0) - dt; h.puff < 0; h.puff += fierce > 0 ? 0.09 : 0.2) {
-    const at = woundAt(h);
-    puff(at.x + rv(2) * k, at.y + 1, at.z + rv(2) * k, (0.8 + Math.max(0, fierce) * 0.7) * k, 2.6, '#211e1c', '#69645e', [5 + rv(3), 7 + rv(3), rv(3)], 1.7);
-    if (fierce > 0) puff(at.x + rv(2.4) * k, at.y + 0.3, at.z + rv(2.4) * k, (0.5 + fierce * 0.6) * k, 0.55, '#ffd27a', '#d9481c', [1.5, 5 + fierce * 3, rv(1.5)], 0.8);
-  }
+  if (fierce <= 0 && !smoking) return;
+  const at = woundAt(h);
+  pyre((h.fire ||= {}), dt, at.x, at.y + 0.3, at.z, (h.big ? 0.26 : 0.15) * Math.sqrt(big), Math.max(0.05, fierce));
 }

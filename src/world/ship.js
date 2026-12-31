@@ -7,7 +7,7 @@ import { scene, mesh, box, cyl, std, rnd, seed, dark, red, pale, hullGrey, grey,
 import { SHIPS } from '../data/ships.js';
 import { heightAt, ride, wake } from './sea.js';
 import { span } from './sky.js';
-import { puff } from './fx.js';
+import { emit } from './smoke.js';
 import { loader } from './models.js';
 import { scarred } from './scars.js';
 export const ship = new T.Group();
@@ -49,7 +49,8 @@ const V = new T.Vector3(),
   sit = { y: 0, pitch: 0, roll: 0 };
 /** What damage does to how she lies: lean to starboard and nose up in radians, down in metres. Set by damage.js. */
 export const hurt = { lean: 0, nose: 0, down: 0 };
-let last = 0;
+let last = 0,
+  dipped = 0;
 export function place({ x, z, heading }, moved, clock) {
   // She heaves and rolls on the waves under her, but heavily: a hull this long doesn't follow every bump.
   const { long = 72, wide = 12 } = kit,
@@ -64,26 +65,25 @@ export function place({ x, z, heading }, moved, clock) {
   ship.rotation.set(sit.roll + hurt.lean, -heading, sit.pitch + hurt.nose);
   wake(x, z, heading, moved, long, wide);
   aboard.radars.forEach((r, i) => (r.rotation.y = clock * [1.6, -0.9, 0.35, 0.5][i]));
-  const wash = (x, y, z, r, life, c0, c1, up, side, grow) => {
-    from(x, y, z, V);
-    puff(
-      V.x,
-      V.y + heightAt(V.x, V.z, clock),
-      V.z,
-      r,
-      life,
-      c0,
-      c1,
-      [-Math.sin(heading) * side, up, Math.cos(heading) * side],
-      grow,
-    );
+  // Spray: low and steady at the bow, white water astern, and a burst thrown up when she puts her nose into a wave.
+  const wash = (x, y, z, r, life, up, side, grow, cover) => {
+    from(x, 0, z, V);
+    const h = heightAt(V.x, V.z, clock);
+    emit({ x: V.x, y: h + y, z: V.z, r, life, c: '#eaf0f0', to: '#cddadb', v: [-Math.sin(heading) * side, up, Math.cos(heading) * side], grow, cover, drag: 2.4, from: 13 + Math.random() * 9, floor: h - 0.3 });
   };
-  const bow = kit.stem || 37;
+  const bow = kit.stem || 37,
+    any = Math.random;
   for (const k of big > 1.5 ? [-1, 1, -1, 1] : [-1, 1])
-    if (Math.random() < moved * 0.95)
-      wash(bow, 0.5, k * 1.5, 0.8, 1.1, '#ffffff', '#c9d6d6', 1.2 + Math.random() * big, k * 6, 1.2);
-  if (Math.random() < moved * 0.55)
-    wash(2 - long / 2, 0.4, (Math.random() - 0.5) * wide * 0.7, 1.4, 1.8, '#eef4f2', '#b9c8c8', 1, 0, 1.4);
+    if (any() < moved * 0.95) wash(bow - any() * 5, 0.4, k * (1.2 + any()), 0.6 + any() * 0.4, 0.9 + any() * 0.5, 2 + any() * 3 * big, k * (6 + any() * 3), 2.2, 0.42);
+  if (any() < moved * 0.4) wash(2 - long / 2, 0.2, (any() - 0.5) * wide * 0.7, 1, 1.5, 1, 0, 1.6, 0.4);
+  from(bow, 0, 0, V);
+  const dip = heightAt(V.x, V.z, clock) - (sit.y + Math.sin(sit.pitch) * bow);
+  if (dip > 1.1 && dipped <= 1.1 && moved > 0)
+    for (let i = 0; i < 12; i++) {
+      const k = i % 2 ? 1 : -1;
+      wash(bow - 1 - any() * 6, 0.5, k * 1.8, 0.7 + any() * 0.7, 1.2 + any() * 0.9, 5 + any() * 8, k * (5 + any() * 9), 2.2, 0.7);
+    }
+  dipped = dip;
 }
 {
   seed(77);

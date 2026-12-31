@@ -1,4 +1,5 @@
 // Turns what happens in a mission into things you see and hear: hatches, launches, missiles in the air, bangs, radio.
+import { Vector3 } from 'three';
 import * as W from './world/index.js';
 import * as A from './audio.js';
 import { land, spot } from './sim/land.js';
@@ -12,6 +13,7 @@ import { hear } from './screens/bridge.js';
 
 const rnd = k => (Math.random() - 0.5) * k,
   loading = new Set(), // hatches with a spare on its way in
+  V = new Vector3(),
   seenBy = new Map(); // a launch or a flight -> { m: its missile, ... }
 export const rollOf = f => seenBy.get(f)?.roll || 0;
 export const meshOf = f => seenBy.get(f)?.m;
@@ -51,6 +53,7 @@ function lift(run, l, dt) {
   if (!s) seenBy.set(l, (s = { m: W.makeMissile(l.h.b) })), (s.m.group.visible = false);
   W.hatch(i, Math.min(1, t / 0.45));
   if (t > 0.1 && !s.clank) (s.clank = true), A.hatch(run.ship);
+  if (t > 0.12 && t < LAUNCH.pop + 0.9) W.launch.breath(s, dt, W.hatchAt(i));
   if (!l.from) return;
   const p = l.from,
     y0 = (s.y0 ??= W.hatchAt(i).y),
@@ -59,31 +62,22 @@ function lift(run, l, dt) {
     up = Math.min(1, (t - LAUNCH.pop) / 1.05),
     tip = Math.min(1, Math.max(0, (t - 1.65) / 0.5)),
     go = Math.max(0, t - LAUNCH.light),
-    cloud = (n, r, y, v) => {
-      for (let k = 0; k < n; k++)
-        W.puff(p.x + rnd(2), y, p.z + rnd(2), r, 1.7, '#ffffff', '#c9c6bd', [rnd(v), Math.random() * v * 0.8, rnd(v)], 1.9);
-    };
+    tube = W.hatchTube(i),
+    h = tube ? (s.h ??= -W.ship.rotation.y) : l.bear; // a side tube throws it ahead of the ship
   if (!s.out) {
     s.out = s.m.group.visible = true;
     A.eject(p);
-    cloud(30, 1.3, 7, 22);
+    W.launch.eject(W.hatchAt(i), tube ? [Math.cos(h) * 0.97, 0.26, Math.sin(h) * 0.97] : [0, 1, 0]);
     feel.quake = 0.25;
-  }
-  if (go > 0 && !s.lit) {
-    s.lit = true;
-    A.light(p);
-    feel.quake = 0.5;
-    cloud(12, 1.2, 29, 16);
   }
   const far = go * go * 62,
     x = p.x + bx * far,
     z = p.z + bz * far,
     y = y0 + 1 + (30 - y0) * (1 - (1 - up) ** 2) - (up === 1 && !go ? (t - 1.8) * 2 : 0);
   const ease = tip * tip * (3 - 2 * tip);
-  if (W.hatchTube(i)) {
+  if (tube) {
     // out of a side tube: thrown ahead of the ship, nose a little up, then round to the target
-    const h = (s.h ??= -W.ship.rotation.y),
-      out = 26 * (1 - (1 - up) ** 2) * (1 - Math.min(1, go)),
+    const out = 26 * (1 - (1 - up) ** 2) * (1 - Math.min(1, go)),
       turn = Math.atan2(Math.sin(l.bear - h), Math.cos(l.bear - h));
     s.m.group.position.set(x + Math.cos(h) * out, y, z + Math.sin(h) * out);
     s.m.group.rotation.set(0, -(h + turn * ease), (Math.PI / 12 + Math.sin(up * Math.PI) * 0.35) * (1 - ease) + 0.12 * ease);
@@ -92,20 +86,32 @@ function lift(run, l, dt) {
     s.m.group.rotation.set(0, -l.bear, Math.PI / 2 - ease * (Math.PI / 2 - 0.12));
   }
   s.m.fold(1 - Math.min(1, Math.max(0, (up - 0.35) / 0.4))); // fins snap out once it's clear of the hatch
-  s.m.burn(go > 0 ? 1.7 : 0);
-  if (up < 1 && Math.random() < dt * 40) W.puff(p.x, y - 5, p.z, 0.9, 1.4, '#ffffff', '#cfcbc0', [0, -3, 0], 1.8);
-  if (go > 0)
-    for (let k = 0; k < 2; k++) {
-      const b = 6 + Math.random() * 5,
-        v = rnd(5);
-      W.puff(x - bx * b, y, z - bz * b, 1.1, 1.8, '#fff3dc', '#c9c1b2', [-12 * bx - v * bz, 0, -12 * bz + v * bx], 1.9);
-    }
+  s.m.burn(go > 0 ? 1.7 + Math.max(0, 0.9 - go * 2) : 0);
+  s.m.glare();
+  // Where its two ends are, and which way its fire points.
+  const g = s.m.group,
+    back = V.set(-1, 0, 0).applyQuaternion(g.quaternion).toArray(),
+    at = d => [x0(0) + back[0] * d, x0(1) + back[1] * d, x0(2) + back[2] * d],
+    x0 = k => g.position.getComponent(k),
+    tail = -s.m.tail;
+  if (up < 1 && dt > 0) W.launch.rise(s, ...at(tail), (2 * (30 - y0) * (1 - up)) / 1.05, W.hatchAt(i));
+  // A kick at the nose starts it turning, and one the other way stops it.
+  const side = tube ? [-Math.sin(h), 0, Math.cos(h)] : [-bx, 0, -bz];
+  if (tip > 0 && !s.push) (s.push = true), W.launch.nudge(...at(-tail * 0.8), side);
+  if (tip > 0.8 && !s.stop) (s.stop = true), W.launch.nudge(...at(-tail * 0.8), tube ? side.map(v => -v) : [0, -1, 0]);
+  if (go > 0 && !s.lit) {
+    s.lit = true;
+    A.light(p);
+    feel.quake = 0.5;
+    W.launch.ignite(...at(tail), back);
+  }
+  if (go > 0) W.launch.boost(s, ...at(tail), back, 124 * go);
 }
 
 // A missile in the air. Only the one you are watching makes noise.
 function air(f, dt) {
   let s = seenBy.get(f);
-  if (!s) seenBy.set(f, (s = { m: W.makeMissile(f.b), roll: 0, smoke: 0, gun: 0 }));
+  if (!s) seenBy.set(f, (s = { m: W.makeMissile(f.b), roll: 0, gun: 0 }));
   const mine = f === game.f,
     cy = Math.cos(f.yaw),
     sy = Math.sin(f.yaw);
@@ -114,10 +120,9 @@ function air(f, dt) {
     if (e === 'kick') mine && A.whoosh(), mine && (feel.shake = 1);
     if (e === 'decoy') {
       if (mine) A.pop();
-      for (let i = 0; i < 16; i++)
-        W.puff(f.x - cy * 6, f.y, f.z - sy * 6, 0.7, 1.6, '#fff3b0', '#ff9a3a', [cy * 40 + rnd(40), rnd(34) + 7, sy * 40 + rnd(60)], 0.5);
+      for (let i = 0; i < 14; i++) W.flare(f.x - cy * 6, f.y, f.z - sy * 6, [cy * 40 + rnd(40), rnd(34) + 7, sy * 40 + rnd(60)]);
     }
-    if (e === 'pop') W.blast(...f.popAt, 0.3), mine && A.pop();
+    if (e === 'pop') W.flak(...f.popAt, 2.2), mine && A.pop();
   }
   f.ev.length = 0;
   s.roll = mix(s.roll, mine && !f.dive ? thumb().x * 0.9 : 0, 5, dt);
@@ -126,15 +131,16 @@ function air(f, dt) {
   s.m.burn(fire);
   s.m.group.visible = !(mine && game.nose);
   if (mine) A.air(fire * 0.5, Math.min(1, f.v / 150));
-  if ((s.smoke -= dt) < 0) {
-    s.smoke = 0.035;
-    const c = Math.cos(f.pitch),
-      k = s.m.tail - 3;
-    if (fire)
-      W.puff(f.x + k * c * cy, f.y + k * Math.sin(f.pitch), f.z + k * c * sy, 0.55 + fire * 0.2, 1.5, '#fff6e6', '#c9c1b2', [0, 0, 0], 1.8);
-    if (f.y < 20 && land(f.m, f.x, f.z) < 0)
-      for (const q of [-1, 1])
-        W.puff(f.x - cy * 8 - sy * q * 3, 0.6, f.z - sy * 8 + cy * q * 3, 0.7, 0.7, '#ffffff', '#cfe2df', [cy * f.v * 0.25 - sy * q * 9, 5 + (20 - f.y) * 0.5, sy * f.v * 0.25 + cy * q * 9], 1.6);
+  s.m.glare();
+  const c = Math.cos(f.pitch),
+    k = s.m.tail - 4;
+  // thick at first, while the booster is still burning out, then a thin line; an air breather leaves next to nothing
+  if (fire && dt > 0) W.exhaust(s, f.x + k * c * cy, f.y + k * Math.sin(f.pitch), f.z + k * c * sy, f.kick > 0 || f.t < 0.9 ? 2 : f.b.motor === 'ram' ? 0.25 : 1);
+  if (f.y < 20 && land(f.m, f.x, f.z) < 0) W.skim((s.low ||= {}), f.x, f.z, f.yaw, f.v, f.y);
+  // hit and hurting: it burns and trails black
+  if (f.hp < 0.6) {
+    if (Math.random() < dt * 28) W.puff(f.x, f.y, f.z, 0.7, 1.8, '#2b2725', '#77716a', [0, 2, 0], 3);
+    if (Math.random() < dt * 9) W.sparks(f.x, f.y, f.z, [cy * f.v * 0.6, 0, sy * f.v * 0.6], 3);
   }
   if (f.guns) {
     if ((s.gun -= dt) < 0) {
@@ -143,7 +149,6 @@ function air(f, dt) {
       if (mine && Math.random() < 0.5) A.gun();
       if (mine) feel.shake = Math.max(feel.shake, 0.35);
     }
-    if (f.hp < 0.6 && Math.random() < 0.4) W.puff(f.x, f.y, f.z, 0.8, 1.2, '#3a3733', '#7c756b');
   } else if (mine && f.seen && f.lock < 1 && (s.gun -= dt) < 0) {
     s.gun = 0.4 - f.lock * 0.28;
     A.seen();
@@ -167,7 +172,8 @@ function happen(run, e) {
   if (e.on === 'flying') {
     // hand the missile over from its launch to its flight
     const l = [...seenBy.keys()].find(q => q.h?.i === e.f.hatch && q.from);
-    if (l) seenBy.set(e.f, { m: seenBy.get(l).m, roll: 0, smoke: 0, gun: 0 }), seenBy.delete(l);
+    const go = seenBy.get(l)?.go; // its smoke carries on from where the launch left it
+    if (l) seenBy.set(e.f, { m: seenBy.get(l).m, roll: 0, gun: 0, tx: go?.tx, ty: go?.ty, tz: go?.tz }), seenBy.delete(l);
     e.f.eyes = run.sites.filter(m => m.radar && !m.dead); // for the side view afterwards
     save.flown++;
   }
@@ -215,7 +221,6 @@ function ended(f) {
     if (mine) feel.quake = 0.5;
   } else if (f.end === 'ground' && land(f.m, f.x, f.z) < 0) {
     W.splash(f.x, f.z, 2);
-    W.splash(f.x + 6, f.z, 1.5);
     A.splash(0.9, f);
   } else {
     W.blast(f.x, f.y, f.z, 0.7, ['#e4e3d6', '#b8321f', '#2b3130']);
