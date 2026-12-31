@@ -114,8 +114,8 @@ function burn(s, dt) {
   if (m.dead) {
     // the fire reaches something else aboard, twice
     for (const [i, t] of [1.3, 4.2].entries()) if (was < t && s.age >= t) blast(at.x + rv(8), at.y + 3, at.z + rv(4), 0.75 - i * 0.2, ['#8d999b', '#2b3130']);
-    pyre(s, dt, at.x, at.y + 1, at.z, size * 0.9, Math.max(0.05, 1 - s.age / 75));
-    if (s.fire.length > 1 && s.age < 40) s.fire.at(-1).getWorldPosition(V), pyre((s.second ||= {}), dt, V.x, V.y, V.z, size * 0.4, 0.6);
+    pyre(s, dt, at.x, at.y + 1, at.z, size * 1.25, Math.max(0.05, 1 - s.age / 75));
+    if (s.fire.length > 1 && s.age < 40) s.fire.at(-1).getWorldPosition(V), pyre((s.second ||= {}), dt, V.x, V.y, V.z, size * 0.7, 0.7);
   } else if ((s.puff -= dt) < 0) {
     s.puff = 0.22;
     emit({ x: at.x + rv(3), y: at.y + 2, z: at.z + rv(3), v: [0, 6, 0], r: 1.5 * size, grow: 3, life: 4 + Math.random() * 2, c: '#2a2623', to: '#6b665f', cover: 0.6, rise: 5, drag: 0.9 });

@@ -70,16 +70,26 @@ export function place({ x, z, heading }, moved, clock) {
   };
   const bow = kit.stem || 37,
     any = Math.random;
-  for (const k of big > 1.5 ? [-1, 1, -1, 1] : [-1, 1])
-    if (any() < moved * 0.95) wash(bow - any() * 5, 0.4, k * (1.2 + any()), 0.6 + any() * 0.4, 0.9 + any() * 0.5, 2 + any() * 3 * big, k * (6 + any() * 3), 2.2, 0.42);
+  // A sheet of water peeling off the hull at x, on side k: up, outwards, and left behind.
+  const sheet = (x, k, r, life, cover) => {
+    from(x, 0, k * (1 + ((bow - x) / bow) * wide * 0.75), V);
+    const out = 3 + r * 1.6;
+    emit({ film: 'spray', up: true, x: V.x, y: heightAt(V.x, V.z, clock) - 0.5, z: V.z, r, life, c: '#ffffff', to: '#e2ebeb', v: [-Math.sin(heading) * out * k + Math.cos(heading) * 4, 0, Math.cos(heading) * out * k + Math.sin(heading) * 4], grow: 0.35, cover, drag: 0.7, from: any() * 10, floor: heightAt(V.x, V.z, clock) - 0.5 });
+  };
+  for (const k of [-1, 1]) {
+    if (any() < moved * 0.85) sheet(bow - any() * 9 * big, k, (0.8 + any() * 1.3) * Math.sqrt(big), 0.7 + any() * 0.4, 0.8);
+    if (any() < moved * 0.5) wash(bow - any() * 9 * big, 0.6, k * (1.4 + any() * 2), 0.5 + any() * 0.4, 0.9 + any() * 0.5, 2 + any() * 3 * big, k * (6 + any() * 3), 2, 0.26);
+  }
   if (any() < moved * 0.4) wash(2 - long / 2, 0.2, (any() - 0.5) * wide * 0.7, 1, 1.5, 1, 0, 1.6, 0.4);
   from(bow, 0, 0, V);
   const dip = heightAt(V.x, V.z, clock) - (sit.y + Math.sin(sit.pitch) * bow);
-  if (dip > 1.1 && dipped <= 1.1 && moved > 0)
-    for (let i = 0; i < 12; i++) {
-      const k = i % 2 ? 1 : -1;
-      wash(bow - 1 - any() * 6, 0.5, k * 1.8, 0.7 + any() * 0.7, 1.2 + any() * 0.9, 5 + any() * 8, k * (5 + any() * 9), 2.2, 0.7);
-    }
+  if (dip > 1.1 && dipped <= 1.1 && moved > 0) {
+    // the harder she falls into it, the higher it goes
+    const hard = Math.min(1.5, 0.75 + (dip - dipped) / Math.max(0.02, moved) / 5) * Math.sqrt(big);
+    for (let i = 0; i < 8; i++) sheet(bow + 1 - (i >> 1) * 3.2 * big, i % 2 ? 1 : -1, (4.4 - (i >> 1) * 0.6) * hard, 1.2 + any() * 0.5, 0.95);
+    // and the wind carries the finest of it back over the deck
+    for (let i = 0; i < 12; i++) wash(bow - 1 - any() * 8 * big, 2 + any() * 4 * hard, (any() - 0.5) * 5, 0.8 + any() * 0.8, 1.5 + any() * 1.2, 7 + any() * 8, (any() - 0.5) * 12, 2.6, 0.32);
+  }
   dipped = dip;
 }
 {

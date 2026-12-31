@@ -208,7 +208,7 @@ function ended(f) {
   s.m.burn(0);
   if (f.end === 'hit' || f.end === 'hurt' || f.end === 'fooled') {
     if (f.m.dead) W.wreck(f.m);
-    if (f.m.kind === 'ship') W.strike(f.x, Math.max(4, f.y), f.z, f.yaw, 1.5);
+    if (f.m.kind === 'ship') W.strike(f.x, Math.max(4, f.y), f.z, f.yaw, 2);
     else W.blast(x, y + 6, z, 1.9);
     A.boom(1, f);
     if (mine) feel.quake = 1.6;

@@ -91,7 +91,7 @@ void main(){
   float mid = (p.r + p.g + p.b + q.r) * .25, front = .25 + .75 * mid, back = .3 + .3 * (1. - q.g);
   vec3 light = sunCol * from(vSun, p, q.r, front, back) + mix(under, over, .5 + .5 * from(vUp, p, q.r, mid, mid) - .25) * (.55 + .6 * mid);
   light += vLit * from(vLamp, p, q.r, front, back + .3);
-  float hot = max(0., q.b * q.b * 3. * vFade.y - .06);
+  float hot = max(0., q.b * q.b * 3. * vFade.y - .035);
   gl_FragColor = vec4(vTint * light, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -128,7 +128,7 @@ export const ready = Promise.all(
   ),
 ).catch(e => (console.warn('The smoke pictures did not load.', e), (puffs.visible = false)));
 
-const ENOUGH = 2.4; // times over that smoke may fill the picture
+const ENOUGH = 2.1; // times over that smoke may fill the picture
 let thick = 0; // how many times over it does now
 const C = new T.Color(),
   tints = new Map(), // '#rrggbb' -> its colour, worked out once
@@ -138,11 +138,11 @@ const C = new T.Color(),
  * v: speed. grow: how many radii it gains by the end. c, to: colour, and what it fades to. cover: 0 to 1, how solid.
  * film, from: which film, and the frame it starts on. heat: how hard it burns. rise: how fast it climbs. drag: how soon the
  * wind has it. floor: height of the ground or water under it. up: stands upright on its foot, like a column of water.
- * wait: seconds before it shows.
+ * wait: seconds before it shows. keep: never left out, for a trail that would show a gap.
  */
 export function emit(o) {
   // Already as much smoke in front of you as a phone can draw smoothly: let fewer go, so what is there stays.
-  if (thick > ENOUGH && !o.heat && Math.random() > ENOUGH / thick) return;
+  if (thick > ENOUGH && !o.heat && !o.keep && Math.random() > ENOUGH / thick) return;
   // On a struggling phone smoke and spray thin out. Fire never does, so a hit still looks like one.
   if (look.crowd < 1 && o.film !== 'burst' && Math.random() > look.crowd) return;
   if (live.length >= MAX) {

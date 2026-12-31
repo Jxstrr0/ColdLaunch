@@ -207,6 +207,7 @@ export function exhaust(s, x, y, z, hard, back = [0, 0, 0], size = 1) {
       drag: 2,
       from: 11 + R() * 9,
       floor: 0.2,
+      keep: true,
     }),
   );
 }
@@ -227,13 +228,15 @@ export function pyre(s, dt, x, y, z, size, fierce) {
     fire = fierce > 0.12;
   // the light it throws up the ship or the wall behind it, wavering as fire does
   s.glow = (s.glow ?? 1) + (up(0.6, 1.4) - (s.glow ?? 1)) * Math.min(1, dt * 14);
-  if (fire) lamp(x, y + 4 * size, z, 3.6 * s.glow * Math.sqrt(fierce), 40 * size);
-  for (s.lick = (s.lick || 0) - dt; fire && near && s.lick < 0; s.lick += 0.16)
-    emit({ ...FIRE, x: x + rv(8 * size), y: y + up(0.5, 2) * size, z: z + rv(8 * size), v: [0, 5, 0], r: up(1.5, 3) * size * (0.4 + 0.6 * fierce), grow: 0.8, life: up(0.8, 1.3), heat: 1.1, rise: 8 * size, turn: rv(0.6), from: up(1, 4), cover: 0.6 });
+  // and set a little towards you, or the walls round it would hide it
+  V.subVectors(eye, V).setY(0).setLength(9 * size);
+  if (fire) lamp(x + V.x, y + 7 * size, z + V.z, 2.3 * s.glow * Math.sqrt(fierce), 44 * size);
+  for (s.lick = (s.lick || 0) - dt; fire && near && s.lick < 0; s.lick += 0.11)
+    emit({ ...FIRE, x: x + rv(8 * size), y: y + up(0.5, 2) * size, z: z + rv(8 * size), v: [0, 5, 0], r: up(2, 3.8) * size * (0.45 + 0.55 * fierce), grow: 0.8, life: up(0.9, 1.4), heat: 1.3, rise: 9 * size, turn: rv(0.6), from: up(1, 4), cover: 0.55 });
   if (fire && near && R() < dt * 5 * fierce) spark(x + rv(8 * size), y + 3, z + rv(8 * size), [rv(6) - 4, up(12, 24), rv(6) - 3], up(0.8, 1.8), 0.09, '#ff8a30', 4);
   // The column: black at the foot, greyer and wider as it climbs away down the wind.
   for (s.plume = (s.plume || 0) - dt; s.plume < 0; s.plume += near ? 0.2 : 0.34)
-    emit({ x: x + rv(5 * size), y: y + 4 * size, z: z + rv(5 * size), v: [rv(3), 9 * size, rv(3)], r: up(2.2, 3.2) * size, grow: 3.4, life: up(6.5, 9), c: '#1b1816', to: '#5c5751', cover: 0.35 + 0.5 * fierce, rise: 7.5 * Math.sqrt(size), drag: 0.8, spin: 0.3 });
+    emit({ x: x + rv(5 * size), y: y + 4 * size, z: z + rv(5 * size), v: [rv(3), 9 * size, rv(3)], r: up(2.2, 3.2) * size, grow: 3.4, life: up(6.5, 9), c: '#1b1816', to: '#5c5751', cover: 0.35 + 0.5 * fierce, rise: 7.5 * Math.sqrt(size), drag: 0.8, spin: 0.3, keep: true });
 }
 
 // The missiles the shore sends up, and the tracer.
@@ -320,9 +323,9 @@ export function tick(dt, clock, flights, cam, high) {
         p.w *= 0.5;
       }
       if (p.hot > 0 && p.s > 0.8 && Math.abs(p.vy) > 3)
-        trail(p, p.x, p.y, p.z, 0.75 * p.s, (x, y, z) => {
+        trail(p, p.x, p.y, p.z, 1.5 * p.s, (x, y, z) => {
           const burning = p.hot > 1.4; // still alight, and not only smoking
-          emit({ x, y, z, r: up(0.3, 0.55) * p.s, grow: 2.6, life: up(0.9, 1.7), c: '#3a3430', to: '#8a857c', cover: 0.3 + 0.2 * Math.min(1.5, p.hot), drag: 2.4 });
+          emit({ x, y, z, r: up(0.5, 0.85) * p.s, grow: 2.2, life: up(0.9, 1.7), c: '#3a3430', to: '#8a857c', cover: 0.3 + 0.2 * Math.min(1.5, p.hot), drag: 2.4 });
           if (burning && R() < 0.5) emit({ ...FIRE, x, y, z, r: up(0.6, 1) * p.s, grow: 0.5, life: up(0.25, 0.45), heat: 1.1, from: 2 });
         });
       p.hot -= dt * 0.8;

@@ -22,13 +22,14 @@ export function eject(at, dir, k = 1) {
   flash(at.x, at.y, at.z, 2.4 * k, 0.4, '#ffe2b8', 4);
   lamp(at.x + dx * 2, at.y + dy * 2, at.z + dz * 2, 7, 26 * k, 0.55, '#ffa758');
   // straight out after the missile, fast at first
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 24 / q; i++) {
     const s = up(8, 52) * q;
     emit({ ...GAS, x: at.x + rv(1), y: at.y + 0.4, z: at.z + rv(1), v: [dx * s + rv(5), dy * s + up(0, 3), dz * s + rv(5)], r: up(1, 1.9) * k, grow: 2.7, life: up(2.6, 5), cover: 1, drag: 2.7, wait: Math.random() * 0.2 });
   }
   // and rolling out across the deck and over the side
-  for (let i = 0; i < 22 * Math.min(1, k); i++) {
-    const a = (i / 22 / Math.min(1, k)) * 6.28 + rv(0.4),
+  const n = Math.round(22 * Math.min(k, 1 / k));
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 6.28 + rv(0.4),
       s = up(9, 32) * q;
     emit({ ...GAS, x: at.x + Math.cos(a), y: at.y + 0.5, z: at.z + Math.sin(a), v: [Math.cos(a) * s, up(0.5, 5), Math.sin(a) * s], r: up(1.1, 1.9) * k, grow: 2.7, life: up(2.8, 5), cover: 1, drag: 2.5, rise: 0.8, wait: Math.random() * 0.08 });
   }
@@ -60,7 +61,7 @@ export function ignite(x, y, z, back, k = 1) {
   flash(x + bx * 2, y + by * 2, z + bz * 2, 9 * k, 0.5, '#ff9f50', 2);
   lamp(x + bx * 4, y + by * 4, z + bz * 4, 9, 48 * k, 0.7);
   for (let i = 0; i < 3; i++) emit({ film: 'burst', c: '#8d857b', to: '#aba59b', x: x + bx * (3 + 4 * i) * k, y: y + by * (3 + 4 * i) * k, z: z + bz * (3 + 4 * i) * k, v: [bx * 26 + rv(6), by * 26 + rv(6), bz * 26 + rv(6)], r: (2.8 - i * 0.4) * k, grow: 1.1, life: up(0.5, 0.75), heat: 1, cover: 0.8, drag: 3, turn: rv(6), wait: i * 0.03 });
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 24 / q; i++) {
     const s = up(8, 74) * q,
       last = i % 3 ? 1 : 1.7; // some of it is still hanging there when the next one goes
     emit({ x: x + bx * 3, y: y + by * 3, z: z + bz * 3, v: [bx * s + rv(15), by * s + rv(15), bz * s + rv(15)], r: up(1.2, 2.3) * k, grow: 3, life: up(3.4, 6) * last, c: '#f0ebe1', to: '#bfb9ae', cover: 0.85, drag: 2.6, floor: 0.3, wait: Math.random() * 0.16 });

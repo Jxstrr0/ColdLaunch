@@ -122,7 +122,7 @@ export function happened(e) {
   cover.happened(e);
   if (e.on === 'gun-hit') sparks(q.x, q.y, q.z, [q.vx * 0.5, 0, q.vz * 0.5], 8);
   if (e.on === 'stopped' || e.on === 'drone-down') {
-    burst(q.x, q.y, q.z, [q.vx, q.vy, q.vz], q.k.hurt ? 1.15 : 0.6, ['#d9dccd', q.k.hurt ? '#2f5d8c' : '#d8702a', '#2b3130']);
+    burst(q.x, q.y, q.z, [q.vx, q.vy, q.vz], q.k.hurt ? 1.5 : 0.7, ['#d9dccd', q.k.hurt ? '#2f5d8c' : '#d8702a', '#2b3130']);
     if (q.y < 25) splash(q.x + q.vx * 0.2, q.z + q.vz * 0.2, 1.3);
   }
   if (e.on === 'struck') blast(q.x, Math.max(5, q.y), q.z, 1.2, ['#7f8f90', '#7c3f2e', '#2b3130']), splash(q.x, q.z, 1.6);
