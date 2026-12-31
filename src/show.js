@@ -65,11 +65,12 @@ function lift(run, l, dt) {
     tip = Math.min(1, Math.max(0, (t - 1.65) / 0.5)),
     go = Math.max(0, t - LAUNCH.light),
     tube = W.hatchTube(i),
+    big = tube ? 1.45 : 1, // the ones in the side tubes are twice the missile
     h = tube ? (s.h ??= -W.ship.rotation.y) : l.bear; // a side tube throws it ahead of the ship
   if (!s.out) {
     s.out = s.m.group.visible = true;
     A.eject(p);
-    W.launch.eject(W.hatchAt(i), tube ? [Math.cos(h) * 0.97, 0.26, Math.sin(h) * 0.97] : [0, 1, 0]);
+    W.launch.eject(W.hatchAt(i), tube ? [Math.cos(h) * 0.97, 0.26, Math.sin(h) * 0.97] : [0, 1, 0], big);
     feel.quake = 0.25;
   }
   const far = go * go * 62,
@@ -96,18 +97,18 @@ function lift(run, l, dt) {
     at = d => [x0(0) + back[0] * d, x0(1) + back[1] * d, x0(2) + back[2] * d],
     x0 = k => g.position.getComponent(k),
     tail = -s.m.tail;
-  if (up < 1 && dt > 0) W.launch.rise(s, ...at(tail), (2 * (30 - y0) * (1 - up)) / 1.05, W.hatchAt(i));
+  if (up < 1 && dt > 0) W.launch.rise(s, ...at(tail), (2 * (30 - y0) * (1 - up)) / 1.05, W.hatchAt(i), big);
   // A kick at the nose starts it turning, and one the other way stops it.
   const side = tube ? [-Math.sin(h), 0, Math.cos(h)] : [-bx, 0, -bz];
-  if (tip > 0 && !s.push) (s.push = true), W.launch.nudge(...at(-tail * 0.8), side);
-  if (tip > 0.8 && !s.stop) (s.stop = true), W.launch.nudge(...at(-tail * 0.8), tube ? side.map(v => -v) : [0, -1, 0]);
+  if (tip > 0 && !s.push) (s.push = true), W.launch.nudge(...at(-tail * 0.8), side, big);
+  if (tip > 0.8 && !s.stop) (s.stop = true), W.launch.nudge(...at(-tail * 0.8), tube ? side.map(v => -v) : [0, -1, 0], big);
   if (go > 0 && !s.lit) {
     s.lit = true;
     A.light(p);
     feel.quake = 0.5;
-    W.launch.ignite(...at(tail), back);
+    W.launch.ignite(...at(tail), back, big);
   }
-  if (go > 0) W.launch.boost(s, ...at(tail), back, 124 * go);
+  if (go > 0) W.launch.boost(s, ...at(tail), back, big);
 }
 
 // A missile in the air. Only the one you are watching makes noise.
@@ -218,7 +219,7 @@ function ended(f) {
   s.m.burn(0);
   if (f.end === 'hit' || f.end === 'hurt' || f.end === 'fooled') {
     if (f.m.dead) W.wreck(f.m);
-    if (f.m.kind === 'ship') W.blast(f.x, Math.max(4, f.y), f.z, 1.5, ['#8d999b', '#5c6668', '#2b3130']);
+    if (f.m.kind === 'ship') W.strike(f.x, Math.max(4, f.y), f.z, f.yaw, 2);
     else W.blast(x, y + 6, z, 1.9);
     A.boom(1, f);
     if (mine) feel.quake = 1.6;

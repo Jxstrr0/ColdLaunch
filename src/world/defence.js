@@ -1,11 +1,11 @@
 // What comes at the ship, the ship's own guns turning and firing, and their tracer.
 import * as T from 'three';
-import { scene, mesh, box, cyl, std, rv, dark, pale } from './kit.js';
+import { scene, mesh, box, cyl, std, dark, pale } from './kit.js';
 import { ship, mounts, refits } from './ship.js';
 import { sway } from '../sim/defence.js';
 import * as cover from './cover.js';
 import { woundAt } from './damage.js';
-import { blast, splash, spout, chunk, sparks, exhaust, tracer } from './fx.js';
+import { blast, burst, splash, spout, sparks, exhaust, tracer } from './fx.js';
 import { emit, lamp } from './smoke.js';
 import { line, spot } from './glow.js';
 import { makeFlame } from './flame.js';
@@ -124,9 +124,7 @@ export function happened(e) {
   cover.happened(e);
   if (e.on === 'gun-hit') sparks(q.x, q.y, q.z, [q.vx * 0.5, 0, q.vz * 0.5], 8);
   if (e.on === 'stopped' || e.on === 'drone-down') {
-    blast(q.x, q.y, q.z, q.k.hurt ? 0.9 : 0.5, ['#d9dccd', q.k.hurt ? '#2f5d8c' : '#d8702a', '#2b3130']);
-    // what is left keeps going a little way
-    for (let i = 0; i < 6; i++) chunk(q.x, q.y, q.z, 0.8 + Math.random(), '#2b3130', [q.vx * 0.5 + rv(30), 8 + rv(20), q.vz * 0.5 + rv(30)], 1.5);
+    burst(q.x, q.y, q.z, [q.vx, q.vy, q.vz], q.k.hurt ? 1.5 : 0.7, ['#d9dccd', q.k.hurt ? '#2f5d8c' : '#d8702a', '#2b3130']);
     if (q.y < 25) splash(q.x + q.vx * 0.2, q.z + q.vz * 0.2, 1.3);
   }
   if (e.on === 'struck') {
