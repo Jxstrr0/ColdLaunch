@@ -14,7 +14,9 @@ export const STAGES = [
 export const tier = p => Math.max(p.slot === 'brain' ? p.stage : 1, ...(p.needs || []).map(n => tier(node(n))));
 
 export function openResearch(el, lab, onClose, onLearn = () => {}) {
-  let pick = null;
+  // Open on the next thing you could have: affordable if there is one, or else the cheapest that nothing stands in the way of.
+  const open = NODES.map(p => [p.id, canLearn(lab, p.id)]).filter(([, c]) => !c.own && !c.locked);
+  let pick = (open.find(([, c]) => c.ok) || open.sort((a, b) => a[1].cost - b[1].cost)[0])?.[0] || null;
   const state = p => {
       const c = canLearn(lab, p.id);
       return c.own ? 'own' : c.locked ? 'locked' : c.ok ? 'ready' : 'short';
@@ -58,4 +60,6 @@ export function openResearch(el, lab, onClose, onLearn = () => {}) {
   }
   const again = () => draw(el.querySelector('.rs-list').scrollTop);
   draw();
+  // with the stage it belongs to at the top of the page
+  el.querySelector('.rs-list').scrollTop = el.querySelector('.picked')?.closest('.rs-stage').offsetTop - el.querySelector('.rs-list').offsetTop - 4 || 0;
 }

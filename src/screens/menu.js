@@ -2,6 +2,7 @@
 // shows on a card of its own.
 import { set, change } from '../settings.js';
 import { counter } from '../ui/console.js';
+import { makeGauges } from '../ui/gauges.js';
 import { game, screen, go } from '../game.js';
 import { $, frame, on, onMenu } from '../ui.js';
 import { letGo } from '../input.js';
@@ -18,7 +19,7 @@ const FADERS = [
 ];
 export const faders = () => `<div class="faders">${FADERS.map(
   ([k, label]) =>
-    `<label for="set-${k}">${label}</label><input type="range" id="set-${k}" min="0" max="10" step="1"><span></span>`,
+    `<label for="set-${k}">${label}</label><input class="con-fader" type="range" id="set-${k}" min="0" max="10" step="1"><span></span>`,
 ).join('')}</div>
   <button class="con-key" id="set-words"><i class="con-bat"></i><b>Words on screen</b><small></small></button>`;
 export function wire(root) {
@@ -57,6 +58,7 @@ export function sure(key, again, fn) {
   };
 }
 
+const gauges = makeGauges();
 export function close() {
   if (!game.held) return;
   game.held = false;
@@ -73,6 +75,7 @@ export function open() {
       <div class="row">${out ? '<button class="con-key" id="mn-again">Start again<small>From the briefing</small></button>' : ''}<button class="con-key" id="mn-title">Title screen<small>${out ? 'Gives up this patrol' : 'Your story is saved'}</small></button></div></div>
     <div class="keys"><button class="con-key red" id="mn-on">Carry on</button></div>`,
   );
+  box.firstChild.after(gauges);
   wire(box);
   on('#mn-on', close, box);
   const leave = to => () => (close(), frame.plan(false), $('#plan').replaceChildren(), go(to)),

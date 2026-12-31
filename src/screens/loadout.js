@@ -84,6 +84,7 @@ function draw() {
   shown.burn(0);
   shown.group.scale.setScalar(SIZE[b.frame][0]);
   ashore();
+  const was = $('#sheet .body')?.scrollTop || 0;
   const WORD = { opening: 'Away', empty: 'Gone', loading: 'Loading' };
   sheet(
     `<div class="bench">${hatchBoard(run.hatches, q => ({ on: q === h, off: q.state !== 'ready', kind: q.state !== 'ready' ? q.state : q.long ? 'long' : '', word: WORD[q.state] || km(reach(q.b)) }))}<div class="weight"></div></div>
@@ -99,6 +100,7 @@ function draw() {
     `<button class="con-key" id="same">Copy to all<small>${h.long ? 'long' : 'short'} hatches</small></button><button class="con-key" id="research">Research<small>${save.lab.data} data</small></button>
     <button class="con-key red" id="next" ${bad ? 'disabled' : ''}>${sailing ? 'Back' : 'Sail'}</button>`,
   );
+  $('#sheet .body').scrollTop = was;
   const top =
     [100, 200, 300, 400, 600, 800, 1200, 2000].find(n => n > max * 1.1) || Math.ceil(max / 1000) * 1200;
   dial($('.weight'), { label: 'Weight', unit: 'kilograms', max: top, big: top / 4, red: max })(
@@ -113,6 +115,11 @@ function draw() {
   on('[data-s]', d => {
     slot = d.s;
     draw();
+    // On a short screen, bring what you can choose from into view.
+    const body = $('#sheet .body'),
+      row = $('.slots');
+    if ($('.parts').getBoundingClientRect().bottom > body.getBoundingClientRect().bottom)
+      body.scrollTop = row.offsetTop - body.offsetTop - 4;
   });
   on('[data-p]', d => {
     const p = part(slot, d.p);

@@ -7,7 +7,7 @@
 .ms-targets b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Three or more: the names wrap, or "Contact two" and "Contact three" would look the same. */
 .ms-targets:has(:nth-child(3)) b { white-space: normal; font-size: 15px; line-height: 1.1; padding-bottom: 2px; }
-.ms-targets:has(:nth-child(4)) small { font-size: 12px; white-space: nowrap; }
+.ms-targets:has(:nth-child(4)) small { font-size: 13px; line-height: 1.1; }
 .ms-targets:has(:nth-child(4)) .con-key { padding-inline: 2px; }
 .ms-targets .down { text-decoration: line-through; }
 /* A small lamp on each target key: lit when the chosen missile can get there. */
@@ -58,6 +58,7 @@
 .ms-hatches.many { inset: 9% 16% 9% 1%; gap: 8px 5px; }
 .ms-mid:has(.many) { grid-template-columns: minmax(0, 1fr) 104px; }
 .ms-mid:has(.many) .range { width: 104px; height: auto; }
+.ms-mid:has(.many) .range svg { height: auto; max-height: 100%; margin: auto; }
 .ms-hatches.many small { display: none; }
 /* Fired: the lid is thrown right back, and stays there. */
 .ms-hatches .opening, .ms-hatches .empty { color: #b8ab94; cursor: default; }
@@ -74,8 +75,10 @@
 .ms-act > * { flex: 1 1 0; min-width: 0; }
 .ms-act > #fire { flex-grow: 1.7; }
 .ms-act > [hidden] { display: none; }
+.ms-act:has(> #way:not([hidden])) > #fire { flex-grow: 1.5; }
 .ms-act .con-key b { font-weight: 600; }
 .ms-act .con-key { font-size: 16px; padding-inline: 4px; }
+.ms-act > #way { flex-grow: 1.5; padding-left: 34px; text-align: left; }
 .ms-act .con-key small { font-size: 13px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
 /* Flying one: three dials over two keys. You steer by dragging in the window. */
@@ -122,7 +125,7 @@
 }
 
 /* Plain buttons fade when they are off. Things made of steel don't: they go dark. */
-#station .con-key:disabled { opacity: 1; color: #565c52; background: #9aa195; }
+#station .con-key:disabled { opacity: 1; color: #3e443b; background: #9aa195; }
 #station .ms-hatches button:disabled { opacity: 1; }
 #station .con-fire:disabled { opacity: 1; filter: saturate(0.35) brightness(0.75); }
 @container (min-height: 470px) {
@@ -143,6 +146,8 @@
 #ask .gd-ask[hidden] { display: none; }
 #ask .gd-ask .con-key { flex: 1 1 0; margin: 0; min-height: 44px; font-size: 16px; padding: 3px 6px 6px; }
 #ask .gd-ask > small { flex: none; }
+#ask .gd-ask > b { flex: 1 1 auto; }
+#ask .gd-ask .con-key { line-height: 1.1; }
 #ask .gd-ask > div { flex: 1 1 100%; }
 .planning #guide, .planning #tip { display: none; }
 .guided #tip { right: 112px; text-align: left; }
@@ -152,4 +157,11 @@
 }
 @media (max-width: 759px), (max-height: 599px) {
   #ask .gd-ask > small { display: none; }
+  #ask .gd-ask > b { flex-basis: 100%; }
+}
+/* A phone on its side has no height to spare, so the question stands beside its answers. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #ask .gd-ask { flex-wrap: nowrap; align-items: stretch; padding: 5px 8px 9px; }
+  #ask .gd-ask > b { flex: 0 0 58px; align-self: center; font-size: 15px; }
+  #ask .gd-ask .con-key { font-size: 15px; padding-inline: 3px; }
 }

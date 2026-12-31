@@ -143,7 +143,7 @@ function one(n) {
   const m = open(then(n));
   sheet(
     `<h1 class="con-plate">${m.title}</h1><p class="where">${m.brief.place}</p><div class="con-screen">${m.brief.lines[0].say}</div>
-    <p>Sail it again with the parts you have now. Your story stays as it is.</p>
+    <p class="slip">Sail it again with the parts you have now. Your story stays as it is.</p>
     <div class="row"><button class="con-key" id="t-back">Back</button><button class="con-key" id="t-turn">Turn the story back<small>Go on from here</small></button></div>`,
     red('Sail it again'),
   );

@@ -35,10 +35,11 @@
 /* Lamps round the rim in place of the needle, and the number big in the middle. */
 [data-era='3'] .con-dial .needle, [data-era='3'] .con-dial .face path:not(.zone) { display: none; }
 [data-era='3'] .con-dial .lamps { display: inline; }
-[data-era='3'] .con-dial .face text { font-size: 10px; opacity: 0.8; }
+[data-era='3'] .con-dial .face text { font-size: 12px; opacity: 0.85; }
 [data-era='3'] .con-dial .zone { stroke-width: 3; }
-[data-era='3'] .con-dial .read { font-size: 21px; transform: translateY(-34px); }
-[data-era='3'] .con-dial .what { transform: translateY(40px); }
+[data-era='3'] .con-dial .read { font-size: 21px; transform: translateY(-30px); }
+[data-era='3'] .con-dial .what { transform: translateY(-11px); }
+[data-era='3'] .con-dial .what text { font-size: 12px; }
 /* The number wheels are lit figures by now. */
 [data-era='3'] .con-count i { color: #ffb765; background: #241203; padding: 0 3px; }
 [data-era='3'] .con-count i::after { display: none; }

@@ -68,6 +68,9 @@ const audit = () => p.evaluate(() => {
     for (const q of g.getClientRects()) {
       if (Math.min(q.right, c.r) - Math.max(q.left, c.l) < 2 || Math.min(q.bottom, c.b) - Math.max(q.top, c.t) < 2) continue;
       if (q.left < c.l - 2 || q.right > c.r + 2) bad.add('cut off: ' + name(e));
+      if (key && (q.left < box(key).left || q.right > box(key).right)) bad.add('wider than its key: ' + name(e));
+      const bat = key?.querySelector('.con-bat');
+      if (bat && box(bat).right > q.left + 1) bad.add('under its lever: ' + name(e));
       const x = (q.left + q.right) / 2, y = (q.top + q.bottom) / 2, top = document.elementFromPoint(x, y)?.closest('#desk, #sheet, #plan');
       if (top && !top.contains(e)) continue; // under a card
       for (const o of words)

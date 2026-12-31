@@ -77,7 +77,7 @@
   box-shadow: inset 0 2px 4px #7a4300bb, inset 0 0 0 1px #fff3, 0 1px 0 var(--cap-side), 0 0 0 2px #14201f, 0 1px 0 2px #14201f, 0 0 16px 1px #ffb44d90;
 }
 .con-key:active:not(:disabled) { --tall: 0px; translate: 0 3px; transition-duration: 0.04s; }
-.con-key:disabled { --tall: 2px; translate: 0 1px; color: #1f2322a6; background: #87918a; box-shadow: inset 0 1px 0 #fff3, 0 2px 0 #5d6862, 0 0 0 2px #14201f, 0 2px 0 2px #14201f; cursor: default; }
+.con-key:disabled { --tall: 2px; translate: 0 1px; color: #1f2322cc; background: #87918a; box-shadow: inset 0 1px 0 #fff3, 0 2px 0 #5d6862, 0 0 0 2px #14201f, 0 2px 0 2px #14201f; cursor: default; }
 .con-key.red { --cap-side: #6f1a0f; color: #fff; background: linear-gradient(#fff4, #0000 34% 82%, #0003), var(--fire); }
 .con-key:focus-visible, .con-fire:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
@@ -136,7 +136,7 @@
   cursor: pointer;
   background: repeating-linear-gradient(-45deg, #e0ab35 0 11px, #211f1b 11px 22px);
   box-shadow: 0 0 0 2px #14201f, 0 4px 6px #0008;
-  perspective: 260px;
+  perspective: 900px;
   color: #fff;
   font: 600 25px/1.05 Oswald, 'Arial Narrow', Arial, sans-serif;
 }
@@ -168,6 +168,26 @@
 .con-fire:active:not(:disabled) > span, .con-fire.open > span { translate: 0 4px; filter: brightness(1.15); box-shadow: inset 0 2px 5px #0008, 0 0 0 2px #14100e; }
 .con-fire:disabled { filter: saturate(0.25) brightness(0.8); cursor: default; }
 
+/* A fader: a ridged cap in a long slot. --at says how far along it is, 0 to 1. */
+.con-fader {
+  --round: 0px;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 46px;
+  margin: 0;
+  background:
+    linear-gradient(var(--amber), var(--amber)) 17px 50% / calc((100% - 34px) * var(--at, 0.5)) 4px no-repeat,
+    linear-gradient(#0b0a09, #0b0a09) 50% 50% / calc(100% - 26px) 10px no-repeat,
+    repeating-linear-gradient(90deg, var(--on-paint) 0 1.5px, #0000 1.5px 10%) 17px 50% / calc(100% - 32px) 26px no-repeat;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.con-fader:active { cursor: grabbing; }
+.con-fader::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 40px; border: 0; border-radius: 4px; background: linear-gradient(90deg, #0000 44%, #b8321f 44% 56%, #0000 56%), repeating-linear-gradient(90deg, #0000 0 3px, #0005 3px 4px), linear-gradient(#fff9, #0000 30% 75%, #0004), var(--cap); box-shadow: 0 0 0 2px #14201f, 0 4px 7px 1px #0009; }
+.con-fader::-moz-range-thumb { width: 30px; height: 40px; border: 0; border-radius: 4px; background: linear-gradient(90deg, #0000 44%, #b8321f 44% 56%, #0000 56%), var(--cap); box-shadow: 0 0 0 2px #14201f, 0 4px 7px 1px #0009; }
+.con-fader:focus-visible { outline: 3px solid #fff; outline-offset: -2px; border-radius: 6px; }
+
 /* The sensor view: you are looking into a rubber-lined tube set in the console. Goes over the 3D picture. */
 .con-tube { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .con-tube .glass {
@@ -187,3 +207,15 @@
   .con-tube .glass::after { display: none; }
   .con-key, .con-count u, .con-bat::after, .con-fire > span, .con-fire::after { transition: none; }
 }
+
+/* Ship's instruments on the bare steel of a tall card. They only show where there is room for them. */
+.gauges { flex: 1 1 0; min-height: 0; margin-top: -10px; container-type: size; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; align-content: center; justify-items: center; gap: 16px 0; padding: 0 20px; }
+.gauges > * { display: none; }
+.gauges > div { width: min(100% - 14px, 100cqh - 24px, 170px); }
+.gauges svg { display: block; filter: drop-shadow(0 3px 4px #0008); }
+/* Her builder's plate: cast brass, four screws. */
+.gauges p { grid-column: 1/3; padding: 5px 34px 7px; font: 600 19px/1.2 Oswald, 'Arial Narrow', Arial, sans-serif; color: #2c2008; text-shadow: 0 1px 0 #fff6; border-radius: 3px;
+  --hole: radial-gradient(circle, #4a3a16 0 2.5px, #0000 3px);
+  background: var(--hole) 6px 50%/12px 12px no-repeat, var(--hole) calc(100% - 6px) 50%/12px 12px no-repeat, linear-gradient(#fff5, #0000 45%, #0003), #b3924c; box-shadow: inset 0 0 0 1.5px #7b6128, 0 2px 3px #0008; }
+@container (min-height: 130px) { .gauges > div { display: block; } }
+@container (min-height: 225px) { .gauges > p { display: block; } .gauges > div { width: min(100% - 14px, 100cqh - 90px, 190px); } }
