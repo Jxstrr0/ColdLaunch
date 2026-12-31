@@ -97,7 +97,7 @@ export function at(x, y, z) {
 function roof(right) {
   const radio = $('#radio'),
     tv = $('#tv'),
-    low = radio.classList.contains('on') ? radio.offsetTop + radio.offsetHeight : 36;
+    low = radio.classList.contains('on') ? Math.max(36, radio.offsetTop + radio.offsetHeight) : 36;
   return tv.hidden || right < tv.offsetLeft ? low : Math.max(low, tv.offsetTop + tv.offsetHeight);
 }
 // Names floating over the targets on the coast.

@@ -5,6 +5,7 @@
 // late, and it comes from that side. Leave it out for something at your ear.
 //
 // The recordings are cut by tools/sounds.py, and assets/sounds/sources.json says where each one came from.
+import { set, onSet } from './settings.js';
 const ONCE =
     'key1 key2 key3 clunk guard fire hatch eject light alarm cannon1 cannon2 cannon3 boom1 boom2 far1 far2 burst splash1 splash2 clang tink1 tink2 hit away load static thunder1 thunder2 slap1 slap2 creak1 creak2 creak3 teletype',
   // seconds each loop runs before it repeats. The file holds a little extra at both ends.
@@ -22,7 +23,7 @@ export function wake() {
     if (!A) return;
     ac = new A();
     out = ac.createGain();
-    out.gain.value = on ? LOUD : 0;
+    out.gain.value = LOUD * set.sound;
     // several bangs at once are held back, so nothing crackles
     const c = ac.createDynamicsCompressor(),
       last = ac.createGain();
@@ -31,7 +32,7 @@ export function wake() {
     c.connect(last);
     // voices go around the main volume, which drops while they talk
     mouth = ac.createGain();
-    mouth.gain.value = on ? 1 : 0;
+    mouth.gain.value = on ? set.voices : 0;
     mouth.connect(c);
     ac.onstatechange = tell;
     last.connect(ac.destination);
@@ -47,15 +48,15 @@ export function wake() {
 // Browsers only let sound start from a tap. A phone also stops it for a call or when you leave, so any tap wakes it again.
 for (const n of ['pointerup', 'click', 'keydown']) addEventListener(n, wake, true);
 document.addEventListener('visibilitychange', () => ac && (document.hidden ? ac.suspend() : on && ac.resume()));
-export function setOn(v) {
-  on = v;
+onSet(() => {
+  on = set.sound > 0;
   if (!ac) return;
   level();
-  mouth.gain.setTargetAtTime(v ? 1 : 0, ac.currentTime, 0.03);
-  if (v) ac.resume().then(tell);
-}
+  mouth.gain.setTargetAtTime(on ? set.voices : 0, ac.currentTime, 0.03);
+  if (on) ac.resume().then(tell);
+});
 const ok = () => ac && ac.state === 'running' && on;
-const level = () => out.gain.setTargetAtTime(!on ? 0 : talking ? LOUD * 0.45 : LOUD, ac.currentTime, 0.05);
+const level = () => out.gain.setTargetAtTime(LOUD * set.sound * (talking && set.voices ? 0.45 : 1), ac.currentTime, 0.05);
 const tell = () => ok() && waiting.splice(0).forEach(f => f());
 /** Wait until sound is on and the browser lets it play. */
 export const awake = () => new Promise(f => (ok() ? f() : waiting.push(f)));
