@@ -1,0 +1,19 @@
+/* Oswald and PT Sans, Latin letters only, both under the SIL Open Font License (see vendor/fonts). */
+@font-face {
+  font-family: 'Oswald';
+  font-weight: 600;
+  font-display: swap;
+  src: url(../vendor/fonts/Oswald-600.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'PT Sans';
+  font-weight: 400;
+  font-display: swap;
+  src: url(../vendor/fonts/PTSans-400.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'PT Sans';
+  font-weight: 700;
+  font-display: swap;
+  src: url(../vendor/fonts/PTSans-700.woff2) format('woff2');
+}
