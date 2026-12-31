@@ -5,6 +5,7 @@
 // the window: it is a line on the plot, and the small monitor shows its last seconds.
 import { fire, known, turnHome, LAUNCH } from '../sim/mission.js';
 import { inbound } from '../sim/defence.js';
+import { mend } from '../sim/damage.js';
 import { lineTo } from '../sim/flight.js';
 import { faults, stageOf } from '../data/weapons.js';
 import { game, go } from '../game.js';
@@ -31,7 +32,7 @@ const hands = f => f.stage === 1 || !!f.taken;
 const close = f => lineTo(f).d < f.v * LAST;
 // Nothing needs you for now, so time can run fast. A planned missile on its long way over the sea needs nobody.
 const quiet = () =>
-  !run.launches.length && !inbound(run) && !run.flights.some(f => f.stage < 3 || f.dive || close(f));
+  !run.launches.length && !inbound(run) && !run.damage.out.length && !run.flights.some(f => f.stage < 3 || f.dive || close(f));
 
 export const tv = makeMonitor(frame);
 let run = null, // the mission these stations were set up for
@@ -120,7 +121,7 @@ export const bridge = {
   frame(dt) {
     t += dt;
     // A hand-flown missile that ends in front of you gets its moment, and then the reason why.
-    if (frame.now === 'fly' && game.f?.end) return go(after, game.f);
+    if (frame.now === 'fly' && game.f?.end) return (pilot.tick(game.f), go(after, game.f));
     if (game.f?.end) game.f = null;
     if (salvo && !run.launches.length) landed();
     guide.tick(game.f);
@@ -297,7 +298,8 @@ function monitor() {
 
 // The plates along the top.
 function bar() {
-  const busy = !quiet() || run.home !== null,
+  const { out } = run.damage,
+    busy = !quiet() || run.home !== null,
     now = [
       run.hull,
       busy,
@@ -307,14 +309,25 @@ function bar() {
       run.launches.length > 0,
       run.flights.some(hands),
       salvo,
+      out.length > 0,
     ].join();
-  if (now === drawn) return;
+  if (now === drawn) return mending(out);
   drawn = now;
   plates(
-    `<span class="con-plate${run.hull < 3 ? ' bad' : ''}">Hull ${Math.max(0, run.hull)} of ${run.kit.hull}</span>`,
+    `<span class="con-plate${run.hull < 3 ? ' bad' : ''}">Hull ${Math.max(0, run.hull)} of ${run.kit.hull}</span>${out.length ? '<button class="con-plate bad" id="mend"><span></span></button>' : ''}`,
     busy
       ? []
       : [['fast', game.fast ? 'Normal speed' : 'Speed up', () => ((game.fast = !game.fast), (wait = 0))]],
   );
+  mending(out);
   change();
+}
+// What the crew is repairing, and for how much longer. Tap it to send them to the next broken thing instead.
+function mending([o, ...more]) {
+  const b = frame.status.querySelector('#mend');
+  if (!b || !o) return;
+  const s = Math.ceil(o.left);
+  b.firstChild.textContent = `${o.name}: ${s} s${more.length ? `, +${more.length}` : ''}`;
+  b.setAttribute('aria-label', `Repairing: ${o.name}, ${s} seconds.${more.length ? ` ${more.length} more to do. Tap for the next one` : ''}`);
+  b.onclick = () => (A.tick(), mend(run, run.damage.out.at(-1)), (wait = 0));
 }

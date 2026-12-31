@@ -14,7 +14,7 @@ export default {
   threats: [
     { on: 'flying', from: 'orrinpair', kind: 'fast', delay: 5, count: 5, gap: 1 },
     { on: 'leg', n: 2, from: 'orrinpair', kind: 'fast', delay: 16, count: 6, gap: 1 },
-    { on: 'flying', from: 'orrinpair', kind: 'skimmer', delay: 100, count: 6, gap: 1 },
+    { on: 'flying', from: 'orrinpair', kind: 'skimmer', delay: 100, count: 5, gap: 1 },
     { on: 'leg', n: 3, from: 'orrinpair', kind: 'diver', delay: 12, count: 6, gap: 1 },
   ],
   stand: { radar: 'watch' },   // the radar operator is getting the boat ready, so someone else is at the scope

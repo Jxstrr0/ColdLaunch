@@ -38,8 +38,7 @@
 [data-era='3'] .con-dial .face text { font-size: 10px; opacity: 0.8; }
 [data-era='3'] .con-dial .zone { stroke-width: 3; }
 [data-era='3'] .con-dial .read { font-size: 21px; transform: translateY(-34px); }
-[data-era='3'] .con-dial .what { transform: translateY(6px); }
-[data-era='3'] .con-dial .what text { font-size: 12px; }
+[data-era='3'] .con-dial .what { transform: translateY(40px); }
 /* The number wheels are lit figures by now. */
 [data-era='3'] .con-count i { color: #ffb765; background: #241203; padding: 0 3px; }
 [data-era='3'] .con-count i::after { display: none; }

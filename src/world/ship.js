@@ -9,6 +9,7 @@ import { heightAt, ride, wake } from './sea.js';
 import { span } from './sky.js';
 import { emit } from './smoke.js';
 import { loader } from './models.js';
+import { scarred } from './scars.js';
 export const ship = new T.Group();
 ship.rotation.order = 'YZX';
 scene.add(ship);
@@ -46,6 +47,9 @@ export const from = (x, y, z, out = new T.Vector3()) => {
 // Put the ship where the captain has it. moved is how far it went this frame, for the wake.
 const V = new T.Vector3(),
   sit = { y: 0, pitch: 0, roll: 0 };
+/** What damage does to how she lies: lean to starboard and nose up in radians, down in metres. blind: her main
+ *  radar has stopped. Set by damage.js. */
+export const hurt = { lean: 0, nose: 0, down: 0, blind: false };
 let last = 0,
   dipped = 0;
 export function place({ x, z, heading }, moved, clock) {
@@ -53,15 +57,16 @@ export function place({ x, z, heading }, moved, clock) {
   const { long = 72, wide = 12 } = kit,
     big = long / 72,
     r = ride(x, z, heading, clock, long, wide),
-    k = 1 - Math.exp(-2.5 * Math.min(0.1, clock - last));
+    spin = Math.min(0.1, clock - last),
+    k = 1 - Math.exp(-2.5 * spin);
   last = clock;
   sit.y += (r.y * 0.8 - sit.y) * k;
   sit.pitch += (r.pitch * 0.75 - sit.pitch) * k;
   sit.roll += (r.roll * 0.6 - sit.roll) * k;
-  ship.position.set(x, sit.y, z);
-  ship.rotation.set(sit.roll, -heading, sit.pitch);
+  ship.position.set(x, sit.y - hurt.down, z);
+  ship.rotation.set(sit.roll + hurt.lean, -heading, sit.pitch + hurt.nose);
   wake(x, z, heading, moved, long, wide);
-  aboard.radars.forEach((r, i) => (r.rotation.y = clock * [1.6, -0.9, 0.35, 0.5][i]));
+  aboard.radars.forEach((r, i) => (r.rotation.y += hurt.blind && !i ? 0 : spin * [1.6, -0.9, 0.35, 0.5][i]));
   // Spray: low and steady at the bow, white water astern, and a burst thrown up when she puts her nose into a wave.
   const wash = (x, y, z, r, life, up, side, grow, cover) => {
     from(x, 0, z, V);
@@ -205,7 +210,8 @@ export let refits = 0;
 /** What you are serving on: its entry in data/ships.js. The cameras read long and view from it. */
 export let kit = SHIPS.boat;
 
-/** A model from assets/models, ready to cast shadows. ships.js uses it too. first: before anything else. */
+/** A model from assets/models, ready to cast shadows. ships.js uses it too. first: this is the ship you are
+ *  aboard, so she comes before anything else, and her paint can show damage. */
 export const loadModel = (name, first) =>
   loader[first ? 'loadFirst' : 'loadAsync'](new URL(`../../assets/models/${name}.glb`, import.meta.url).href).then(({ scene: model }) => {
     model.traverse(o => {
@@ -213,6 +219,7 @@ export const loadModel = (name, first) =>
       o.castShadow = o.receiveShadow = true;
       o.material.side = T.FrontSide;
       if (o.material.map) o.material.map.anisotropy = 4;
+      if (first) scarred(o.material);
     });
     return model;
   });

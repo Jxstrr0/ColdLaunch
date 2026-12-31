@@ -7,6 +7,7 @@ import { part } from '../data/weapons.js';
 import { SHIPS } from '../data/ships.js';
 import { brief, report, settle, steer, thinkAll } from './guidance.js';
 import { startDefence, stepDefence, inbound } from './defence.js';
+import { hit, stepDamage, radarOut } from './damage.js';
 
 // Things that happen, in the order a mission meets them. Each lands in run.ev as { on, ... } for the radio, the sound and
 // the screen to pick up. target is a site, f a missile in flight, n a number.
@@ -37,9 +38,12 @@ export const EVENTS = [
   'cover-miss', // { c, q } it went past
   'cover-out', // { } the last one is gone
   'hull-low', // { }
+  'hatch-out', // { o } a hit knocked it out for a while: see damage.js. Also gun-out and radar-out
+  'fixed', // { o } the crew has it working again
+  'lost', // { } she is finished, and everybody is getting off
   'last-missile', // { } the last hatch is empty
   'turn-home', // { }
-  'crippled', // { } the hull is gone, so she turns for home at once. This comes instead of turn-home
+  'crippled', // { } she can't take another shell, so she turns for home at once. This comes instead of turn-home
   'end', // { }
 ];
 // The launch, in seconds: hatch opens, missile is thrown out, tips over, lights, and is clear.
@@ -72,7 +76,7 @@ export function startRun(mission, load, { fit = [] } = {}) {
       ...h,
       i,
       b: { ...load[i] },
-      state: empty[size(h)]-- > 0 ? 'empty' : 'ready', // ready, opening, empty or loading
+      state: empty[size(h)]-- > 0 ? 'empty' : 'ready', // ready, opening, empty, loading or out (hit, and being repaired)
     })),
     spares: { short: Math.max(0, more.short), long: Math.max(0, more.long) },
     launches: [],
@@ -107,16 +111,16 @@ export const danger = run => Math.max(0, ...run.sites.map(m => aimOf(run, m)));
 // Fire hatch i at a site. plan says how to get there (see guidance.js), and missiles that share a plan can work together. If another hatch is still at it, this one waits its turn.
 export function fire(run, i, m, plan) {
   const h = run.hatches[i];
-  if (h.state !== 'ready' || run.home !== null || run.done || m.dead || m.hidden) return false;
+  if (h.state !== 'ready' || run.home !== null || run.done || run.damage.lost !== null || m.dead || m.hidden) return false;
   h.state = 'opening';
   const last = run.launches.at(-1);
   run.launches.push({ h, m, plan, t: Math.min(0, last ? last.t - GAP : 0), from: null });
   return true;
 }
 // Anything left to fire, now or soon?
-export const armed = run => run.hatches.some(h => h.state === 'ready' || h.state === 'loading');
+export const armed = run => run.hatches.some(h => /ready|loading|out/.test(h.state));
 export function turnHome(run, why = 'turn-home') {
-  if (run.home !== null) return;
+  if (run.home !== null || run.damage.lost !== null) return;
   run.home = 0;
   run.ev.push({ on: why });
 }
@@ -125,12 +129,13 @@ export function turnHome(run, why = 'turn-home') {
 export function stepRun(run, dt, watched, inp) {
   if (run.done) return;
   run.t += dt;
-  // While something is jamming your radar, only the jammer still shows: it is shouting where it is.
-  const noise = run.sites.some(m => m.jams && !m.dead);
+  // While something is jamming your radar, only the jammer still shows: it is shouting where it is. A broken radar shows nothing new.
+  const blind = radarOut(run),
+    noise = run.sites.some(m => m.jams && !m.dead);
   for (const m of run.sites)
     if (m.kind === 'ship') {
       sailShip(m, dt);
-      if (noise && !m.jams) continue;
+      if (blind || (noise && !m.jams)) continue;
       m.report.x = m.L + m.err[0]; // radar keeps up with a ship: as wrong as the first report was, but no older
       m.report.z = m.z + m.err[1];
     } else if (m.moves && !m.dead) m.slid = (m.slid || 0) + (m.moves === true ? 7 : m.moves) * dt;
@@ -167,8 +172,8 @@ export function stepRun(run, dt, watched, inp) {
   thinkAll(run, dt);
   for (const f of run.flights) fly(run, f, dt, steer(f, run, dt, f === watched ? inp : null));
   for (let i = run.flights.length; i--; ) if (run.flights[i].end) run.flights.splice(i, 1); // same list: every missile holds on to it
-  const lost = stepDefence(run, dt);
-  if (lost) hurt(run, lost);
+  for (const q of stepDefence(run, dt)) hit(run, q.k.hurt, q.at, true);
+  stepDamage(run, dt);
   wrapUp(run, dt);
 }
 
@@ -189,8 +194,8 @@ function sail(run, dt) {
   }
   const off = Math.atan2(Math.sin(aim - s.heading), Math.cos(aim - s.heading));
   s.heading += Math.max(-0.07 * dt, Math.min(0.07 * dt, off));
-  s.x += Math.cos(s.heading) * run.kit.speed * dt;
-  s.z += Math.sin(s.heading) * run.kit.speed * dt;
+  s.x += Math.cos(s.heading) * run.kit.speed * run.damage.pace * dt;
+  s.z += Math.sin(s.heading) * run.kit.speed * run.damage.pace * dt;
 }
 
 // Shells from the coast, and word of what is in reach.
@@ -203,17 +208,15 @@ function shore(run, dt) {
   run.shell = SHELLS;
   const target = run.sites.reduce((a, m) => (aimOf(run, m) > aimOf(run, a) ? m : a)),
     p = aimOf(run, target);
-  if (!p || run.home !== null) return;
+  if (!p || run.home !== null || run.damage.lost !== null) return;
   target.hidden = false; // it just showed itself
   if (Math.random() >= p) return run.ev.push({ on: 'splash', target });
-  run.ev.push({ on: 'shiphit', target });
-  hurt(run, 1);
-}
-function hurt(run, n) {
-  const was = run.hull;
-  run.hull -= n;
-  if (was > 2 && run.hull <= 2 && run.hull > 0) run.ev.push({ on: 'hull-low' });
-  if (run.hull <= 0) turnHome(run, 'crippled');
+  // it lands somewhere along her deck, more often on the side it came from
+  const { long = 72, wide = 12 } = run.kit,
+    from = Math.sin(Math.atan2(spot(target)[2] - run.ship.z, target.L - run.ship.x) - run.ship.heading),
+    at = { x: (Math.random() - 0.5) * long * 0.75, z: wide * (from * 0.25 + (Math.random() - 0.5) * 0.4) };
+  run.ev.push({ on: 'shiphit', target, at });
+  if (hit(run, 1, at, false)) turnHome(run, 'crippled'); // she can't take any more of this, so the captain breaks off
 }
 
 function fly(run, f, dt, inp) {
@@ -236,7 +239,7 @@ function fly(run, f, dt, inp) {
 
 // Time to go home? When nothing is left to fire or to fire at, once the last missile is down.
 function wrapUp(run, dt) {
-  if (run.flights.length || run.launches.length || inbound(run)) return;
+  if (run.damage.lost !== null || run.flights.length || run.launches.length || inbound(run)) return;
   if (run.home === null && (!armed(run) || run.sites.every(m => m.dead || m.dummy || m.friendly))) turnHome(run);
   if (run.home === null || (run.home += dt) < HOME) return;
   run.done = true;
@@ -248,8 +251,10 @@ export function result(run) {
   const left = ready(run);
   return {
     id: run.mission.id,
-    hit: run.sites.filter(m => m.dead && !m.dummy).map(m => m.id),
-    fooled: run.sites.filter(m => m.dead && m.dummy).map(m => m.id),
+    // a lost ship counts as a lost mission, whatever she hit
+    hit: run.sunk ? [] : run.sites.filter(m => m.dead && !m.dummy).map(m => m.id),
+    fooled: run.sunk ? [] : run.sites.filter(m => m.dead && m.dummy).map(m => m.id),
+    sunk: run.sunk,
     big: run.shots.some(f => f.b.frame === 'kochan'), // was the biggest missile fired at all
     hull: Math.max(0, run.hull),
     fired: run.shots.length,

@@ -2,6 +2,7 @@
 // is one press away while the last missile is still climbing.
 import { dial, fireSwitch } from '../ui/console.js';
 import { range, known, armed } from '../sim/mission.js';
+import { mend } from '../sim/damage.js';
 import { reach } from '../sim/flight.js';
 import { WAYS, planFor } from '../sim/guidance.js';
 import { part, faults, stageOf } from '../data/weapons.js';
@@ -44,10 +45,12 @@ export function missileStation(el, run, act) {
       <div class="range"></div>
     </div>
     <div class="ms-act"><button class="con-key" id="home">Head home<small>End the run</small></button><button class="con-key" id="way"><i class="con-bat"></i><b></b><small></small></button><button class="con-key" id="refit">Refit<small></small></button><button id="fire">Fire<small></small></button></div>`;
-  const $ = q => el.querySelector(q);
+  const $ = q => el.querySelector(q),
+    broken = i => run.damage.out.find(o => o.kind === 'hatch' && o.i === i);
   const hatches = [...$('.ms-hatches').children],
     fire = $('#fire');
-  on('.ms-hatches [data-h]', d => ((game.hatch = +d.h), draw()), el);
+  // Tap a broken hatch to send the repair crew there first. Any other gets picked.
+  on('.ms-hatches [data-h]', d => (run.hatches[d.h].state === 'out' ? mend(run, broken(+d.h)) : (game.hatch = +d.h), draw()), el);
   on('#home', act.home, el);
   on('#refit', act.refit, el);
   on('#way', () => ((ways[game.target.id] = wayTo(game.target) === 'low' ? 'top' : 'low'), draw()), el);
@@ -105,13 +108,16 @@ export function missileStation(el, run, act) {
     });
     hatches.forEach(b => {
       const q = run.hatches[b.dataset.h];
-      put(b, 'className', q.state !== 'ready' ? q.state : (q.long ? 'long' : '') + (q === h ? ' on' : ''));
+      const o = q.state === 'out' && broken(q.i),
+        crew = o && o === run.damage.out[0]; // the repair crew is there now
+      put(b, 'className', o ? 'out' + (crew ? ' crew' : '') : q.state !== 'ready' ? q.state : (q.long ? 'long' : '') + (q === h ? ' on' : ''));
       put(
         b.lastChild,
         'textContent',
-        q.state === 'loading' ? Math.ceil(q.wait) + ' s' : WORD[q.state] || km(reach(q.b)),
+        o ? (crew ? Math.ceil(o.left) + ' s' : 'Out') : q.state === 'loading' ? Math.ceil(q.wait) + ' s' : WORD[q.state] || km(reach(q.b)),
       );
-      b.disabled = q.state !== 'ready';
+      b.disabled = q.state !== 'ready' && !o;
+      b.setAttribute('aria-label', o ? `Hatch ${q.i + 1} is out. ${crew ? 'The crew is repairing it' : 'Send the repair crew here first'}` : `Hatch ${q.i + 1}, ${b.lastChild.textContent}`);
     });
     // The red part of the dial is where this missile falls short.
     const max = [4, 8, 16, 32, 64, 100].find(n => n * 1000 >= Math.max(far, 3000)) || 100;
@@ -136,9 +142,7 @@ export function missileStation(el, run, act) {
     put(
       build,
       'textContent',
-      loaded
-        ? `${part('head', h.b.head).name} head, ${part('motor', h.b.motor).name.toLowerCase()} motor`
-        : 'Empty',
+      loaded ? `${part('head', h.b.head).name}, ${part('motor', h.b.motor).name.toLowerCase()}` : 'Empty',
     );
     $('#refit').disabled = !loaded;
     const way = $('#way');
