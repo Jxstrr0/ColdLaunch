@@ -1,5 +1,6 @@
 // A computer weapons officer sails a whole mission many times, to check it can be won and isn't a gift.
-// node tools/patrol.mjs [tries] [mission number] [facts, or - for all won] [only plans with this in their name]
+// node tools/patrol.mjs [tries] [mission number] [facts, or - for all won] [only plans with this in their name] [bare]
+// bare: the ship has only what the story handed over, for a player who never researched anything for her
 // Missions up to stage 2 are flown by hand or nudged. From stage 3 on the missiles find their own way, the computer only plans
 // each shot, and its gun crew and air defence look after the ship.
 import { open, fresh, grade } from '../campaign/campaign.js';
@@ -18,7 +19,7 @@ const TRIES = +process.argv[2] || 40,
   FACTS = (process.argv[4] || '-') !== '-' ? process.argv[4].split(' ') : before.flatMap(m => m.targets.filter(t => t.must).map(t => t.id)), // the story so far, all won
   STAGE = open({ ...fresh(), at: AT }).stage || 1,
   // the ship has what the story has handed over by now, and by act two a careful player has the gun director too
-  FIT = [...before, open({ ...fresh(), at: AT })].flatMap(m => m.grants || []).concat(STAGE > 2 ? 'director' : []);
+  FIT = [...before, open({ ...fresh(), at: AT })].flatMap(m => m.grants || []).concat(STAGE > 2 && process.argv[6] !== 'bare' ? 'director' : []);
 // Each plan: a build for open targets and one for concrete, how much of its reach to use before firing, how to fly
 // (none is hands off, mix is low for open targets and from the top for concrete), and how many in the air at once.
 const L = { ...BASIC },

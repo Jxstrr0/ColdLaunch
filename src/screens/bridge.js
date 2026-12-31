@@ -222,12 +222,19 @@ function look(id) {
     gun.look(id === 'gun' ? 'gun' : 'outside');
     return change();
   }
+  if (id === 'next') return watch(another());
   if (id === 'ship') return frame.now === 'fly' ? goTo('missiles') : ((game.f = null), change());
   game.nose = id === 'sensor';
   // Pressed during a launch, it goes straight to the missile.
   const l = run.launches[0];
   if (!run.flights.length && l) return void (l.t = Math.max(l.t, LAUNCH.clear));
   watch(game.f || run.flights[0]);
+}
+// The next missile that needs your hands, after the one you are flying.
+function another() {
+  const mine = run.flights.filter(f => hands(f) && !f.end),
+    i = mine.indexOf(game.f);
+  return i < 0 || mine.length < 2 ? null : mine[(i + 1) % mine.length];
 }
 function watch(f) {
   if (!f) return;
@@ -252,6 +259,7 @@ function change() {
               ['ship', 'Ship'],
               ['missile', 'Missile'],
               ['sensor', 'Sensor'],
+              ...(another() ? [['next', 'Go to ' + another().n]] : []),
             ]
           : [];
   frame.looks(list, lit, look);

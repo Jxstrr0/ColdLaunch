@@ -1,7 +1,7 @@
 // Act three opens, years later again. The big missile comes aboard: two at most, and it chooses from what it sees.
 export default {
   id: 'm11', title: 'Two Aboard', side: 'red', ship: 'cruiser', light: 'dawn', sea: 'moderate', stage: 4,
-  grants: ['stage4', 'deep'],   // the story hands this over, so nobody gets stuck without it
+  grants: ['stage4', 'deep', 'director'],   // the story hands these over, so nobody gets stuck without them
   port: [
     { who: 'captain', say: 'Nine more years. They offered me a desk. It had a very good chair. I am here.' },
     { who: 'radar', say: 'They made me an officer, Captain. I still sit at the same scope.' },

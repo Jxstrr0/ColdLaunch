@@ -1,7 +1,7 @@
 // Ashore: the scene in port, then the briefing. Also the act's ending, when there are no missions left.
 import { PEOPLE, open, ending, fresh } from '../story.js';
 import { placed } from '../data/places.js';
-import { grant } from '../sim/research.js';
+import { grant, node } from '../sim/research.js';
 import { reach } from '../sim/flight.js';
 import { startRun } from '../sim/mission.js';
 import { game, save, keep, go, loadFor } from '../game.js';
@@ -19,7 +19,9 @@ export const port = {
     const due = open(save.story),
       mission = due && placed(due);
     if (!mission) return noMore();
+    const had = save.lab.own.length;
     for (const g of mission.grants || []) grant(save.lab, g); // the story hands these over
+    const extras = save.lab.own.slice(had).map(id => node(id).name);
     keep();
     const far = closest(mission);
     game.run = startRun(mission, loadFor(mission.ship, far), { fit: save.lab.own });
@@ -38,20 +40,21 @@ export const port = {
     for (const h of game.run.hatches) W.loadMissile(h.b.frame); // so they are here before the first hatch opens
     W.setWeather?.({ light: mission.light, sea: mission.sea }, 0);
     ashore();
-    mission.port?.length ? scene(mission) : briefing(mission);
+    mission.port?.length ? scene(mission, extras) : briefing(mission, extras);
   },
   camera(dt, t) {
     aroundShip(1.02 + Math.sin(t * 0.12) * 0.2 + orbit.a, 78, 21);
   },
 };
 const next = label => `<button class="con-key red" id="next">${label}</button>`;
-function scene(m) {
+function scene(m, extras) {
   sheet(`<h1 class="con-plate">${m.title}</h1>${talk(m.port, PEOPLE)}`, next('Briefing'));
-  on('#next', () => briefing(m));
+  on('#next', () => briefing(m, extras));
 }
-function briefing(m) {
+// extras: names of what the story has just handed over
+function briefing(m, extras) {
   sheet(
-    `<h1 class="con-plate">${m.title}</h1><p class="where">${m.brief.place}</p>
+    `<h1 class="con-plate">${m.title}</h1><p class="where">${m.brief.place}</p>${extras.length ? `<p><b>New aboard:</b> ${extras.join(', ')}</p>` : ''}
     <div class="con-screen chart"><canvas id="map" role="img" aria-label="Chart of the coast, the ship's route and the targets"></canvas></div>
     ${talk(m.brief.lines, PEOPLE)}
     <h2>What we know</h2>
@@ -72,11 +75,11 @@ export const actEnd = {
   },
   camera: port.camera,
 };
-// The story is written further than the game is built.
+// The story is over, or written further than the game is built.
 function noMore() {
   ashore();
   sheet(
-    `<h1 class="con-plate">That is as far as she sails</h1><div class="con-screen">The next patrols are still being built. You can sail these again, and you keep your parts and your data.</div>`,
+    `<h1 class="con-plate">That is as far as she sails</h1><div class="con-screen">You can sail it all again, and make other choices. You keep your parts and your data.</div>`,
     '<button class="con-key red" id="again">Start again</button>',
   );
   on('#again', () => {
