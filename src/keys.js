@@ -10,8 +10,9 @@ for (const [key, id] of Object.entries(STATIONS)) {
   if (tab) tab.dataset.key = key.toUpperCase();
 }
 function press(key) {
+  if (game.held) return /^(Escape|Enter)$/.test(key) && find('#mn-on');
   if (key === 'Enter') return find('#plan .red') || (!find('#plan > *') && find('#sheet .keys .red'));
-  if (key === 'Escape') return find('#ch-back, #rs-close');
+  if (key === 'Escape') return find('#ch-back, #rs-close') || find('#pause');
   if (find('#plan > *')) return null;
   if (/^[0-9]$/.test(key)) return find(`[data-h="${(+key + 9) % 10}"]`); // 0 is the tenth hatch
   if (key === ' ') return game.f ? null : find('#fire');

@@ -4,12 +4,13 @@ import { $, frame } from './ui.js';
 import { screen } from './game.js';
 import { use } from './sim/flight.js';
 import { game } from './game.js';
+import { set } from './settings.js';
 
 export const inp = { x: 0, y: 0, held: false, id: null, ox: 0, oy: 0 };
 export const orbit = { a: 0 }; // how far round the ship you have looked
 const keys = {},
   cv = frame.canvas,
-  flying = () => screen.desk && !!game.f && !game.f.end; // a missile is in the window
+  flying = () => screen.desk && !game.held && !!game.f && !game.f.end; // a missile is in the window
 export const letGo = () => {
   Object.assign(inp, { x: 0, y: 0, held: false, id: null });
   $('#knob').style.display = 'none';
@@ -20,7 +21,7 @@ function drag(e) {
     inp.ox = e.clientX;
     return;
   }
-  const k = Math.min(110, frame.size().w * 0.24);
+  const k = Math.min(110, frame.size().w * 0.24) / set.steer;
   inp.x = Math.max(-1, Math.min(1, (e.clientX - inp.ox) / k));
   inp.y = Math.max(-1, Math.min(1, (inp.oy - e.clientY) / k));
   $('#knob').style.cssText = `display:block;left:${inp.ox + inp.x * k}px;top:${inp.oy - inp.y * k}px`;
@@ -70,5 +71,5 @@ for (const n of ['blur', 'pagehide'])
 export function thumb() {
   const x = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0),
     y = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
-  return x || y ? { x: x * 0.8, y: y * 0.7, held: true } : { x: inp.x, y: inp.y, held: inp.held };
+  return x || y ? { x: x * Math.min(1, 0.8 * set.steer), y: y * Math.min(1, 0.7 * set.steer), held: true } : { x: inp.x, y: inp.y, held: inp.held };
 }
