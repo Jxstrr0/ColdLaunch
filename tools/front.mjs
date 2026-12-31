@@ -81,13 +81,29 @@ s = await now();
 assert.deepEqual([s.at, s.facts], [0, '']);
 
 await sailed(5);
-await tap('#next'), await go(2.5), await shot('years');
+await tap('#next'), await tap('#next'), await go(2.5), await shot('years'); // the act's ending, then the years after it
 await tap('#next'), await p.waitForTimeout(5000), await go(3), await shot('act');
 await tap('#next');
 s = await now();
 assert.deepEqual([s.view, s.h1], ['port', 'New Paint']);
 await p.evaluate(() => GAME.go(GAME.screens.port));
 assert.equal((await now()).h1, 'New Paint', 'the years went by twice');
+
+// An act's ending waits for you if the game was closed before you saw it, even the last one of all. Then it is over.
+for (const n of [10, 14]) {
+  await sailed(n);
+  assert.match(await p.evaluate(() => document.querySelector('.now').textContent), /The act is over/);
+  await tap('#next');
+  const end = (await now()).h1;
+  await p.evaluate(() => GAME.go(GAME.screens.title));
+  await tap('#next');
+  assert.equal((await now()).h1, end, 'the ending was lost');
+  await tap('#next');
+  s = await now();
+  assert.notEqual(s.h1, end, 'the ending came twice');
+  await p.evaluate(() => GAME.go(GAME.screens.title));
+  assert.doesNotMatch(await p.evaluate(() => document.querySelector('.now').textContent), /The act is over/);
+}
 
 // With words on screen turned off, a line you can hear is not written out, and one with no recording still is.
 await p.keyboard.press('a'); // wakes the sound

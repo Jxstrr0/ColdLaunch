@@ -1,5 +1,5 @@
 // Ashore: the scene in port, then the briefing. Also the act's ending, when there are no missions left.
-import { PEOPLE, open, ending } from '../story.js';
+import { PEOPLE, open, closing } from '../story.js';
 import { placed } from '../data/places.js';
 import { grant, node } from '../sim/research.js';
 import { reach } from '../sim/flight.js';
@@ -20,6 +20,7 @@ import { title } from './title.js';
 export const port = {
   name: 'port',
   enter() {
+    if (!game.replay && closing(save.story)) return go(actEnd);
     const due = open(game.replay || save.story),
       mission = due && placed(due);
     if (!mission) return noMore();
@@ -87,15 +88,19 @@ function briefing(m, news) {
   on('#next', () => go(loadout));
 }
 // The closing scene of an act, over the ship you came home in.
-export const actEnd = {
+const actEnd = {
   name: 'port',
   enter() {
-    const e = ending(save.story);
+    const e = closing(save.story);
     if (game.run) W.dock(game.run.ship, true);
     ashore();
     sheet(`<h1 class="con-plate">${e.title}</h1>${talk(e.lines, PEOPLE)}`, next('Go on'));
     voice.read(e.lines);
-    on('#next', () => go(port));
+    on('#next', () => {
+      save.story.closed = save.story.at; // only now, so closing the game on this scene doesn't lose it
+      keep();
+      go(port);
+    });
   },
   camera: port.camera,
 };
