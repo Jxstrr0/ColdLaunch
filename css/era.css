@@ -1,0 +1,48 @@
+/* The desk gets newer as the story jumps ahead, one look for each act. frame.era in src/ui/frame.js picks it.
+   One is what console.css draws: an old boat, chipped turquoise paint, needles and a noisy tube.
+   Two is a ship fresh from the yard: clean pale enamel, white keys lit from inside, sharper glass.
+   Three is the newest: dark olive, flat square keys, and scales made of lamps instead of needles. */
+[data-era='2'] {
+  --paint: #a3b3a4;
+  --paint-hi: #d0dccf;
+  --paint-lo: #5f7266;
+  --on-paint: #17211e;
+  --warm: #7a2c10;
+  --cap: #eeebe0;
+  --cap-side: #a7a598;
+  --bakelite: #232726;
+  --glass: #1a1005;
+  --key-round: 3px;
+}
+[data-era='2'] .con-screen { background: radial-gradient(ellipse at 50% 35%, #3a230d, var(--glass) 85%); border-radius: 6px; }
+[data-era='2'] .con-dial .face, [data-era='2'] .con-dial .what { filter: brightness(1.12); }
+
+[data-era='3'] {
+  --paint: #55563f;
+  --paint-hi: #7f8063;
+  --paint-lo: #2f3023;
+  --on-paint: #f1ecd8;
+  --cap: #c9c6b1;
+  --cap-side: #7e7b67;
+  --bakelite: #1b1a15;
+  --glass: #150b03;
+  --amber: #ff9f3d;
+  --key-round: 2px;
+}
+[data-era='3'] .con-key { --tall: 3px; }
+[data-era='3'] .con-key.on { --tall: 1px; }
+[data-era='3'] .con-screen { background: #170d05; border-radius: 3px; box-shadow: inset 0 0 0 1px #ff9f3d40, 0 0 0 4px #14130f, 0 0 0 5px #ffffff24; text-shadow: none; }
+/* Lamps round the rim in place of the needle, and the number big in the middle. */
+[data-era='3'] .con-dial .needle, [data-era='3'] .con-dial .face path:not(.zone) { display: none; }
+[data-era='3'] .con-dial .lamps { display: inline; }
+[data-era='3'] .con-dial .face text { font-size: 10px; opacity: 0.8; }
+[data-era='3'] .con-dial .zone { stroke-width: 3; }
+[data-era='3'] .con-dial .read { font-size: 21px; transform: translateY(-34px); }
+[data-era='3'] .con-dial .what { transform: translateY(6px); }
+[data-era='3'] .con-dial .what text { font-size: 12px; }
+/* The number wheels are lit figures by now. */
+[data-era='3'] .con-count i { color: #ffb765; background: #241203; padding: 0 3px; }
+[data-era='3'] .con-count i::after { display: none; }
+[data-era='3'] .con-count u { transition: none; }
+[data-era='3'] #tabs button::before { border-radius: 2px; width: 16px; height: 7px; vertical-align: 2px; }
+[data-era='3'] .ms-hatches button, [data-era='3'] .ms-hatches button::before { border-radius: 2px; }
