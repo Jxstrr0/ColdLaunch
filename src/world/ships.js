@@ -68,8 +68,8 @@ export function tick(dt, clock, flights) {
     if (m.dead) s.down = Math.min(1, s.down + dt / 25); // settles, leans over and stays there
     const low = m.dummy ? 0 : s.down;
     g.visible = !m.hidden;
-    g.position.set(x, sit.y - low * m.hull.high * 0.14, z);
-    g.rotation.set(sit.roll + low * 0.17 * s.lean, -m.heading, sit.pitch - low * 0.02);
+    g.position.set(x, sit.y - low * m.hull.high * 0.17, z);
+    g.rotation.set(sit.roll + low * 0.17 * s.lean, -m.heading, sit.pitch + low * 0.022);
     if (!m.dead && !m.dummy) s.radars.forEach((q, i) => (q.rotation.y = clock * (i ? -0.7 : 1.1) + m.seed));
     if (!m.dead && s.guns.length) aim(s, x, z, flights);
     // the painted sheets of a barge in disguise fall outwards, one after another
@@ -107,13 +107,15 @@ function burn(s, dt) {
     hurt = m.dead || m.hp < (m.full ??= m.hp);
   if (!hurt || !s.fire.length || dt < 0.002) return;
   s.age = (s.age || 0) + dt;
-  if ((s.puff -= dt) > 0) return;
-  s.puff = m.dead ? 0.09 + Math.min(0.25, s.age * 0.003) : 0.3;
-  const at = s.fire[(Math.random() * (m.dead ? s.fire.length : 1)) | 0].getWorldPosition(V),
-    size = m.hull.long / 110,
-    up = m.dead ? Math.random() ** 1.5 : Math.random() * 0.3; // how far up the column this puff starts
-  puff(at.x + up * 34 + rv(4), at.y + 2 + up * 46 * size, at.z + rv(4 + up * 10), (1.8 + up * 3.4) * size, 3.6, '#1f1c1a', '#5d5853', [14 + rv(6), 16 + rv(6), rv(6)], 1.6);
-  if (m.dead && s.age < 60) puff(at.x + rv(9) * size, at.y + 1, at.z + rv(8) * size, 1.5 * size, 0.8, '#ffcf6a', '#d9481c', [3, 12, rv(3)], 0.9);
+  const size = m.hull.long / 110;
+  for (s.puff -= dt; s.puff < 0; s.puff += m.dead ? 0.045 + Math.min(0.2, s.age * 0.002) : 0.2) {
+    const far = m.dead && Math.random() < 0.25, // the second fire is a small one
+      at = s.fire[far ? s.fire.length - 1 : 0].getWorldPosition(V),
+      up = Math.random() * (m.dead && !far ? 1 : 0.25), // how far up the column this puff starts
+      wide = 3 + up * 9;
+    puff(at.x + up * 26 + rv(wide), at.y + 2 + up * 34 * size, at.z + rv(wide), (1.5 + up * 3) * size, 3.4, '#1f1c1a', '#5d5853', [12 + rv(6), 13 + rv(6), rv(6)], 1.6);
+    if (m.dead && s.age < 60) puff(at.x + rv(9) * size, at.y + 1, at.z + rv(8) * size, 1.3 * size, 0.7, '#ffcf6a', '#d9481c', [3, 12, rv(3)], 0.9);
+  }
 }
 function lower(s, dt, clock, x, z) {
   if (s.down < 0.12) return;

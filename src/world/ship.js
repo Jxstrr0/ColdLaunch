@@ -208,6 +208,18 @@ export const loadModel = name =>
     return model;
   });
 
+// In the file a gun's house is itself the thing that turns. Put it inside a group instead, as on the boat, so the house can
+// be hidden while you look out of it without the barrels going too.
+function pivot(o) {
+  const g = new T.Group();
+  g.name = o.name;
+  g.position.copy(o.position);
+  g.quaternion.copy(o.quaternion);
+  o.parent.add(g);
+  o.removeFromParent();
+  g.add(...o.children);
+  mesh(o.geometry, o.material, g);
+}
 /** Go aboard another ship from data/ships.js. Resolves to true once she is in, or false if you are still on the last one. */
 export async function setShip(name) {
   wanted = name;
@@ -216,6 +228,7 @@ export async function setShip(name) {
     KITS[name].loaded = loadModel(name)
       .then(model => {
         const at = n => model.getObjectByName(n);
+        for (const { node } of SHIPS[name].mounts) pivot(at(node)), pivot(at(node + '_barrels'));
         KITS[name].group = model;
         KITS[name].lids = SHIPS[name].hatches.map((_, i) => at(`hatch_${i}`));
         for (let i = 0; at(`radar_${i}`); i++) KITS[name].radars.push(at(`radar_${i}`));

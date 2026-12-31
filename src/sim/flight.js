@@ -252,6 +252,13 @@ export function step(f, dt, sx, sy, held, cmd) {
   if (f.y <= G + 1) return finish(f, f.stall ? 'slow' : 'ground');
   // a missile on a planned route may swing wide and take its time
   const roam = f.stage > 2 && f.cmd;
+  if (m.kind === 'ship') {
+    // a ship can be on any side, so what counts is how far off you have drifted since you were closest
+    const off = Math.hypot(f.x - m.L, f.z - m.z);
+    f.near = Math.min(f.near ?? off, off);
+    if (off > f.near + (roam ? 2500 : 500) || f.t > Math.max(roam ? 200 : 75, 40 + Math.hypot(f.from.x - m.L, f.from.z - m.z) / 40)) finish(f, 'missed');
+    return;
+  }
   if (f.x > m.L + (roam ? 900 : 420) || f.t > (roam ? 200 : 75) || Math.abs(f.z - (m.z || 0)) > (roam ? 3500 : 900)) return finish(f, 'missed');
 }
 // Several missiles arriving together split a site's attention. air is every missile up at once, set by the mission.
