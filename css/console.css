@@ -1,0 +1,164 @@
+/* The old consoles: thick turquoise paint chipped down to red primer, lit push keys, black dials and amber glass.
+   Every piece is a class starting "con-". The moving ones (dials, lamps, fire switch) are made in src/ui/console.js. */
+:root {
+  --paint: #5b7b78;
+  --paint-hi: #86a39d;
+  --paint-lo: #37504e;
+  --primer: #7c3f2e;
+  --bakelite: #1d1b18;
+  --ivory: #ebe3cb;
+  --cap: #cfc8b2;
+  --ink: #1f2322;
+  --amber: #ffb44d;
+  --glass: #190f07;
+  --fire: #b8321f;
+  --paint-tile: none; /* console.js paints this once */
+}
+
+/* A painted steel panel. Light catches the top edge. */
+.con-panel {
+  position: relative;
+  padding: 14px;
+  color: var(--ivory);
+  background: var(--paint-tile) 0 0/330px, linear-gradient(#0000 60%, #0003), var(--paint);
+  border-radius: 7px;
+  box-shadow: inset 0 2px 0 var(--paint-hi), inset 0 -3px 0 var(--paint-lo), inset 2px 0 0 #ffffff14, 0 3px 10px #0009;
+}
+/* Slotted screws in the top corners. */
+.con-panel.screws::before,
+.con-panel.screws::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: linear-gradient(#0000 42%, #15191a 42% 58%, #0000 58%), radial-gradient(circle at 35% 30%, #d5d8d0, #6d7672 70%);
+  box-shadow: 0 0 0 1.5px #1c2a29aa, 0 1px 1px #fff3;
+}
+.con-panel.screws::before { left: 6px; transform: rotate(24deg); }
+.con-panel.screws::after { right: 6px; transform: rotate(-51deg); }
+
+/* A label cut into black plastic. */
+.con-plate {
+  display: inline-block;
+  padding: 2px 10px 3px;
+  font: 600 15px/1.25 Oswald, 'Arial Narrow', Arial, sans-serif;
+  color: var(--ivory);
+  background: var(--bakelite);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 #fff2, 0 1px 0 #fff3;
+}
+
+/* Chunky push keys. The lit one glows from inside and sits lower. */
+.con-key {
+  position: relative;
+  min-height: 48px;
+  padding: 5px 9px 8px;
+  border: 0;
+  border-radius: 5px;
+  font: 600 17px/1.15 Oswald, 'Arial Narrow', Arial, sans-serif;
+  color: var(--ink);
+  background: linear-gradient(#fff5, #0000 30%), var(--cap);
+  box-shadow: inset 0 -4px 0 #00000038, inset 0 1px 0 #fff9, 0 0 0 2px #14201f, 0 4px 5px #0007;
+  cursor: pointer;
+}
+.con-key small { display: block; font: 400 14px/1.2 'PT Sans', Arial, sans-serif; }
+.con-key.on {
+  background: radial-gradient(ellipse at 50% 40%, #ffe3a6, var(--amber) 75%);
+  box-shadow: inset 0 2px 3px #7a4300aa, inset 0 -1px 0 #0003, 0 0 0 2px #14201f, 0 0 13px #ffb44d80;
+}
+.con-key:active { transform: translateY(2px); box-shadow: inset 0 -1px 0 #0003, 0 0 0 2px #14201f; }
+.con-key:disabled { color: #1f2322a6; background: #87918a; box-shadow: inset 0 -2px 0 #0003, 0 0 0 2px #14201f; cursor: default; }
+.con-key.red { color: #fff; background: linear-gradient(#fff3, #0000 30%), var(--fire); }
+.con-key:focus-visible, .con-fire:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* Amber glass behind a rubber rim. For words, numbers and drawings. */
+.con-screen {
+  position: relative;
+  padding: 11px 13px;
+  font-size: 16px;
+  color: var(--amber);
+  text-shadow: 0 0 7px #ff8a1e66;
+  background: repeating-linear-gradient(#0000 0 2px, #0003 2px 3px), radial-gradient(ellipse at 50% 35%, #41260e, var(--glass) 85%);
+  border-radius: 11px / 9px;
+  box-shadow: inset 0 0 16px #000c, inset 0 7px 12px -7px #fff2, 0 0 0 5px #151412, 0 0 0 6px #ffffff2b;
+  margin: 6px;
+}
+.con-screen b { color: #ffe0a8; }
+
+/* Indicator lamps: unlit, amber, or red. */
+.con-lamp { display: inline-flex; align-items: center; gap: 7px; font: 600 15px/1.2 Oswald, 'Arial Narrow', Arial, sans-serif; color: var(--ivory); }
+.con-lamp::before {
+  content: '';
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #8a7a66, #3b2f26 65%);
+  box-shadow: 0 0 0 2.5px #17201f, 0 0 0 3.5px #ffffff30;
+}
+.con-lamp.lit::before { background: radial-gradient(circle at 40% 35%, #fff3cf, var(--amber) 55%, #b96a10); box-shadow: 0 0 0 2.5px #17201f, 0 0 12px 3px #ffb44d99; }
+.con-lamp.red::before { background: radial-gradient(circle at 40% 35%, #ffd9cc, #f04a2c 50%, #8e1c0c); box-shadow: 0 0 0 2.5px #17201f, 0 0 12px 3px #f04a2c99; }
+
+/* Dials */
+.con-dial { display: block; width: 100%; height: auto; }
+.con-dial .needle { transition: transform 0.6s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.con-dial.quick .needle { transition: none; }
+
+/* The fire switch: a red key under a striped guard. Pressing it throws the guard back. */
+.con-fire {
+  position: relative;
+  min-height: 74px;
+  padding: 11px;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  background: repeating-linear-gradient(-45deg, #e0ab35 0 11px, #211f1b 11px 22px);
+  box-shadow: 0 0 0 2px #14201f, 0 4px 6px #0008;
+  perspective: 260px;
+  color: #fff;
+  font: 600 25px/1.05 Oswald, 'Arial Narrow', Arial, sans-serif;
+}
+.con-fire > span {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  min-height: 52px;
+  border-radius: 4px;
+  background: radial-gradient(ellipse at 50% 35%, #e65a3c, var(--fire) 70%);
+  box-shadow: inset 0 -4px 0 #0004, inset 0 1px 0 #fff6, 0 0 0 2px #14100e;
+}
+.con-fire small { display: block; font: 400 14px/1.2 'PT Sans', Arial, sans-serif; }
+.con-fire::after {
+  content: '';
+  position: absolute;
+  inset: 5px 7px 5px;
+  border-radius: 5px;
+  border: 2px solid #f3b7a566;
+  background: linear-gradient(115deg, #ffffff40 8%, #ffffff0a 30%, #ffffff00 60%, #ffffff26);
+  transform-origin: 50% 0;
+  transition: transform 0.16s ease-out;
+}
+.con-fire.open::after { transform: rotateX(105deg); }
+.con-fire:disabled { filter: saturate(0.25) brightness(0.8); cursor: default; }
+
+/* The sensor view: you are looking into a rubber-lined tube set in the console. Goes over the 3D picture. */
+.con-tube { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.con-tube .glass {
+  position: absolute;
+  inset: calc(var(--tube-top, 8px) + env(safe-area-inset-top, 0px)) 9px var(--tube-foot, 150px);
+  border-radius: 30px / 26px;
+  background: repeating-linear-gradient(#0000 0 2px, #00000020 2px 4px), radial-gradient(ellipse, #0000 52%, #000a 100%);
+  box-shadow: inset 0 0 26px 7px #000b, 0 0 0 9px #141311, 0 0 0 11px var(--paint-lo), 0 0 0 200vmax var(--paint);
+  overflow: hidden;
+}
+/* A pale band that rolls slowly down a badly tuned set. */
+.con-tube .glass::after { content: ''; position: absolute; left: 0; right: 0; top: -30%; height: 22%; background: linear-gradient(#fff0, #ffffff1c 70%, #fff0); animation: con-roll 5.5s linear infinite; }
+.con-tube.sharp .glass { background: radial-gradient(ellipse, #0000 60%, #0007 100%); }
+.con-tube.sharp .glass::after { display: none; }
+@keyframes con-roll { to { transform: translateY(650%); } }
+@media (prefers-reduced-motion: reduce) {
+  .con-tube .glass::after { display: none; }
+  .con-dial .needle, .con-fire::after { transition: none; }
+}
