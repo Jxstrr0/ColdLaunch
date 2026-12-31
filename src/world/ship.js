@@ -13,10 +13,11 @@ let radar;
 const lids = [];
 export const hatch = (i, k) => (lids[i].rotation.z = k * 1.9);
 export const hatchAt = i => lids[i].localToWorld(new T.Vector3(1.1, 0, 0));
-// The two gun mounts, bow then stern. turn swings about its y axis, tip raises the barrels about its z axis, and muzzle
+// The gun mounts, in the order of the ship's list in data/ships.js. A mount's node is gun_bow, then gun_stern, unless
+// that list names it. turn swings about its y axis, tip raises the barrels about its z axis, and muzzle
 // marks where the flash goes. They are found by name, so a new ship model only has to use the same names.
-export const mounts = () =>
-  ['gun_bow', 'gun_stern'].map(n => ({
+export const mounts = list =>
+  list.map((m, i) => m.node || ['gun_bow', 'gun_stern'][i]).map(n => ({
     turn: ship.getObjectByName(n),
     tip: ship.getObjectByName(n + '_barrels'),
     muzzle: ship.getObjectByName(n + '_muzzle'),
