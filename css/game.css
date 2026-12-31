@@ -530,6 +530,26 @@ body.fly #radio {
   white-space: nowrap;
 }
 
+/* On the gun */
+#over {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  touch-action: none;
+}
+#over[hidden] {
+  display: none;
+}
+body.gun #sheet {
+  padding: 0;
+  overflow: hidden;
+}
+.gun-desk {
+  height: 240px;
+  border-radius: 0;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
 /* Debrief */
 .shots button {
   font-size: 15px;

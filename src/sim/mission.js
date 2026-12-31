@@ -3,6 +3,7 @@
 import { makePlace, spot } from './land.js';
 import { launch, reach, step } from './flight.js';
 import { part } from '../data/weapons.js';
+import { SHIPS } from '../data/ships.js';
 import { brief, report, settle, steer, thinkAll } from './guidance.js';
 import { startDefence, stepDefence, inbound } from './defence.js';
 
@@ -46,7 +47,7 @@ const GAP = 1.6, // seconds between two hatches
 
 // mission: from placed() in data/places.js. load: one build per hatch.
 export function startRun(mission, load) {
-  const kit = mission.kit,
+  const kit = SHIPS[mission.ship],
     more = { short: 0, long: 0, hull: 0, ...mission.supply }, // what the story adds or takes away
     empty = { short: Math.max(0, -more.short), long: Math.max(0, -more.long) },
     sites = makePlace(mission.targets.map(t => ({ ...t, hp: t.tough || 1 }))),

@@ -49,6 +49,7 @@ function loop(n) {
 }
 // For tools/play.mjs, which steps the clock by hand.
 const GAME = (window.GAME = { frame, game, save, S, inp, dive, extra, go, hold: false, blind: false, get view() { return screen.name; } });
+await W.ready; // the ship's model, or the plain one if it can't load
 go(port);
 document.querySelector('#boot').remove();
 requestAnimationFrame(n => {
