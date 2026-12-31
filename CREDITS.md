@@ -20,4 +20,5 @@ No outside pictures or models went into these. The scripts that made them are in
 | Ships, missiles, shore targets, home port and trees | `assets/models/*.glb` | `tools/blender/`, with Blender |
 | Ground, land, tree and scorch pictures | `assets/models/*.webp` | `tools/blender/` |
 | Smoke, fire and water films | `assets/fx/` | `tools/fx/bake.py` |
+| Foam and clouds | `assets/fx/foam.webp`, `sky.webp` | `tools/fx/sea.py` |
 | Story, names and every line the crew says | `campaign/` | Written for the game |

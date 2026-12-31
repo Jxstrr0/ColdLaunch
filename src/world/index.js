@@ -8,7 +8,7 @@ import * as plants from './plants.js';
 import { ready as groundReady } from './ground.js';
 export { scene } from './kit.js';
 export { shine, setWeather } from './sky.js';
-export { heightAt } from './sea.js';
+export { heightAt, prepare, ready as seaReady } from './sea.js';
 export { dock, leave } from './harbour.js';
 export { wreck, ready as shoreReady } from './coast.js';
 export const landReady = Promise.all([plants.ready, groundReady]);
@@ -57,6 +57,7 @@ export function tick(dt, at, flights, cam, run, high) {
   plants.tick(cam);
   sky.tick(dt, clock, cam);
   fx.tick(dt, clock, flights, cam, high);
+  sea.spindrift(dt, cam, emit);
   sea.lights(bright, fx.rings);
   sea.tick(dt, clock, cam, coast.coast);
 }

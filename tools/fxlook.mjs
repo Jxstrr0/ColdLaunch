@@ -27,6 +27,7 @@ await p.evaluate(async ([light, ship, dpr, wide]) => {
         for (; t < stop; t += 1 / 60) { each(1 / 60, t); W.tick(1 / 60, at(), flights, cam, run, c.height); look(t); C.settle(1 / 60); cam.updateMatrixWorld(); }
         W.shine(...(FX.sun || [at().x, 0, at().z]));
         W.tick(0.003, at(), flights, cam, run, c.height);
+        W.prepare(R);
         R.render(W.scene, cam);
         g.drawImage(c, (n % cols) * w, ((n / cols) | 0) * h, w, h);
         log.push(`${stop}s ${JSON.stringify(load(cam))} ${R.info.render.triangles} tris ${R.info.render.calls} draws`); n++;
