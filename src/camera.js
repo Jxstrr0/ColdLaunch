@@ -1,7 +1,7 @@
 // The camera and its shots. Each shot places the camera for one frame.
 import * as T from 'three';
 import { floorAt, spot } from './sim/land.js';
-import { from, ship } from './world/index.js';
+import { from, ship, heightAt } from './world/index.js';
 import { $, calm } from './ui.js';
 
 export const R = new T.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' });
@@ -59,6 +59,7 @@ export function aroundShip(a, dist, high, lift) {
 export function offTheBow(t) {
   const side = Math.sin(-ship.rotation.y) >= 0 ? 1 : -1;
   from(74, 7 + Math.sin(t * 1.3) * 0.5, side * 34, cam.position);
+  cam.position.y = Math.max(cam.position.y, heightAt(cam.position.x, cam.position.z) + 2.5);
   cam.position.x += jog(feel.quake);
   cam.position.y += jog(feel.quake);
   lens(wide() ? 48 : 62);
@@ -105,7 +106,7 @@ export function nose(f, roll) {
   look.set(f.x + hx * 46, f.y + hy * 46, f.z + hz * 46);
 }
 // Circle the place a missile ended. drop lowers the aim so a card fits underneath.
-export const onTarget = f => /hit|light|flat/.test(f.end);
+export const onTarget = f => /hit|light|flat|hurt|fooled/.test(f.end);
 export function circle(f, t, drop) {
   const [x, y, z] = onTarget(f) ? spot(f.m) : [f.x, f.y, f.z],
     a = (calm ? 0 : t * 0.12) + 2.5,

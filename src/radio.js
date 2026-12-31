@@ -10,7 +10,7 @@ export function hush() {
   left = 0;
   $('#radio').className = '';
 }
-// Something happened. detail: { leg, target } to match lines meant for one leg or one target.
+// Something happened. detail: { n, target } to match lines meant for one leg or one target.
 export function call(event, detail) {
   const lines = radio(game.run.mission, event, game.heard, detail);
   // Stale chatter is worse than none: keep what is showing, then the newest few.

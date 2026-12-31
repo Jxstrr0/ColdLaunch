@@ -13,7 +13,7 @@ const white = std('#e4e3d6', { flatShading: false, roughness: 0.45 }),
 export function makeMissile(build) {
   const group = new T.Group(),
     body = new T.Group(),
-    m = { group, tail: 0, shape };
+    m = { group, tail: 0 };
   let flame, flame2;
   group.rotation.order = 'YZX';
   scene.add(group);
@@ -81,7 +81,7 @@ export function makeMissile(build) {
     flame = add('#ff8a30', 0.75, 6);
     flame2 = add('#fff0c0', 0.4, 3);
     m.tail = -L / 2 - 1;
-  }
+  };
   // How hard the motor burns: 0 is out.
   m.burn = k => {
     flame.visible = flame2.visible = k > 0;

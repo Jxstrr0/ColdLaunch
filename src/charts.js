@@ -1,5 +1,6 @@
 // Two drawings: the captain's chart for the briefing, and the side view of a flight.
 import { land, river, seenAbove, spot } from './sim/land.js';
+import { WHY as MORE } from './sim/research.js';
 import { known } from './sim/mission.js';
 function paper(c, h) {
   const w = c.clientWidth,
@@ -134,6 +135,7 @@ export const WHY = {
   slow: ['Ran out of speed', 'Climbing, hard turns and weight all cost speed. So does running out of fuel.'],
   missed: ['Flew past it', 'Press the dive button once you are lined up.'],
   hit: ['Target destroyed', ''],
+  ...MORE,
 };
 // One line on how it went, for a flight that is over.
 export const verdict = f =>

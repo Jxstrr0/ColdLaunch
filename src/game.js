@@ -1,14 +1,13 @@
 // What the game is doing right now, and what it remembers between visits.
-import { STARTER, BASIC } from './data/weapons.js';
+import { BASIC } from './data/weapons.js';
+import { newLab } from './sim/research.js';
 import { fresh } from '../campaign/campaign.js';
 
 const KEY = 'cold-launch-1';
 // Saved on this phone.
 export const save = {
   story: fresh(), // where the campaign is up to
-  data: 0, // spent on new parts
-  own: [...STARTER], // part ids
-  known: [], // ways a target has already been hit or missed, so new ones pay more
+  lab: newLab(), // parts you know, and data to learn more
   load: [], // one build per hatch
   flown: 0, // missiles flown, ever
 };
@@ -22,7 +21,7 @@ export const keep = () => {
 };
 // The build in each hatch, with the motor that fits it.
 export const loadFor = kit =>
-  kit.hatches.map((h, i) => ({ ...BASIC, ...save.load[i], motor: h.long ? 'long' : 'std' }));
+  kit.hatches.map((h, i) => ({ ...BASIC, ...save.load[i], motor: h.long ? save.load[i]?.motor || 'long' : 'std' }));
 
 export const game = {
   run: null, // the mission being sailed, from startRun()

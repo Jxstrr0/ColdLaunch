@@ -1,6 +1,6 @@
 // The last one flown fully by hand. Far out, behind a hill. The other side speaks for the first time.
 export default {
-  id: 'm3', title: 'Past the Ridge', side: 'red', ship: 'missileboat', light: 'night', sea: 'moderate', stage: 1,
+  id: 'm3', title: 'Past the Ridge', side: 'red', ship: 'boat', light: 'night', sea: 'moderate', stage: 1,
   port: [
     { who: 'captain', say: 'Fonar has found the launcher again. It has moved behind a hill, where nobody can see it.' },
     { who: 'radar', say: 'That is convenient.' },
@@ -26,9 +26,9 @@ export default {
   radio: [
     { on: 'start', who: 'captain', say: 'Lights out. If you must swear, swear quietly.' },
     { on: 'start', who: 'radar', say: 'Someone is talking on the open channel. In our language. Good grammar, too.' },
-    { on: 'leg', leg: 2, who: 'blue', say: 'Eastern missile boat, this is Commander {blue}, {west}. We did not sink your {lost}.' },
-    { on: 'leg', leg: 2, who: 'blue', say: 'Something flew over us that night, going west. Then it turned around. Ask your own people.' },
-    { on: 'leg', leg: 2, who: 'captain', say: 'Nobody answers that. {radar}, write it down.' },
+    { on: 'leg', n: 2, who: 'blue', say: 'Eastern missile boat, this is Commander {blue}, {west}. We did not sink your {lost}.' },
+    { on: 'leg', n: 2, who: 'blue', say: 'Something flew over us that night, going west. Then it turned around. Ask your own people.' },
+    { on: 'leg', n: 2, who: 'captain', say: 'Nobody answers that. {radar}, write it down.' },
     { on: 'inrange', target: 'sallow', who: 'radar', say: 'The ridge is in reach. Past it, I am guessing.' },
     { on: 'target-hit', target: 'sallow', who: 'radar', say: 'Site is burning. Captain, those rails were for shooting at aircraft. They could never hit a ship.' },
     { on: 'turn-home', who: 'captain', say: 'Home. And nobody discusses the radio until we are tied up.' },

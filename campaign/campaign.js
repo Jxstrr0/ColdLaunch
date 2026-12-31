@@ -9,9 +9,12 @@ export const CAMPAIGNS = { red: RED };
 export const fresh = (side = 'red') => ({ side, at: 0, facts: [], log: [] });
 export const holds = (when, facts) => !when || when.split(' ').every(w => w[0] === '!' ? !facts.includes(w.slice(1)) : facts.includes(w));
 
-// The next mission with its story changes already made, or null when the campaign is over.
+// Every mission in order, each knowing which act it is in and whether it closes that act.
+const all = side => CAMPAIGNS[side].acts.flatMap((a, i) => a.missions.map((m, j) => ({ ...m, act: { n: i + 1, title: a.title, first: j === 0, last: j === a.missions.length - 1 } })));
+
+// The next mission with its story changes already made, or null when there is no more story.
 export function open(state) {
-  const m = CAMPAIGNS[state.side].missions[state.at]; if (!m) return null;
+  const m = all(state.side)[state.at]; if (!m) return null;
   const now = list => (list || []).filter(l => holds(l.when, state.facts));
   // `changes` on a target are laid over it, in order: a mission left half done makes the next one harder.
   const target = ({ changes, ...t }) => now(changes).reduce((a, { when, ...c }) => ({ ...a, ...c }), t);
@@ -26,24 +29,31 @@ export function grade(mission, hit) {
 }
 
 // Take a finished mission and move the story on. Returns the new state and the debrief to show.
-// result: { hit: ['gannet'], hull: 4, ... }. Losing never ends the campaign.
+// result: { hit: ['gannet'], fooled: [ids of dummies hit], big: true if the biggest missile was fired, hull: 4, ... }.
+// Losing never ends the campaign.
 export function record(state, result) {
-  const m = open(state), hit = m.targets.map(t => t.id).filter(id => result.hit.includes(id)), g = grade(m, hit);
-  const facts = [...new Set([...state.facts, ...hit, m.id + '-' + g])];
+  const m = open(state), all = [...result.hit, ...(result.fooled || [])], hit = m.targets.map(t => t.id).filter(id => all.includes(id)), g = grade(m, hit);
+  const facts = [...new Set([...state.facts, ...hit, m.id + '-' + g, ...(result.big ? [m.id + '-big'] : [])])];
   for (const s of m.sets || []) if (!facts.includes(s.fact) && holds(s.when, facts)) facts.push(s.fact);
   const lines = [...m.debrief[g], ...(m.debrief.always || [])].filter(l => holds(l.when, facts));
   return { state: { ...state, at: state.at + 1, facts, log: [...state.log, { id: m.id, grade: g, ...result, hit }] }, grade: g, lines };
 }
 
-// How the act closes. The first ending that fits wins.
-export const ending = state => named(CAMPAIGNS[state.side].endings.find(e => holds(e.when, state.facts)));
+// The closing scene, if the mission just recorded was the last of its act. Otherwise null.
+// Within an act's list the first ending that fits wins.
+export function ending(state) {
+  const m = all(state.side)[state.at - 1]; if (!m || !m.act.last) return null;
+  const e = CAMPAIGNS[state.side].acts[m.act.n - 1].endings.find(e => holds(e.when, state.facts));
+  return named({ ...e, lines: e.lines.filter(l => holds(l.when, state.facts)) });
+}
 
 // What is said when something happens. A mission's own lines come first and are each said once, as a short exchange.
 // After that one everyday line is used, in turn. `heard` is an empty object kept for one mission.
 export function radio(mission, event, heard, detail = {}) {
   heard.said ||= []; heard.turn ||= {};
-  const own = mission.radio.filter(l => l.on === event && !heard.said.includes(l) && (l.leg === undefined || l.leg === detail.leg) && (!l.target || l.target === detail.target));
+  const own = mission.radio.filter(l => l.on === event && !heard.said.includes(l) && (l.n === undefined || l.n === detail.n) && (!l.target || l.target === detail.target));
   if (own.length) { heard.said.push(...own); return own; }
   const any = CAMPAIGNS[mission.side].everyday[event]; if (!any) return [];
-  const n = heard.turn[event] = (heard.turn[event] ?? -1) + 1; return [any[n % any.length]];
+  // `stand` is who covers for someone who isn't at their post this mission.
+  const n = heard.turn[event] = (heard.turn[event] ?? -1) + 1, l = any[n % any.length]; return [{ ...l, who: mission.stand?.[l.who] || l.who }];
 }

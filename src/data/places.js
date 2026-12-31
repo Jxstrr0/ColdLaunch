@@ -36,6 +36,7 @@ const PLACES = {
 // A story mission with its numbers filled in, ready for startRun().
 export function placed(mission) {
   const P = PLACES[mission.id];
+  if (!P) return null; // written, but not built yet
   return {
     ...mission,
     route: P.route,

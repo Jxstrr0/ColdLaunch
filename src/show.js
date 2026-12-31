@@ -3,6 +3,7 @@ import * as W from './world/index.js';
 import * as A from './audio.js';
 import { land, spot } from './sim/land.js';
 import { LAUNCH } from './sim/mission.js';
+import { award } from './sim/research.js';
 import { game, save, keep } from './game.js';
 import { cam, feel, mix } from './camera.js';
 import { thumb } from './input.js';
@@ -43,7 +44,7 @@ function lift(l, dt) {
   if (t > 0.1 && !s.clank) (s.clank = true), A.clang();
   if (!l.from) return;
   const p = l.from,
-    y0 = 5.75,
+    y0 = (s.y0 ??= W.hatchAt(i).y),
     bx = Math.cos(l.bear),
     bz = Math.sin(l.bear),
     up = Math.min(1, (t - LAUNCH.pop) / 1.05),
@@ -138,7 +139,7 @@ function happen(run, e) {
     e.f.eyes = run.sites.filter(m => m.radar && !m.dead); // for the side view afterwards
     save.flown++;
   }
-  if (e.on === 'target-hit' || e.on === 'miss') ended(e.f);
+  if (e.on === 'target-hit' || e.on === 'miss' || e.on === 'hurt') ended(e.f);
   if (e.on === 'splash' || e.on === 'shiphit') {
     const s = run.ship,
       near = e.on === 'shiphit' ? 14 : 90;
@@ -152,7 +153,7 @@ function happen(run, e) {
       if (navigator.vibrate) navigator.vibrate(120);
     }
   }
-  radio.call(e.on, { leg: e.n, target: e.target?.id });
+  radio.call(e.on, { n: e.n, target: e.target?.id });
 }
 
 // A missile's last moment, wherever you are looking.
@@ -163,8 +164,8 @@ function ended(f) {
     [x, y, z] = spot(f.m);
   s.m.burn(0);
   const loud = mine ? 1 : 0.4;
-  if (f.end === 'hit') {
-    W.wreck(f.m);
+  if (f.end === 'hit' || f.end === 'hurt' || f.end === 'fooled') {
+    if (f.m.dead) W.wreck(f.m);
     W.blast(x, y + 6, z, 1.9);
     A.boom(loud);
     if (mine) feel.quake = 1.6;
@@ -184,11 +185,7 @@ function ended(f) {
   }
   if (mine && navigator.vibrate) navigator.vibrate(f.end === 'hit' ? [60, 40, 160] : 80);
   if (!f.bounce || !mine) drop(f);
-  // What it taught you: 1 data for flying it, more for a result you haven't seen before at this kind of target.
-  const k = f.m.kind + ' ' + f.end;
-  f.data = 1;
-  if (!save.known.includes(k)) save.known.push(k), (f.data += f.end === 'hit' ? 3 : 2);
-  save.data += f.data;
+  f.taught = award(save.lab, f.m.id, f.end, f.b);
   keep();
 }
 // A missile that bounced off tumbles away while you watch.

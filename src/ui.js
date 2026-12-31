@@ -24,7 +24,7 @@ export function topBar(buttons = [], pills = true) {
   const run = game.run;
   $('#top').innerHTML =
     (pills
-      ? `<div class="pill">Data ${save.data}</div>` +
+      ? `<div class="pill">Data ${save.lab.data}</div>` +
         (run ? `<div class="pill ${run.hull < 3 ? 'bad' : ''}">Hull ${Math.max(0, run.hull)}</div>` : '')
       : '') +
     `<div class="right">${buttons.map(([id, label]) => `<button id="${id}">${label}</button>`).join('')}` +

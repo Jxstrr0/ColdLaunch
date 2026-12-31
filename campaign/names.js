@@ -1,11 +1,29 @@
+import { part } from '../src/data/weapons.js';
+
 // Every invented name in the story, in one place. Mission files write {boat}, {lost}, {west} and so on, and the
 // name is filled in when the mission opens, so changing a name here changes it everywhere.
-// Two sets while Kelbo picks one.
-const SETS = {
-  A: { east: 'Karsova', west: 'Wexmoor', boat: 'Burelom', lost: 'Stuzha', captain: 'Reshko', captainFull: 'Bogdan Reshko', radar: 'Tarsova', radarFull: 'Mila Tarsova', blueship: 'Thornhaven', blue: 'Renwick', blueFull: 'Alice Renwick', blueradar: 'Colby', blueradarFull: 'Jack Colby' },
-  B: { east: 'Dravina', west: 'Halmere', boat: 'Osinka', lost: 'Zimovka', captain: 'Gorelsky', captainFull: 'Anton Gorelsky', radar: 'Luchin', radarFull: 'Pavel Luchin', blueship: 'Fairholm', blue: 'Holloway', blueFull: 'Grace Holloway', blueradar: 'Ashdown', blueradarFull: 'Ben Ashdown' },
+// Kelbo picked these one by one on 31 December 2026.
+export const NAMES = {
+  east: 'Karsova',
+  west: 'Halmere',
+  // Red
+  boat: 'Kremenka',
+  lost: 'Yelanka',
+  cruiser: 'Staroverets',
+  captain: 'Dubrovin',
+  captainFull: 'Matvei Dubrovin',
+  radar: 'Tarsova',
+  radarFull: 'Mila Tarsova',
+  engineer: 'Zolin',
+  engineerFull: 'Arkady Zolin',
+  big: part('frame', 'kochan').name, // missile names live with the weapons
+  // Blue
+  blueship: 'Thornhaven',
+  blue: 'Renwick',
+  blueFull: 'Alice Renwick',
+  blueradar: 'Pryce',
+  blueradarFull: 'Owen Pryce',
 };
-export const NAMES = SETS.A;
 
 // Fill the names into a piece of text, or into every piece of text inside a list or object.
 export function named(x) {

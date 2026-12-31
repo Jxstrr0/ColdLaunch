@@ -1,12 +1,12 @@
 // Home again: how it went, what each missile ran into, and what the story makes of it.
-import { PEOPLE, record } from '../story.js';
+import { PEOPLE, record, ending } from '../story.js';
 import { result } from '../sim/mission.js';
 import { game, save, keep, go } from '../game.js';
 import { $, sheet, on, topBar, talk } from '../ui.js';
 import { WHY, side, verdict } from '../charts.js';
 import { aroundShip } from '../camera.js';
 import { orbit } from '../input.js';
-import { port } from './port.js';
+import { port, actEnd } from './port.js';
 const TITLE = { won: 'Job done', part: 'Half the job', lost: 'They are still there' };
 let pick = null,
   end = null;
@@ -26,7 +26,7 @@ export const debrief = {
 };
 function draw(run) {
   const S = run.shots,
-    data = S.reduce((a, f) => a + (f.data || 0), 0),
+    data = S.reduce((a, f) => a + (f.taught?.got || 0), 0),
     lost = run.sites.filter(m => m.must && !m.dead).map(m => m.name);
   sheet(`<h1>${TITLE[end.grade]}</h1>${talk(end.lines, PEOPLE)}
     <div class="fact"><span>Destroyed</span><b>${run.sites.filter(m => m.dead).map(m => m.name).join(', ') || 'Nothing'}</b></div>
@@ -48,5 +48,5 @@ function draw(run) {
     draw(run);
     $('#sheet').scrollTop = at;
   });
-  on('#next', () => go(port));
+  on('#next', () => go(ending(save.story) ? actEnd : port));
 }

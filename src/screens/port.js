@@ -1,6 +1,7 @@
 // Ashore: the scene in port, then the briefing. Also the act's ending, when there are no missions left.
 import { PEOPLE, open, ending, fresh } from '../story.js';
 import { placed } from '../data/places.js';
+import { grant } from '../sim/research.js';
 import { startRun } from '../sim/mission.js';
 import { game, save, keep, go, loadFor } from '../game.js';
 import { $, sheet, on, topBar, talk } from '../ui.js';
@@ -14,9 +15,11 @@ import { loadout } from './loadout.js';
 export const port = {
   name: 'port',
   enter() {
-    const next = open(save.story);
-    if (!next) return theEnd();
-    const mission = placed(next);
+    const next = open(save.story),
+      mission = next && placed(next);
+    if (!mission) return noMore();
+    for (const g of mission.grants || []) grant(save.lab, g); // the story hands these over
+    keep();
     game.run = startRun(mission, loadFor(mission.kit));
     Object.assign(game, { heard: {}, paused: true, fast: false, f: null, nose: false, target: null, hatch: 0 });
     show.open(game.run);
@@ -42,12 +45,22 @@ function briefing(m) {
   map($('#map'), game.run);
   on('#next', () => go(loadout));
 }
-function theEnd() {
-  const e = ending(save.story);
-  game.run = null;
+// The closing scene of an act, over the ship you came home in.
+export const actEnd = {
+  name: 'port',
+  enter() {
+    const e = ending(save.story);
+    topBar();
+    sheet(`<h1>${e.title}</h1>${talk(e.lines, PEOPLE)}<button class="go wide" id="next">Go on</button>`);
+    on('#next', () => go(port));
+  },
+  camera: port.camera,
+};
+// The story is written further than the game is built.
+function noMore() {
   topBar();
-  sheet(`<h1>${e.title}</h1>${talk(e.lines, PEOPLE)}<button class="go wide" id="again">Sail it again</button>
-    <p>You keep your parts and your data.</p>`);
+  sheet(`<h1>That is as far as she sails</h1><p>The next patrols are still being built. You can sail these again, and you keep your parts and your data.</p>
+    <button class="go wide" id="again">Start again</button>`);
   on('#again', () => {
     save.story = fresh();
     keep();

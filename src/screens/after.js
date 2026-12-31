@@ -46,7 +46,7 @@ function why() {
   topBar();
   sheet(`<h1>${WHY[f.end][0]}</h1><p>${verdict(f)}</p>
     <canvas id="chart" role="img" aria-label="Side view of the flight: the land, the height where radar could see you, and your path"></canvas>
-    <p>${f.data} data${f.data > 1 && !win ? ', most of it for learning something new' : ''}.</p>
+    <p>${f.taught.got} data${f.taught.first && !win ? ', most of it for learning something new' : ''}.</p>
     <div class="row">${armed(game.run) ? `<button id="refit" style="flex:.8">${win ? 'Refit' : 'Change the next one'}</button>` : ''}<button class="go" id="bk">Back to the ship</button></div>`);
   side($('#chart'), f);
   on('#bk', () => go(deck));

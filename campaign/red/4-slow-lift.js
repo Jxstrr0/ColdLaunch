@@ -1,6 +1,6 @@
 // The new missile arrives: it flies itself and you correct it, so two can be in the air at once.
 export default {
-  id: 'm4', title: 'Slow Lift', side: 'red', ship: 'missileboat', light: 'overcast', sea: 'heavy', stage: 2,
+  id: 'm4', title: 'Slow Lift', side: 'red', ship: 'boat', light: 'overcast', sea: 'heavy', stage: 2,
   grants: ['stage2'],   // the story hands this over, so nobody gets stuck without it
   port: [
     { who: 'captain', say: 'New missiles. They find their own way, more or less. You only need to correct them.' },
@@ -28,8 +28,8 @@ export default {
   radio: [
     { on: 'start', who: 'kolodets', say: 'Ryabina, this is Kolodets. Cable is down. We are now the slowest thing on this sea.' },
     { on: 'start', who: 'captain', say: 'Ryabina hears you. Take your time. Not too much of it.' },
-    { on: 'leg', leg: 2, who: 'fonar', say: 'Kolodets, Fonar. Stop work and return to port. That is an order.' },
-    { on: 'leg', leg: 2, who: 'kolodets', say: 'Say again, Fonar? The winch is very loud.' },
+    { on: 'leg', n: 2, who: 'fonar', say: 'Kolodets, Fonar. Stop work and return to port. That is an order.' },
+    { on: 'leg', n: 2, who: 'kolodets', say: 'Say again, Fonar? The winch is very loud.' },
     { on: 'launch', who: 'radar', say: 'She is flying herself. Look at that. Nudge her if she wanders.' },
     { on: 'incoming', who: 'radar', say: 'Missile, coming at us! Low, over the swell!' },
     { on: 'incoming', who: 'captain', say: 'Autocannon, wake up!' },

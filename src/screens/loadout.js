@@ -1,6 +1,7 @@
 // The workshop: what goes in each hatch. Before sailing you fill all of them. At sea you can still refit any missile
 // that hasn't been fired, with the clock stopped.
-import { PARTS, SLOTS, LIMIT, part, weight } from '../data/weapons.js';
+import { PARTS, SLOTS, limit, faults, part, weight } from '../data/weapons.js';
+import { canLearn, learn } from '../sim/research.js';
 import { reach } from '../sim/flight.js';
 import { game, save, keep, go } from '../game.js';
 import { sheet, on, topBar, km, calm } from '../ui.js';
@@ -36,35 +37,41 @@ export const loadout = {
     shown.group.rotation.set(0, -s.heading, 0.22);
   },
 };
-// The motor goes with the hatch, so it isn't a choice here.
-const slots = Object.keys(PARTS).filter(s => s !== 'motor');
-const heavy = b => weight(b) > LIMIT;
+// Parts worth showing: the ones you have, and the ones data alone will buy. The research tree shows the rest.
+const choices = s => PARTS[s].filter(p => save.lab.own.includes(p.id) || !canLearn(save.lab, p.id).locked);
+// A slot with only one choice isn't a choice. Short hatches only take the short motor.
+const slots = h => Object.keys(PARTS).filter(s => choices(s).length > 1 && (s !== 'motor' || h.long));
 
 function draw() {
   const run = game.run,
     h = run.hatches[game.hatch],
     b = h.b,
     kg = weight(b),
-    over = heavy(b),
-    bad = run.hatches.some(q => q.state === 'ready' && heavy(q.b));
+    max = limit(b),
+    wrong = faults(b, h),
+    S = slots(h),
+    bad = run.hatches.find(q => q.state === 'ready' && faults(q.b, q).length);
+  if (!S.includes(slot)) slot = S[0];
   if (!shown) shown = W.makeMissile(b);
   shown.shape(b);
   shown.burn(0);
   shown.group.scale.setScalar(1.7);
   topBar();
   sheet(`${hatchButtons(run)}
-    <div class="row slots">${slots.map(s => `<button data-s="${s}" class="${s === slot ? 'on' : ''}">${SLOTS[s]}<small>${part(s, b[s]).name}</small></button>`).join('')}</div>
-    ${PARTS[slot]
+    <div class="row slots">${S.map(s => `<button data-s="${s}" class="${s === slot ? 'on' : ''}">${SLOTS[s]}<small>${part(s, b[s]).name}</small></button>`).join('')}</div>
+    ${choices(slot)
       .map(p => {
-        const own = save.own.includes(p.id);
-        return `<button class="opt ${part(slot, b[slot]).id === p.id ? 'on' : ''}" data-p="${p.id}" ${!own && save.data < p.cost ? 'disabled' : ''}>${p.name}<small>${p.say}</small><em>${own ? p.kg + ' kg' : 'Research: ' + p.cost + ' data'}</em></button>`;
+        const own = save.lab.own.includes(p.id),
+          c = canLearn(save.lab, p.id);
+        return `<button class="opt ${part(slot, b[slot]).id === p.id ? 'on' : ''}" data-p="${p.id}" ${own || c.ok ? '' : 'disabled'}>${p.name}<small>${p.say}</small><em>${own ? p.kg + ' kg' : 'Research: ' + c.cost + ' data'}</em></button>`;
       })
       .join('')}
-    <div class="fact"><span>Weight</span><b class="${over ? 'bad' : ''}">${kg} of ${LIMIT} kg${over ? ', too heavy' : ''}</b></div>
-    <div class="bar ${over ? 'bad' : ''}"><i style="width:${Math.min(100, (kg / LIMIT) * 100)}%"></i></div>
+    <div class="fact"><span>Weight</span><b class="${wrong.length ? 'bad' : ''}">${wrong[0] || `${kg} of ${max} kg`}</b></div>
+    <div class="bar ${kg > max ? 'bad' : ''}"><i style="width:${Math.min(100, (kg / max) * 100)}%"></i></div>
     <div class="fact"><span>${h.long ? 'Long motor' : 'Short motor'}</span><b>Flies about ${km(reach(b))}</b></div>
     <div class="row"><button id="same" style="flex:.7">Copy to all<small>${h.long ? 'long' : 'short'} hatches</small></button>
-    <button class="go" id="next" ${bad ? 'disabled' : ''}>${sailing ? 'Back to the ship' : 'Sail'}</button></div>`);
+    <button class="go" id="next" ${bad ? 'disabled' : ''}>${sailing ? 'Back to the ship' : 'Sail'}</button></div>
+    ${bad && bad !== h ? `<p class="bad">Hatch ${bad.i + 1}: ${faults(bad.b, bad)[0]}.</p>` : ''}`);
   on('[data-h]', d => {
     game.hatch = +d.h;
     draw();
@@ -75,11 +82,7 @@ function draw() {
   });
   on('[data-p]', d => {
     const p = part(slot, d.p);
-    if (!save.own.includes(p.id)) {
-      save.data -= p.cost;
-      save.own.push(p.id);
-      A.good();
-    }
+    if (!save.lab.own.includes(p.id)) learn(save.lab, p.id) && A.good();
     b[slot] = p.id;
     remember();
     draw();

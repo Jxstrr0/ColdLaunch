@@ -29,9 +29,11 @@ await p.goto(`http://localhost:${srv.address().port}/`);
 await p.waitForFunction(() => window.GAME && !document.querySelector('#boot'), null, { polling: 200, timeout: 60000 });
 await p.waitForTimeout(300);
 
+const T0 = Date.now();
 let n = 0;
 const shot = async l => {
     await p.evaluate(() => GAME.frame(0.001));
+    if (process.env.TIME) console.log(l, ((Date.now() - T0) / 1000).toFixed(1));
     await p.screenshot({ path: `${out}/${String(n++).padStart(2, '0')}-${l}.jpg`, type: 'jpeg', quality: 85 });
   },
   tap = s =>

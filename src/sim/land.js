@@ -18,7 +18,8 @@ export function makePlace(targets) {
 
 // The middle of a site's inlet at x, and the target itself.
 export const river = (m, x) => (m.z || 0) + 75 * Math.sin(x / 430 + m.seed);
-export const spot = m => [m.L, 7, river(m, m.L)];
+// A site that moves (moves: metres a second along the coast) has slid along by m.slid since the mission began.
+export const spot = m => [m.L, 7, river(m, m.L) + (m.slid || 0)];
 
 // The land one inlet would make on its own.
 function inlet(m, x, z) {
@@ -29,6 +30,7 @@ function inlet(m, x, z) {
     -9 +
     shore * (4 + smooth(34, 74, d) * 11 + smooth(120, 520, d) * (150 + 55 * n) + smooth(60, 200, d) * 6 * n);
   if (m.ridge) h += m.ridge.h * Math.exp(-((((x - m.ridge.x) / m.ridge.w) * 1.9) ** 2)) * (1 + 0.12 * n);
+  if (m.kind === 'ship') return h; // afloat: no level ground around it
   const t = Math.hypot(x - m.L, z - river(m, m.L)),
     k = 1 - smooth(70, 170, t);
   return h + (6 - h) * k;
@@ -73,3 +75,6 @@ export function watcher(m, x, z) {
 }
 // Every live site along this coast that has guns.
 export const gunners = m => sitesOf(m).filter(s => s.guns && !s.dead);
+// Is this spot inside someone's jamming? jams is how far it reaches in metres, or true for the usual kilometre.
+export const jammed = (m, x, z) =>
+  sitesOf(m).some(s => s.jams && !s.dead && Math.hypot(s.L - x, spot(s)[2] - z) < (s.jams === true ? 1000 : s.jams));

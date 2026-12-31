@@ -1,16 +1,15 @@
 // How a missile flies and what the shore does about it. No drawing here. Every number is invented for play.
-import { part, weight } from '../data/weapons.js';
-import { spot, floorAt, watcher, gunners } from './land.js';
+import { part, power, stageOf, LINK } from '../data/weapons.js';
+import { spot, floorAt, watcher, gunners, jammed } from './land.js';
 // How far a build flies, flat and level, before it is too slow to hold itself up.
 export function reach(b) {
   const d = part('fins', b.fins).drag,
-    burn = part('motor', b.motor).burn;
+    { mass: m, push, burn } = power(b);
   let v = 60,
     x = 0,
     t = 0;
-  const m = 32 + weight(b);
-  while (v > 46 && t < 90) {
-    v += ((t < burn ? 960 / m : 0) - 0.00108 * d * v * v) * 0.1;
+  while (v > 46 && t < 240) {
+    v += ((t < burn ? push / m : 0) - 0.00108 * d * v * v) * 0.1;
     x += v * 0.1;
     t += 0.1;
   }
@@ -24,11 +23,13 @@ export function launch(m, build, { x, z, yaw = Math.atan2(spot(m)[2] - z, m.L - 
     x,
     y: 30,
     z,
+    from: { x, z },
+    stage: stageOf(build),
     v: 42,
     yaw,
     pitch: 0.15,
     t: 0,
-    fuel: part('motor', build.motor).burn,
+    fuel: power(build).burn,
     hold: 32,
     held: false,
     dive: false,
@@ -68,7 +69,7 @@ export function use(f) {
 // Where the missile thinks the target is. The old camera is well off until it gets close.
 export function guess(f) {
   const [x, y, z] = spot(f.m);
-  if (f.b.eye === 'sharp') return [x, y, z];
+  if (part('eye', f.b.eye).clear) return [x, y, z];
   const d = Math.hypot(x - f.x, z - f.z),
     e = Math.max(0, Math.min(1, (d - 180) / 900)) * 95;
   return [
@@ -77,6 +78,9 @@ export function guess(f) {
     z + e * Math.cos(f.t * 0.37 + f.ph * 2),
   ];
 }
+// Can your picture and your hands reach this missile? Jamming and distance both cut the link.
+export const linked = f =>
+  Math.hypot(f.x - f.from.x, f.z - f.from.z) < LINK && (f.b.gadget === 'link' || !jammed(f.m, f.x, f.z));
 // How far, how steep and which way from the missile to a site. lineTo is the one it was fired at.
 export const lineTo = f => away(f, f.m);
 export function away(f, m) {
@@ -89,8 +93,9 @@ export function away(f, m) {
     bear: Math.atan2(tz - f.z, tx - f.x),
   };
 }
-// One small step. sx, sy are the finger: -1..1, right and up. Guidance (sim/guidance.js) feeds the same three inputs.
-export function step(f, dt, sx, sy, held) {
+// One small step. sx, sy are the finger: -1..1, right and up. Missiles that steer themselves pass cmd
+// instead: { bear, high } to go somewhere, plus aim: [x, y, z] to dive on a point. See sim/guidance.js.
+export function step(f, dt, sx, sy, held, cmd) {
   if (f.end) return;
   const m = f.m,
     fin = part('fins', f.b.fins),
@@ -98,11 +103,24 @@ export function step(f, dt, sx, sy, held) {
     T = lineTo(f);
   f.t += dt;
   const [gx, gy, gz] = guess(f),
-    old = f.b.eye !== 'sharp',
+    old = !part('eye', f.b.eye).clear,
     drift = old ? 0.07 * Math.sin(f.t * 0.9 + f.ph) : 0;
+  f.cut = !linked(f);
+  if (f.cut && !cmd) f.dive = f.dived; // the dive button needs the link too
+  f.dived = f.dive;
   let wp,
     wy = Math.atan2(gz - f.z, gx - f.x) + drift;
-  if (f.dive) {
+  if (cmd) {
+    wy = cmd.bear;
+    wp = cmd.aim
+      ? -Math.atan2(f.y - cmd.aim[1], Math.hypot(cmd.aim[0] - f.x, cmd.aim[2] - f.z))
+      : clamp((cmd.high - f.y) * 0.035, -0.5, 0.75);
+    f.hold = f.y;
+  } else if (f.cut) {
+    // no link: it just carries on the way it was going
+    wy = f.yaw;
+    wp = f.dive ? f.pitch : clamp((f.hold - f.y) * 0.035, -0.5, 0.75);
+  } else if (f.dive) {
     wp = -Math.atan2(f.y - gy, Math.hypot(gx - f.x, gz - f.z));
     wy -= drift;
   } else if (held) {
@@ -120,21 +138,22 @@ export function step(f, dt, sx, sy, held) {
     }
     wp = clamp((h - f.y) * 0.035, -0.5, 0.75) + drift * 0.45;
   }
-  const mx = fin.turn * clamp(f.v / 95, 0.35, 1.25) * dt,
+  const mx = (f.fuel > 0 ? fin.turn : fin.dead || fin.turn) * clamp(f.v / 95, 0.35, 1.25) * dt,
     dp = clamp(wp - f.pitch, -mx, mx),
     dy = clamp(wrap(wy - f.yaw), -mx, mx);
   f.pitch = clamp(f.pitch + dp, -1.5, 1.35);
   f.yaw += dy;
-  const mass = 32 + weight(f.b) - (1 - Math.max(0, f.fuel) / part('motor', f.b.motor).burn) * 8,
+  const P = power(f.b),
+    mass = P.mass - (1 - Math.max(0, f.fuel) / P.burn) * P.fuel,
     air = Math.exp(-f.y / 1100);
   let F = 0;
   if (f.fuel > 0) {
-    F = 960;
+    F = P.push * (cmd?.ease || 1);
     f.fuel -= dt;
     if (f.fuel <= 0) f.ev.push('out');
   }
   if (f.kick > 0) {
-    F += 4700;
+    F += (4700 * P.push) / 960;
     f.kick -= dt;
   }
   f.v +=
@@ -156,9 +175,9 @@ export function step(f, dt, sx, sy, held) {
   f.seen = f.y > S;
   f.lock = clamp(f.lock + (f.seen ? dt / 1.7 : -dt / 1.1), 0, 1);
   f.wait -= dt;
-  if (by && f.lock >= 1 && f.wait <= 0 && f.fired < (by.most || 6) && (by === m ? T : away(f, by)).d > 260) {
+  if (by && f.lock >= 1 && f.wait <= 0 && f.fired < (by.most || 6) && (!by.twin || !busy(by, f)) && (by === m ? T : away(f, by)).d > 260) {
     const [x, y, z] = spot(by);
-    f.inc.push({ x: x - 24, y: y + 4, z: z + 30, dx: -0.55, dy: 0.83, dz: 0, t: 0 });
+    f.inc.push({ x: x - 24, y: y + 4, z: z + 30, dx: -0.55, dy: 0.83, dz: 0, t: 0, by });
     f.fired++;
     f.wait = 3.4;
     f.ev.push('sam');
@@ -214,21 +233,29 @@ export function step(f, dt, sx, sy, held) {
     }
     if (!clear) continue;
     f.guns = g;
-    f.hp -= dt * g.guns * 0.5 * (105 / f.v) ** 2 * (A.down > 0.85 ? 0.12 : A.down > 0.6 ? 0.5 : 1);
+    f.hp -= ((dt * g.guns * 0.5) / crowd(g, f)) * (105 / f.v) ** 2 * (A.down > 0.85 ? 0.12 : A.down > 0.6 ? 0.5 : 1);
     if (f.hp <= 0) return finish(f, 'guns');
   }
   if (!f.path.length || f.t - f.path.at(-1).t > 0.15) f.path.push({ t: f.t, x: f.x, y: f.y, z: f.z, s: S });
-  if (T.d < 13 || (T.flat < 15 && f.y < 15)) {
+  const W = part('head', f.b.head),
+    armour = +(m.armour || 0), // true counts as 1; 2 is buried deep
+    near = armour ? 13 : W.near || 13;
+  if (T.d < near || (T.flat < near + 2 && f.y < 15)) {
     const steep = -f.pitch;
     f.angle = steep * 57.3;
-    if (m.armour && f.b.head !== 'heavy') return finish(f, 'light');
-    if (m.armour && steep < 0.75) return finish(f, 'flat');
+    if (armour > (W.breaks || 0)) return finish(f, 'light');
+    if (armour && steep < 0.75) return finish(f, 'flat');
     return finish(f, 'hit');
   }
   if (f.y <= G + 1) return finish(f, f.stall ? 'slow' : 'ground');
-  if (f.x > m.L + 420 || f.t > 75 || Math.abs(f.z - (m.z || 0)) > 900) return finish(f, 'missed');
+  // a missile on a planned route may swing wide and take its time
+  const roam = f.stage > 2 && f.cmd;
+  if (f.x > m.L + (roam ? 900 : 420) || f.t > (roam ? 200 : 75) || Math.abs(f.z - (m.z || 0)) > (roam ? 3500 : 900)) return finish(f, 'missed');
 }
-function finish(f, why) {
+// Several missiles arriving together split a site's attention. air is every missile up at once, set by the mission.
+const crowd = (g, f) => Math.max(1, (f.air || []).filter(q => !q.end && q.m.place === f.m.place && away(q, g).flat < 520).length);
+const busy = (by, f) => (f.air || [f]).some(q => !q.end && q.inc.some(i => i.by === by && !i.fooled));
+export function finish(f, why) {
   f.end = why;
   f.path.push({ t: f.t, x: f.x, y: f.y, z: f.z, s: f.floor });
   f.ev.push('end');

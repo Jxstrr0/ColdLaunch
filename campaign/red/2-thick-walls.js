@@ -1,6 +1,6 @@
 // Flown by hand. Wants a heavy warhead and a steep dive.
 export default {
-  id: 'm2', title: 'Thick Walls', side: 'red', ship: 'missileboat', light: 'dusk', sea: 'rough', stage: 1,
+  id: 'm2', title: 'Thick Walls', side: 'red', ship: 'boat', light: 'dusk', sea: 'rough', stage: 1,
   port: [
     { who: 'radar', say: 'I asked for the {lost}\'s radar log. Fonar says it went down with her.' },
     { who: 'captain', say: 'Logs are sent ashore every hour, {radar}.' },
