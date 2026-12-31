@@ -4,7 +4,7 @@
 import { land, river, watcher, jamReach } from '../sim/land.js';
 import { heard } from '../sim/mission.js';
 import { reach } from '../sim/flight.js';
-import { WAYS, planFor } from '../sim/guidance.js';
+import { WAYS, PACE, planFor } from '../sim/guidance.js';
 import { part, stageOf } from '../data/weapons.js';
 import { paintLand } from '../ui/glass.js';
 
@@ -35,12 +35,13 @@ export function along(from, plan, step = 90) {
 }
 
 export function openChart(el, { run, site, build, most = 1 }, done) {
-  const plan = planFor(site, 'low'),
-    ship = { x: run.ship.x, z: run.ship.z },
+  const ship = { x: run.ship.x, z: run.ship.z },
+    plan = planFor(site, site.armour ? 'top' : 'low', ship),
     far = reach(build),
     see = part('eye', build.eye).see,
     pack = stageOf(build) === 4,
     shown = run.sites.filter(m => !m.dead && !m.hidden);
+  const added = [...plan.points]; // turns in the order they were put down, for taking them back
   let n = Math.min(most, pack ? 2 : 1),
     grab = null;
   el.innerHTML = `<section class="con-panel ch" aria-label="Chart">
@@ -130,14 +131,14 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       else g.rect(X(p) - 5, Y(p) - 5, 10, 10);
       g.fill();
       if (m.moves && !(m.kind === 'ship' && !m.way)) {
-        // an arrow to where it will be in a minute
+        // an arrow to where it will be when your missile gets there
         const [h, v] = m.kind === 'ship' ? [m.heading, m.way] : [Math.PI / 2, m.moves === true ? 7 : m.moves],
-          L = v * 60 * k;
+          L = ((v * length(ship, plan)) / PACE) * k;
         g.save();
         g.translate(X(p), Y(p));
         g.rotate(turned(h));
         g.beginPath();
-        g.moveTo(9, 0);
+        g.moveTo(Math.min(9, L), 0);
         g.lineTo(L, 0);
         g.lineTo(L - 5, -4);
         g.moveTo(L, 0);
@@ -266,6 +267,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       const pts = [ship, ...spots()],
         extra = pts.slice(1).map((b, i) => gap(pts[i], grab) + gap(grab, b) - gap(pts[i], b));
       plan.points.splice(extra.indexOf(Math.min(...extra)), 0, grab);
+      added.push(grab);
     }
     try {
       map.setPointerCapture(e.pointerId);
@@ -282,7 +284,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
   for (const b of el.querySelectorAll('[data-way]')) b.onclick = () => ((plan.way = b.dataset.way), draw());
   q('input').oninput = e => ((plan.wake = +e.target.value), draw());
   q('#ch-zoom').onclick = () => (look(!near), draw());
-  q('#ch-undo').onclick = () => (plan.points.pop(), draw());
+  q('#ch-undo').onclick = () => (plan.points.splice(plan.points.indexOf(added.pop()), 1), draw());
   if (q('#ch-n')) q('#ch-n').onclick = () => ((n = (n % most) + 1), draw());
   const close = (...a) => ((el.innerHTML = ''), done(...a));
   q('#ch-back').onclick = () => close(null);
