@@ -10,6 +10,7 @@ import { game, save, keep } from './game.js';
 import { cam, feel, mix } from './camera.js';
 import { thumb } from './input.js';
 import * as radio from './radio.js';
+import * as teach from './teach.js';
 import { hear } from './screens/bridge.js';
 
 const rnd = k => (Math.random() - 0.5) * k,
@@ -205,6 +206,7 @@ function happen(run, e) {
     const self = e.on === 'launch' ? stageOf(run.hatches[e.hatch].b) > 1 : e.on === 'seen' ? e.f.stage > 1 : undefined;
     radio.call(e.on, { n: e.n, target: e.target?.id, self });
   }
+  if (!run.beaten && run.damage.lost === null) teach.hear(e, run);
 }
 
 // A missile's last moment, wherever you are looking.

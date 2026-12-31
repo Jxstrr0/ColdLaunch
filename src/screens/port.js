@@ -12,7 +12,8 @@ import * as W from '../world/index.js';
 import { map } from '../charts.js';
 import { aroundShip, warm } from '../camera.js';
 import { orbit } from '../input.js';
-import { loadout } from './loadout.js';
+import { loadout, setSail } from './loadout.js';
+import { newcomer } from '../teach.js';
 
 export const port = {
   name: 'port',
@@ -33,7 +34,7 @@ export const port = {
       f: null,
       nose: false,
       target: null,
-      hatch: Math.max(0, game.run.hatches.findIndex(h => reach(h.b) > far)), // one that will get there
+      hatch: game.run.hatches.reduce((a, h) => (reach(h.b) > reach(a.b) ? h : a)).i, // the one that gets there first
     });
     W.setShip(mission.ship);
     frame.era = mission.act?.n || 1; // each act jumps ahead some years, and so does the desk
@@ -44,6 +45,7 @@ export const port = {
     W.setWeather?.({ light: mission.light, sea: mission.sea }, 0);
     warm();
     ashore();
+    if (newcomer()) return castOff(mission);
     mission.port?.length ? scene(mission, extras) : briefing(mission, extras);
   },
   camera(dt, t) {
@@ -55,6 +57,12 @@ function scene(m, extras) {
   sheet(`<h1 class="con-plate">${m.title}</h1>${talk(m.port, PEOPLE)}`, next('Briefing'));
   voice.read(m.port);
   on('#next', () => briefing(m, extras));
+}
+// The very first time: why we are here, and straight to sea. The first missile is loaded and in reach.
+function castOff(m) {
+  sheet(`<h1 class="con-plate">${m.title}</h1><p class="where">${m.brief.place}</p>${talk(m.brief.lines, PEOPLE)}`, next('To your station'));
+  voice.read(m.brief.lines);
+  on('#next', setSail);
 }
 // extras: names of what the story has just handed over
 function briefing(m, extras) {

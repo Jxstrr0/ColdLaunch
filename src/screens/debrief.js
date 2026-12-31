@@ -10,9 +10,12 @@ import { orbit } from '../input.js';
 import * as A from '../audio.js';
 import { port, actEnd } from './port.js';
 import { visitLab } from './lab.js';
+import { NODES, canLearn } from '../sim/research.js';
+import { lesson } from '../teach.js';
 const TITLE = { won: 'Job done', part: 'Half the job', lost: 'They are still there' };
 let pick = null,
-  end = null;
+  end = null,
+  told = null; // what the captain says about research, the first time there is something to buy
 export const debrief = {
   name: 'debrief',
   enter() {
@@ -24,6 +27,7 @@ export const debrief = {
     keep();
     const S = ended(run);
     pick = S.find(f => f.end !== 'hit') || S[0];
+    told = NODES.some(n => canLearn(save.lab, n.id).ok) ? lesson('research') : null;
     ashore();
     draw(run);
     voice.read(end.lines);
@@ -40,7 +44,7 @@ function draw(run) {
     lost = run.sites.filter(m => m.must && !m.dead).map(m => m.name);
   const down = run.sites.filter(m => m.dead).map(m => m.name);
   sheet(
-    `<h1 class="con-plate">${run.sunk ? 'Towed home' : TITLE[end.grade]}</h1>${talk(end.lines, PEOPLE)}
+    `<h1 class="con-plate">${run.sunk ? 'Towed home' : TITLE[end.grade]}</h1>${talk(told ? [...end.lines, told] : end.lines, PEOPLE)}
     <div class="con-screen facts"><span>Destroyed</span><b>${run.sunk ? 'Nothing that counts' : down.join(', ') || 'Nothing'}</b>
       ${lost.length && !run.sunk ? `<span>Still standing</span><b class="bad">${lost.join(', ')}</b>` : ''}
       <span>Hull</span><b class="${run.hull < 3 ? 'bad' : ''}">${run.hull} of ${run.kit.hull}${run.beaten ? ', forced home' : ''}</b>
@@ -52,7 +56,7 @@ function draw(run) {
       <div class="con-screen chart"><canvas id="chart" role="img" aria-label="Side view of this missile's flight"></canvas></div>`
         : '<p>No missiles were fired.</p>'
     }`,
-    `<button class="con-key" id="research">Research<small>${save.lab.data} data</small></button><button class="con-key red" id="next">Next patrol</button>`,
+    `<button class="con-key${told ? ' teach' : ''}" id="research">Research<small>${save.lab.data} data</small></button><button class="con-key red" id="next">Next patrol</button>`,
   );
   if (S.length) side($('#chart'), pick);
   on('[data-n]', d => {

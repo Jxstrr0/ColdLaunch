@@ -240,3 +240,8 @@ p {
   gap: 12px;
   padding: 7px 13px;
 }
+
+/* The key somebody is talking about. */
+.teach { animation: teach 0.7s ease-in-out infinite alternate; }
+@keyframes teach { to { outline: 4px solid #ffcf7a; outline-offset: 2px; filter: brightness(1.25); } }
+@media (prefers-reduced-motion: reduce) { .teach { animation: none; outline: 4px solid #ffcf7a; outline-offset: 2px; } }
