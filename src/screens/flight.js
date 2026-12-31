@@ -8,6 +8,7 @@ import { letGo } from '../input.js';
 import { rollOf } from '../show.js';
 import { deck } from './deck.js';
 import { after } from './after.js';
+import { guns } from './guns.js';
 let others = -1;
 export const flight = {
   name: 'fly',
@@ -27,7 +28,7 @@ export const flight = {
   frame(dt) {
     const f = game.f;
     if (f.end) return go(after, f);
-    const n = game.run.flights.length;
+    const n = game.run.flights.length + ' ' + !!game.run.threats?.length;
     if (n !== others) (others = n), bar();
     hud.tick(f, dt);
   },
@@ -52,5 +53,6 @@ function bar() {
       ],
     ];
   if (L.length > 1) buttons.unshift(['next', 'Next missile', () => go(flight, L[(L.indexOf(game.f) + 1) % L.length])]);
+  if (game.run.threats?.length) buttons[0] = ['take', 'Take the gun', () => go(guns)];
   topBar(buttons, false);
 }

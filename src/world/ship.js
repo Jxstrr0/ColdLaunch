@@ -13,6 +13,15 @@ let radar;
 const lids = [];
 export const hatch = (i, k) => (lids[i].rotation.z = k * 1.9);
 export const hatchAt = i => lids[i].localToWorld(new T.Vector3(1.1, 0, 0));
+// The gun mounts, in the order of the ship's list in data/ships.js. A mount's node is gun_bow, then gun_stern, unless
+// that list names it. turn swings about its y axis, tip raises the barrels about its z axis, and muzzle
+// marks where the flash goes. They are found by name, so a new ship model only has to use the same names.
+export const mounts = list =>
+  list.map((m, i) => m.node || ['gun_bow', 'gun_stern'][i]).map(n => ({
+    turn: ship.getObjectByName(n),
+    tip: ship.getObjectByName(n + '_barrels'),
+    muzzle: ship.getObjectByName(n + '_muzzle'),
+  }));
 // A spot in the ship's own terms (ahead, up, to starboard), in the world.
 export const from = (x, y, z, out = new T.Vector3()) => {
   const c = Math.cos(ship.rotation.y),
@@ -106,13 +115,26 @@ export function place({ x, z, heading }, moved, clock) {
   radar = box(ship, dark, 0.5, 1.4, 5.4, -4, 21.7, 0);
   mesh(new T.SphereGeometry(1.7, 12, 8), pale, ship, -12, 10.5, 0);
   cyl(ship, grey, 0.8, 1.1, 2, -12, 8.6, 0);
-  for (const x of [25, -26]) {
+  for (const [i, x] of [25, -26].entries()) {
+    const name = i ? 'gun_stern' : 'gun_bow';
     cyl(ship, grey, 1.9, 2.1, 1.6, x, 5.6, 0);
-    mesh(new T.SphereGeometry(1.9, 12, 7), lite, ship, x, 6.5, 0);
+    const turn = new T.Group(),
+      tip = new T.Group(),
+      muzzle = new T.Object3D();
+    turn.name = name;
+    turn.position.set(x, 6.5, 0);
+    ship.add(turn);
+    mesh(new T.SphereGeometry(1.9, 12, 7), lite, turn);
+    tip.name = name + '_barrels';
+    tip.position.set(0.6, 0.8, 0);
+    turn.add(tip);
     for (const z of [-0.45, 0.45]) {
-      const b = cyl(ship, dark, 0.16, 0.16, 5, x + (x > 0 ? 3 : -3), 7.3, z, 6);
-      b.rotation.z = Math.PI / 2 - (x > 0 ? 1 : -1) * -0.16;
+      cyl(tip, dark, 0.16, 0.16, 5, 2.4, 0, z, 6).rotation.z = Math.PI / 2;
+      cyl(tip, dark, 0.26, 0.26, 0.7, 4.7, 0, z, 6).rotation.z = Math.PI / 2;
     }
+    muzzle.name = name + '_muzzle';
+    muzzle.position.x = 5.2;
+    tip.add(muzzle);
   }
   box(ship, grey, 10.4, 0.9, 6, 14.6, 5.2, 0);
   for (const h of SHIPS.boat.hatches) {

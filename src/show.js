@@ -8,6 +8,7 @@ import { game, save, keep } from './game.js';
 import { cam, feel, mix } from './camera.js';
 import { thumb } from './input.js';
 import * as radio from './radio.js';
+import { gun } from './screens/guns.js';
 
 const rnd = k => (Math.random() - 0.5) * k,
   seenBy = new Map(); // a launch or a flight -> { m: its missile, ... }
@@ -32,6 +33,8 @@ export function frame(run, dt) {
   if (!game.f || game.f.end) A.air(0, 0.1);
   for (const e of run.ev) happen(run, e);
   run.ev.length = 0;
+  if (run.gun && run.gun.fired > shells) A.cannon();
+  shells = run.gun?.fired || 0;
 }
 
 // The launch: hatch open, cold pop, tip over towards the target, light up, gone.
@@ -131,7 +134,13 @@ function air(f, dt) {
   }
 }
 
+// Sounds of defending the ship.
+const DEFENCE = { incoming: () => A.alarm(), 'gun-hit': () => A.tink(), stopped: () => A.boom(0.5), 'drone-down': () => A.boom(0.4), struck: () => A.boom(1) };
+let shells = 0;
 function happen(run, e) {
+  W.gunEvent(e);
+  gun.on(e);
+  DEFENCE[e.on]?.();
   if (e.on === 'flying') {
     // hand the missile over from its launch to its flight
     const l = [...seenBy.keys()].find(q => q.h?.i === e.f.hatch && q.from);

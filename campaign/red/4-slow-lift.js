@@ -25,6 +25,7 @@ export default {
     { id: 'lantern', kind: 'radar', name: 'Lantern Rock radar', must: true },
     { id: 'cutler', kind: 'bunker', name: 'Cutler\'s Reach bunker', must: true, changes: [{ when: '!sallow', extraguns: true }] },
   ],
+  threats: [{ on: 'leg', n: 2, from: 'lantern', kind: 'skimmer', delay: 10 }],
   radio: [
     { on: 'start', who: 'kolodets', say: 'Ryabina, this is Kolodets. Cable is down. We are now the slowest thing on this sea.' },
     { on: 'start', who: 'captain', say: 'Ryabina hears you. Take your time. Not too much of it.' },

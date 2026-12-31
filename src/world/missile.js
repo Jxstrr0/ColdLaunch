@@ -7,13 +7,16 @@ const white = std('#e4e3d6', { flatShading: false, roughness: 0.45 }),
   amber = std('#ffc93c', { roughness: 0.1 }),
   black = std('#23292a', { roughness: 0.1 }),
   yellow = std('#d8a02c'),
+  ember = std('#d8452b', { roughness: 0.1 }),
+  glass = std('#7fd0c4', { roughness: 0.05 }),
+  hull = std('#8f9a96', { flatShading: false, roughness: 0.5 }),
   olive = std('#5e6b4a');
 
 // Makes one missile: { group, tail, shape(build), burn(k), point(flight, roll), remove() }.
 export function makeMissile(build) {
   const group = new T.Group(),
     body = new T.Group(),
-    m = { group, tail: 0 };
+    m = { group, tail: 0, shape };
   let flame, flame2;
   group.rotation.order = 'YZX';
   scene.add(group);
@@ -21,6 +24,7 @@ export function makeMissile(build) {
   function shape(b) {
     body.traverse(q => q.geometry?.dispose());
     body.clear();
+    if (b.frame === 'topolka' || b.frame === 'kochan') return bigger(b);
     const long = b.motor === 'long',
       R = b.head === 'heavy' ? 1 : 0.78,
       L = long ? 9.5 : 7,
@@ -45,13 +49,13 @@ export function makeMissile(build) {
     nose.scale.x = b.head === 'heavy' ? 1.3 : 2;
     const eye = mesh(
       new T.SphereGeometry(0.3, 10, 8),
-      b.eye === 'sharp' ? amber : black,
+      b.eye === 'sharp' ? amber : b.eye === 'heat' ? ember : b.eye === 'match' ? glass : black,
       body,
       L / 2 + 1 + R * (b.head === 'heavy' ? 1.2 : 1.8),
       0,
       0,
     );
-    const k = b.fins === 'big' ? 1.65 : 1;
+    const k = b.fins === 'big' || b.fins === 'vane' ? 1.65 : 1;
     for (let i = 0; i < 4; i++)
       for (const [x, s] of [
         [-L / 2 + 0.9, 1],
@@ -65,10 +69,14 @@ export function makeMissile(build) {
     if (b.gadget === 'kick')
       for (const z of [-1, 1]) tubeX(body, yellow, 0.34, 0.34, 3.4, -L / 2 + 2, -0.5, z * 1.05);
     if (b.gadget === 'decoy') box(body, olive, 1.8, 0.7, 1.1, -0.8, -1, 0);
+    if (b.gadget === 'link') cyl(body, dark, 0.05, 0.08, 1.3, 0.2, 1.3, 0, 6);
     if (b.gadget === 'hug') {
       const h = mesh(new T.SphereGeometry(0.5, 10, 8), pale, body, 1.6, -0.85, 0);
       h.scale.set(1.6, 0.7, 1);
     }
+    fire(L, 1);
+  };
+  function fire(L, k) {
     const add = (c, r, h) => {
       const q = new T.Mesh(
         new T.ConeGeometry(r, h, 10).rotateZ(Math.PI / 2),
@@ -78,10 +86,65 @@ export function makeMissile(build) {
       body.add(q);
       return q;
     };
-    flame = add('#ff8a30', 0.75, 6);
-    flame2 = add('#fff0c0', 0.4, 3);
+    flame = add('#ff8a30', 0.75 * k, 6 * k);
+    flame2 = add('#fff0c0', 0.4 * k, 3 * k);
     m.tail = -L / 2 - 1;
-  };
+  }
+  // The two later missiles. Topolka is long and slim with folding wings. Kochan is as big as a small aircraft, with an air
+  // intake in its nose and swept wings. Only the shape hints at anything: the parts are game parts.
+  function bigger(b) {
+    const kochan = b.frame === 'kochan',
+      ram = b.motor === 'ram',
+      L = kochan ? 13 : 10.5,
+      R = kochan ? 1.25 : 0.72,
+      skin = kochan ? hull : white,
+      tube = (mat, r0, r1, h, x, y = 0, z = 0) => {
+        const q = cyl(body, mat, r0, r1, h, x, y, z, 18);
+        q.rotation.z = -Math.PI / 2;
+        return q;
+      };
+    tube(skin, R, R, L, 0);
+    for (const x of [L * 0.18, -L * 0.22]) tube(dark, R * 1.01, R * 1.01, 0.12, x); // where the sections join
+    tube(red, R * 1.02, R * 1.02, 0.45, L / 2 - 1.6);
+    tube(dark, R * 0.66, R * 0.9, 0.9, -L / 2 - 0.4);
+    if (b.motor === 'long') tube(steel, R * 1.05, R * 1.05, 3, -L / 2 + 2);
+    // Nose: a cone standing in an intake for Kochan, a plain rounded one for Topolka. Heavy warheads show as a dark collar.
+    if (b.head === 'heavy' || b.head === 'deep') tube(iron, R * 1.03, R * 1.03, b.head === 'deep' ? 2.4 : 1.2, L / 2 - 3);
+    if (kochan) {
+      tube(iron, R * 0.86, R, 1.1, L / 2 + 0.5);
+      tube(dark, R * 0.8, R * 0.8, 0.1, L / 2 + 1.06);
+      const c = mesh(new T.ConeGeometry(R * 0.62, ram ? 3.4 : 2.4, 16), steel, body, L / 2 + (ram ? 2.4 : 1.9), 0, 0);
+      c.rotation.z = -Math.PI / 2;
+    } else {
+      const n = mesh(new T.SphereGeometry(R, 16, 10), white, body, L / 2, 0, 0);
+      n.scale.x = 2.1;
+    }
+    const nose = L / 2 + (kochan ? (ram ? 4 : 3.05) : R * 2);
+    mesh(new T.SphereGeometry(kochan ? 0.24 : 0.28, 10, 8), b.eye === 'old' ? black : b.eye === 'heat' ? ember : b.eye === 'match' ? glass : amber, body, nose, 0, 0);
+    // Wings, swept back, and a cross of tail fins.
+    const wing = (x, span, chord, sweep, turn, mat) => {
+      const s = new T.Shape();
+      s.moveTo(0, 0);
+      s.lineTo(-sweep, span);
+      s.lineTo(-sweep - chord * 0.45, span);
+      s.lineTo(-chord, 0);
+      const g = new T.Group(),
+        w = mesh(new T.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false }), mat, g, x, R * 0.9, -0.05);
+      g.rotation.x = turn;
+      body.add(g);
+      return w;
+    };
+    for (const a of [-1, 1]) wing(kochan ? 1.6 : 0.9, kochan ? 2.7 : 2.9, kochan ? 4.4 : 1.1, kochan ? 3 : 0.5, (a * Math.PI) / 2, skin);
+    const big = b.fins === 'big' ? 1.45 : 1;
+    for (let i = 0; i < 4; i++) wing(-L / 2 + 1.9, (kochan ? 1.7 : 1.15) * big, (kochan ? 2 : 1.4) * big, 0.8, Math.PI / 4 + (i * Math.PI) / 2, i % 2 ? skin : red);
+    if (b.fins === 'vane') for (let i = 0; i < 4; i++) wing(-L / 2 - 0.5, 0.2, 0.9, 0, (i * Math.PI) / 2, iron);
+    if (b.gadget === 'kick') for (const z of [-1, 1]) tube(yellow, 0.36, 0.36, 3.6, -L / 2 + 2.6, -R * 0.75, z * R * 0.95);
+    if (b.gadget === 'decoy') box(body, olive, 2, 0.7, 1.1, -1.6, -R - 0.15, 0);
+    if (b.gadget === 'hug') mesh(new T.SphereGeometry(0.5, 10, 8), pale, body, 2.4, -R, 0).scale.set(1.8, 0.7, 1);
+    if (b.gadget === 'link') cyl(body, dark, 0.05, 0.09, 1.4, 0.4, R + 0.6, 0, 6);
+    if (b.brain === 'pack') box(body, amber, 1.2, 0.12, 0.35, 2.6, R, 0); // the small light the others look for
+    fire(L, kochan ? 1.7 : 1.1);
+  }
   // How hard the motor burns: 0 is out.
   m.burn = k => {
     flame.visible = flame2.visible = k > 0;

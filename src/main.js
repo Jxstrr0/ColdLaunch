@@ -26,7 +26,7 @@ export function frame(dt) {
     }
     show.frame(run, dt);
     radio.tick(dt);
-    if (run.done && screen.name === 'deck') go(debrief);
+    if (run.done && /deck|gun/.test(screen.name)) go(debrief);
   }
   screen.frame?.(dt);
   const at = run?.ship || { x: -1500, z: -900, heading: 0.8 };
@@ -34,9 +34,9 @@ export function frame(dt) {
   const f = game.f,
     end = f?.end && onTarget(f) ? spot(f.m) : f && [f.x, f.y, f.z];
   W.shine(...(f ? end : [at.x, 0, at.z]));
-  W.tick(dt * (screen.name === 'after' ? game.slow || 1 : 1), at, run?.flights || [], cam);
+  W.tick(dt * (screen.name === 'after' ? game.slow || 1 : 1), at, run?.flights || [], cam, run);
   screen.camera?.(dt, t);
-  R.render(W.scene, cam);
+  if (!GAME.blind) R.render(W.scene, cam);
 }
 let last = 0;
 function loop(n) {
@@ -48,7 +48,7 @@ function loop(n) {
   if (!GAME.hold) frame(Math.min(0.05, raw || 0.016));
 }
 // For tools/play.mjs, which steps the clock by hand.
-const GAME = (window.GAME = { frame, game, save, S, inp, dive, extra, go, hold: false, get view() { return screen.name; } });
+const GAME = (window.GAME = { frame, game, save, S, inp, dive, extra, go, hold: false, blind: false, get view() { return screen.name; } });
 go(port);
 document.querySelector('#boot').remove();
 requestAnimationFrame(n => {

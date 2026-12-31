@@ -113,3 +113,10 @@ export const squelch = S(net => {
   burst('bandpass', 1900, 3, 0.16, net ? 0.28 : 0.06);
   if (net) tone('square', 1040, 0.02, 0.06, 1040, 0.2);
 });
+// The ship's own gun, a shell landing on something, and the alarm when a missile is coming.
+export const cannon = S(() => {
+    burst('lowpass', 2600, 0.7, 0.5, 0.11, 180);
+    tone('sine', 120, 0.35, 0.09, 45);
+  }),
+  tink = S(() => tone('triangle', 2100, 0.18, 0.12, 1500)),
+  alarm = S(() => [0, 0.28, 0.56].forEach(w => tone('square', 620, 0.07, 0.2, 470, w)));

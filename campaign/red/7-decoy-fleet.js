@@ -28,6 +28,7 @@ export default {
     { id: 'marl4', kind: 'ship', name: 'Contact four', must: false, far: true, dummy: true },
   ],
   sets: [{ fact: 'fooled', when: 'marl1' }, { fact: 'fooled', when: 'marl4' }],
+  threats: [{ on: 'leg', n: 2, from: 'marl2', kind: 'skimmer', delay: 14 }, { on: 'leg', n: 2, from: 'marl3', kind: 'skimmer', delay: 18 }],
   radio: [
     { on: 'start', who: 'radar', say: 'Four contacts, all the right size. Give me a minute with them.' },
     { on: 'leg', n: 2, who: 'radar', say: 'Two and three have radars turning. One and four are just sitting there.' },

@@ -32,7 +32,7 @@ await p.waitForTimeout(300);
 const T0 = Date.now();
 let n = 0;
 const shot = async l => {
-    await p.evaluate(() => GAME.frame(0.001));
+    await p.evaluate(() => ((GAME.blind = false), GAME.frame(0.001)));
     if (process.env.TIME) console.log(l, ((Date.now() - T0) / 1000).toFixed(1));
     await p.screenshot({ path: `${out}/${String(n++).padStart(2, '0')}-${l}.jpg`, type: 'jpeg', quality: 85 });
   },
@@ -48,7 +48,7 @@ const shot = async l => {
     p.evaluate(
       ([s, until, how]) => {
         const A = GAME;
-        A.hold = true;
+        A.hold = A.blind = true;
         for (let t = 0; t < s && A.view !== until; t += 1 / 30) {
           const f = A.game.f;
           if (how && f && !f.end) {
@@ -59,6 +59,7 @@ const shot = async l => {
           }
           A.frame(1 / 30);
         }
+        A.blind = false;
         return A.view;
       },
       [s, until, how],
@@ -79,8 +80,13 @@ await tap('#next');
 await run(6);
 await shot('deck');
 console.log(await text());
+await tap('#take');
+await run(4);
+await shot('gun');
+await tap('#bk');
+await run(25);
 await tap('#fast');
-await run(9);
+await run(3);
 await shot('deck-later');
 console.log(await text(), '\nsideways overflow', await flat());
 await tap('#fire');

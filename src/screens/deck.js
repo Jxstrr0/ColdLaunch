@@ -1,6 +1,7 @@
 // On the ship: the captain sails, you pick a target and a hatch, and fire.
 import * as T from 'three';
 import { fire, known, range, turnHome, armed } from '../sim/mission.js';
+import { inbound } from '../sim/defence.js';
 import { reach, lineTo } from '../sim/flight.js';
 import { spot } from '../sim/land.js';
 import { part } from '../data/weapons.js';
@@ -12,6 +13,7 @@ import { hatchButtons } from './hatches.js';
 import { loadout } from './loadout.js';
 import { launch } from './launch.js';
 import { flight } from './flight.js';
+import { guns } from './guns.js';
 
 let looks = '', // what the buttons were drawn from, so they are only redrawn when something changed
   wait = 0;
@@ -37,7 +39,7 @@ export const deck = {
       const next = run.hatches.findIndex(h => h.state === 'ready');
       if (next >= 0) game.hatch = next;
     }
-    if (run.flights.length || run.launches.length) game.fast = false;
+    if (run.flights.length || run.launches.length || inbound(run)) game.fast = false;
     const now = JSON.stringify([
       run.hatches.map(h => h.state),
       sites.map(m => m.dead),
@@ -47,6 +49,8 @@ export const deck = {
       run.hull,
       run.home !== null,
       game.fast,
+      run.threats.length > 0,
+      inbound(run),
     ]);
     if (now !== looks) draw(run, sites);
     looks = now;
@@ -61,8 +65,11 @@ export const deck = {
 function draw(run, sites) {
   const home = run.home !== null,
     canGo = !home && run.sites.every(m => m.dead || !m.must),
-    busy = run.flights.length || run.launches.length;
-  topBar(home || busy ? [] : [['fast', game.fast ? 'Normal speed' : 'Speed up', () => ((game.fast = !game.fast), (wait = 0))]]);
+    busy = run.flights.length || run.launches.length || inbound(run);
+  const keys = [];
+  if (run.threats.length) keys.push(['take', 'Take the gun', () => go(guns)]);
+  if (!home && !busy) keys.push(['fast', game.fast ? 'Normal speed' : 'Speed up', () => ((game.fast = !game.fast), (wait = 0))]);
+  topBar(keys);
   sheet(
     (run.flights.length
       ? `<div class="row chips">${run.flights.map(f => `<button data-f="${f.n}">Missile ${f.n}<small></small></button>`).join('')}</div>`

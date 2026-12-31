@@ -4,6 +4,7 @@ import { makePlace, spot } from './land.js';
 import { launch, reach, step } from './flight.js';
 import { part } from '../data/weapons.js';
 import { brief, report, settle, steer, thinkAll } from './guidance.js';
+import { startDefence, stepDefence, inbound } from './defence.js';
 
 // Things that happen, in the order a mission meets them. Each lands in run.ev as { on, ... } for the radio, the sound and
 // the screen to pick up. target is a site, f a missile in flight, n a number.
@@ -25,6 +26,11 @@ export const EVENTS = [
   'miss', // { f, target } any other end: see f.end
   'splash', // { target } a shell from shore lands near the ship
   'shiphit', // { target }
+  'incoming', // { q, target } something is flying at the ship (q), sent by target
+  'stopped', // { q } the autocannon got it
+  'struck', // { q, n } it got through and cost n of the hull
+  'drone', // { q } a practice drone is up, and drone-down when it is shot
+  'gun-hit', // { q } a shell has hit it, but it is still coming; also gun-hot and gun-empty
   'hull-low', // { }
   'last-missile', // { } the last hatch is empty
   'turn-home', // { }
@@ -46,7 +52,7 @@ export function startRun(mission, load) {
     sites = makePlace(mission.targets.map(t => ({ ...t, hp: t.tough || 1 }))),
     [a, b] = mission.route;
   for (const m of sites) m.report = report(m);
-  return {
+  const run = {
     mission,
     kit,
     sites,
@@ -71,6 +77,8 @@ export function startRun(mission, load) {
     done: false,
     ev: [{ on: 'start' }],
   };
+  startDefence(run);
+  return run;
 }
 export const size = h => (h.long ? 'long' : 'short');
 // Straight-line metres from the ship to a site.
@@ -141,6 +149,8 @@ export function stepRun(run, dt, watched, inp) {
   thinkAll(run, dt);
   for (const f of run.flights) fly(run, f, dt, steer(f, run, dt, f === watched ? inp : null));
   for (let i = run.flights.length; i--; ) if (run.flights[i].end) run.flights.splice(i, 1); // same list: every missile holds on to it
+  const lost = stepDefence(run, dt);
+  if (lost) hurt(run, lost);
   wrapUp(run, dt);
 }
 
@@ -178,9 +188,13 @@ function shore(run, dt) {
   if (!p || run.home !== null) return;
   target.hidden = false; // it just showed itself
   if (Math.random() >= p) return run.ev.push({ on: 'splash', target });
-  run.hull--;
   run.ev.push({ on: 'shiphit', target });
-  if (run.hull === 2) run.ev.push({ on: 'hull-low' });
+  hurt(run, 1);
+}
+function hurt(run, n) {
+  const was = run.hull;
+  run.hull -= n;
+  if (was > 2 && run.hull <= 2) run.ev.push({ on: 'hull-low' });
   if (run.hull <= 0) turnHome(run);
 }
 
@@ -204,7 +218,7 @@ function fly(run, f, dt, inp) {
 
 // Time to go home? When nothing is left to fire or to fire at, once the last missile is down.
 function wrapUp(run, dt) {
-  if (run.flights.length || run.launches.length) return;
+  if (run.flights.length || run.launches.length || inbound(run)) return;
   if (run.home === null && (!armed(run) || run.sites.every(m => m.dead || m.dummy))) turnHome(run);
   if (run.home === null || (run.home += dt) < HOME) return;
   run.done = true;
@@ -222,6 +236,8 @@ export function result(run) {
     hull: Math.max(0, run.hull),
     fired: run.shots.length,
     routes: run.routes.map(({ way, points, dest }) => ({ way, points, dest })),
+    stopped: run.stopped,
+    struck: run.struck,
     left: { long: left.filter(h => h.long).length, short: left.filter(h => !h.long).length },
   };
 }
