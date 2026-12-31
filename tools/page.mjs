@@ -1,0 +1,31 @@
+// Opens the game in a phone-size browser with the clock stopped, for play.mjs and voyage.mjs.
+import { createRequire } from 'module';
+import fs from 'fs';
+import http from 'http';
+import path from 'path';
+const { chromium } = createRequire(import.meta.url)('playwright'),
+  root = path.resolve(path.dirname(process.argv[1]), '..'),
+  TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' };
+export async function openGame(w = 390, h = 760) {
+const srv = http
+  .createServer((q, r) => {
+    const f = path.join(root, q.url === '/' ? 'index.html' : q.url.split('?')[0]);
+    if (!fs.existsSync(f)) return r.writeHead(404).end();
+    r.writeHead(200, { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }).end(fs.readFileSync(f));
+  })
+  .listen(0);
+const b = await chromium.launch({
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  }),
+  p = await b.newPage({ viewport: { width: +w, height: +h }, hasTouch: true });
+let errors = 0;
+p.setDefaultTimeout(8000);
+p.on('console', m => m.type() !== 'log' && !/GPU stall|GL Driver/.test(m.text()) && (errors++, console.log(m.type(), m.text().slice(0, 300))));
+p.on('pageerror', e => (errors++, console.log('ERR', e.message, e.stack?.slice(0, 500))));
+await p.addInitScript(() => (window.requestAnimationFrame = () => 1));
+await p.goto(`http://localhost:${srv.address().port}/`);
+await p.waitForFunction(() => window.GAME && !document.querySelector('#boot'), null, { polling: 200, timeout: 60000 });
+await p.waitForTimeout(300);
+const close = async () => (await b.close(), srv.close());
+return { p, close, get errors() { return errors; } };
+}

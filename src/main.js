@@ -65,6 +65,7 @@ const GAME = (window.GAME = {
   dive,
   extra,
   go,
+  screens: { port, bridge, debrief },
   hold: false,
   blind: false,
   get view() {

@@ -1,33 +1,11 @@
 // Plays the first patrol at phone size, stepping the clock by hand, and saves pictures.
 // node tools/play.mjs <folder for pictures> [width] [height]      needs Playwright
-import { createRequire } from 'module';
 import fs from 'fs';
-import http from 'http';
-import path from 'path';
-const { chromium } = createRequire(import.meta.url)('playwright'),
-  root = path.resolve(path.dirname(process.argv[1]), '..'),
-  [, , out = '/tmp/shots', w = 390, h = 760] = process.argv,
-  TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' };
+import { openGame } from './page.mjs';
+const [, , out = '/tmp/shots', w = 390, h = 760] = process.argv;
 fs.mkdirSync(out, { recursive: true });
-const srv = http
-  .createServer((q, r) => {
-    const f = path.join(root, q.url === '/' ? 'index.html' : q.url.split('?')[0]);
-    if (!fs.existsSync(f)) return r.writeHead(404).end();
-    r.writeHead(200, { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }).end(fs.readFileSync(f));
-  })
-  .listen(0);
-const b = await chromium.launch({
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-  }),
-  p = await b.newPage({ viewport: { width: +w, height: +h }, hasTouch: true });
-let errors = 0;
-p.setDefaultTimeout(8000);
-p.on('console', m => m.type() !== 'log' && !/GPU stall|GL Driver/.test(m.text()) && (errors++, console.log(m.type(), m.text().slice(0, 300))));
-p.on('pageerror', e => (errors++, console.log('ERR', e.message, e.stack?.slice(0, 500))));
-await p.addInitScript(() => (window.requestAnimationFrame = () => 1));
-await p.goto(`http://localhost:${srv.address().port}/`);
-await p.waitForFunction(() => window.GAME && !document.querySelector('#boot'), null, { polling: 200, timeout: 60000 });
-await p.waitForTimeout(300);
+const tab = await openGame(w, h),
+  { p } = tab;
 
 const T0 = Date.now();
 let n = 0;
@@ -148,6 +126,5 @@ await tap('#next');
 await run(1);
 await shot('next');
 console.log(await text());
-console.log(errors ? errors + ' errors' : 'No errors');
-await b.close();
-srv.close();
+console.log(tab.errors ? tab.errors + ' errors' : 'No errors');
+await tab.close();
