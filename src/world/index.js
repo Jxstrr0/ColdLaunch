@@ -6,7 +6,7 @@ import * as fx from './fx.js';
 export { scene } from './kit.js';
 export { shine, setWeather } from './sky.js';
 export { heightAt } from './sea.js';
-export { wreck } from './coast.js';
+export { wreck, ready as shoreReady } from './coast.js';
 export { ship, kit, setShip, hatch, hatchAt, hatchTube, from, ready } from './ship.js';
 export { makeMissile } from './missile.js';
 export { puff, blast, splash, shootAt } from './fx.js';

@@ -4,12 +4,13 @@ Shapes pile up in one list of points and faces; each face remembers its paint, w
 it belongs to, and whether it is 'thin' (railings, struts: painted from a swatch, not its own texture space)."""
 import math
 V, F, PAINT, PART, THIN = [], [], [], [], []
-now = {'part': 'hull', 'thin': False}
-PAINTS = ['hull', 'upper', 'deck', 'black', 'glass', 'white', 'red', 'dark', 'gunmetal', 'yellow', 'tube', 'hatch']
+now = {'part': 'hull', 'thin': False, 'at': (0, 0, 0)}   # at: where the shape being built stands, so several things can be laid out side by side
+PAINTS = ['hull', 'upper', 'deck', 'black', 'glass', 'white', 'red', 'dark', 'gunmetal', 'yellow', 'tube', 'hatch',
+          'concrete', 'olive', 'sand', 'wood', 'canvas', 'earth', 'char', 'rubble', 'tin']   # new paints go at the end: a ship's bake remembers them by number
 
 def add(pts, faces, paint, orient=True):
     """orient=True points every face away from the middle of the shape, -1 points them inwards, None leaves them."""
-    b = len(V); V.extend(tuple(map(float, p)) for p in pts)
+    b = len(V); V.extend(tuple(float(k + o) for k, o in zip(p, now['at'])) for p in pts)
     c = [sum(p[i] for p in pts) / len(pts) for i in range(3)]
     for f in faces:
         f = list(f)

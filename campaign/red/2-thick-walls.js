@@ -26,7 +26,7 @@ export default {
   },
   targets: [
     { id: 'harrow', kind: 'bunker', name: 'Harrow Point bunker', must: true, changes: [{ when: '!gannet', alert: true }] },
-    { id: 'mast', kind: 'radar', name: 'Harrow mast', must: false },
+    { id: 'mast', kind: 'radar', look: 'mast', name: 'Harrow mast', must: false },
   ],
   radio: [
     { on: 'start', who: 'captain', say: 'Rough one. Hold on to something that is bolted down.' },
