@@ -8,9 +8,8 @@ import { inbound } from '../sim/defence.js';
 import { lineTo } from '../sim/flight.js';
 import { faults, stageOf } from '../data/weapons.js';
 import { game, go } from '../game.js';
-import { frame, plates, sheet } from '../ui.js';
+import { frame, km, plates, sheet } from '../ui.js';
 import { makeMonitor } from '../ui/monitor.js';
-import { paint } from '../ui/console.js';
 import * as A from '../audio.js';
 import * as hud from '../hud.js';
 import { cam, aroundShip, offTheBow, chase, nose, behind, follow } from '../camera.js';
@@ -31,9 +30,9 @@ const hands = f => f.stage === 1 || !!f.taken;
 // About to arrive, so worth watching.
 const close = f => lineTo(f).d < f.v * LAST;
 // Nothing needs you for now, so time can run fast. A planned missile on its long way over the sea needs nobody.
-const quiet = () => !run.launches.length && !inbound(run) && !run.flights.some(f => f.stage < 3 || f.dive || close(f));
+const quiet = () =>
+  !run.launches.length && !inbound(run) && !run.flights.some(f => f.stage < 3 || f.dive || close(f));
 
-paint();
 export const tv = makeMonitor(frame);
 let run = null, // the mission these stations were set up for
   missiles,
@@ -283,7 +282,8 @@ function monitor() {
   }
   if (watched && !run.flights.includes(watched)) watched = null;
   watched ||= run.flights.find(close) || null;
-  if (watched) tv.show('Missile ' + watched.n, () => watch(watched));
+  if (watched)
+    tv.show(`Missile ${watched.n}${frame.era > 1 ? ', ' + km(lineTo(watched).d) : ''}`, () => watch(watched));
   else tv.hide();
 }
 
