@@ -188,7 +188,8 @@ function happen(run, e) {
       if (navigator.vibrate) navigator.vibrate(120);
     }
   }
-  radio.call(e.on, { n: e.n, target: e.target?.id });
+  // once the hull is gone, only the order to go home matters
+  if (run.hull > 0 || (e.on !== 'shiphit' && e.on !== 'struck')) radio.call(e.on, { n: e.n, target: e.target?.id });
 }
 
 // A missile's last moment, wherever you are looking.

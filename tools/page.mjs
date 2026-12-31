@@ -26,6 +26,48 @@ await p.addInitScript(() => (window.requestAnimationFrame = () => 1));
 await p.goto(`http://localhost:${srv.address().port}/`);
 await p.waitForFunction(() => window.GAME && !document.querySelector('#boot'), null, { polling: 200, timeout: 60000 });
 await p.waitForTimeout(300);
+// Look the page over as a person would: words cut off or on top of other words, and keys you can see but not press.
+const audit = () => p.evaluate(() => {
+  const bad = new Set(),
+    box = e => e.getBoundingClientRect(),
+    name = e => `"${e.textContent.trim().slice(0, 30)}"`,
+    // the part of the page this can be seen in, or null if it is hidden
+    seen = e => {
+      const r = { l: 0, t: 0, r: innerWidth, b: innerHeight };
+      for (let a = e; a; a = a.parentElement) {
+        const s = getComputedStyle(a), q = box(a);
+        if (s.visibility === 'hidden' || +s.opacity < 0.1) return null;
+        if (a === e || s.overflow === 'visible') continue;
+        Object.assign(r, { l: Math.max(r.l, q.left), t: Math.max(r.t, q.top), r: Math.min(r.r, q.right), b: Math.min(r.b, q.bottom) });
+      }
+      return r;
+    },
+    words = [],
+    all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = all.nextNode()); ) {
+    const e = n.parentElement, c = n.data.trim() && e.getClientRects().length && !e.closest('script, svg') && seen(e);
+    if (!c) continue;
+    const g = document.createRange(), key = e.closest('button'); // lines on one key are packed tight on purpose
+    g.selectNodeContents(n);
+    for (const q of g.getClientRects()) {
+      if (Math.min(q.right, c.r) - Math.max(q.left, c.l) < 2 || Math.min(q.bottom, c.b) - Math.max(q.top, c.t) < 2) continue;
+      if (q.left < c.l - 2 || q.right > c.r + 2) bad.add('cut off: ' + name(e));
+      const x = (q.left + q.right) / 2, y = (q.top + q.bottom) / 2, top = document.elementFromPoint(x, y)?.closest('#desk, #sheet, #plan');
+      if (top && !top.contains(e)) continue; // under a card
+      for (const o of words)
+        if (o.e !== e && (!o.key || o.key !== key) && Math.min(o.q.right, q.right) - Math.max(o.q.left, q.left) > 3 && Math.min(o.q.bottom, q.bottom) - Math.max(o.q.top, q.top) > 4) bad.add(`${name(o.e)} and ${name(e)} on top of each other`);
+      words.push({ e, q, key });
+    }
+  }
+  const card = ['#plan > *', '#sheet > *'].map(q => document.querySelector(q)?.parentElement).find(e => e && box(e).height);
+  for (const b of (card || document).querySelectorAll('button')) {
+    const c = b.getClientRects().length && seen(b), q = box(b), x = q.left + q.width / 2, y = q.top + q.height / 2;
+    if (!c || x < c.l || x > c.r || y < c.t || y > c.b) continue;
+    const hit = document.elementFromPoint(x, y);
+    if (!b.contains(hit) && !b.disabled) bad.add(`${name(b)} is covered`);
+  }
+  return [...bad];
+});
 const close = async () => (await b.close(), srv.close());
-return { p, close, get errors() { return errors; } };
+return { p, close, audit, get errors() { return errors; } };
 }

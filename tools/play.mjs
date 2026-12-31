@@ -29,6 +29,7 @@ const shot = async l => {
     });
     if (over.length) throw Error(`${over} covers the view at ${l}`);
     if (process.env.TIME) console.log(l, ((Date.now() - T0) / 1000).toFixed(1));
+    for (const x of await tab.audit()) console.log(`${l}: ${x}`);
     await p.screenshot({ path: `${out}/${String(n++).padStart(2, '0')}-${l}.jpg`, type: 'jpeg', quality: 85 });
   },
   tap = s =>
