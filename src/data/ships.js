@@ -5,5 +5,5 @@ const row = (n, x, long) =>
 // mounts: where each autocannon sits, how high its barrels are, and which way it faces (0 is ahead).
 export const SHIPS = {
   boat: { kind: 'Small missile boat', speed: 15, hull: 6, hatches: [...row(4, 11.5, false), ...row(2, 17.9, true)],
-    gun: 'twin', mounts: [{ x: 25, y: 7.3, face: 0 }, { x: -26, y: 7.3, face: Math.PI }] },
+    gun: 'twin', mounts: [{ x: 25, y: 6.65, face: 0 }, { x: -26, y: 6.95, face: Math.PI }] },
 };
