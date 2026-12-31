@@ -3,6 +3,7 @@ import * as W from './world/index.js';
 import * as A from './audio.js';
 import { land, spot } from './sim/land.js';
 import { LAUNCH } from './sim/mission.js';
+import { stageOf } from './data/weapons.js';
 import { award } from './sim/research.js';
 import { game, save, keep } from './game.js';
 import { cam, feel, mix } from './camera.js';
@@ -189,7 +190,11 @@ function happen(run, e) {
     }
   }
   // once the hull is gone, only the order to go home matters
-  if (run.hull > 0 || (e.on !== 'shiphit' && e.on !== 'struck')) radio.call(e.on, { n: e.n, target: e.target?.id });
+  if (run.hull > 0 || (e.on !== 'shiphit' && e.on !== 'struck')) {
+    // some lines only suit a missile that flies itself
+    const self = e.on === 'launch' ? stageOf(run.hatches[e.hatch].b) > 1 : e.on === 'seen' ? e.f.stage > 1 : undefined;
+    radio.call(e.on, { n: e.n, target: e.target?.id, self });
+  }
 }
 
 // A missile's last moment, wherever you are looking.
