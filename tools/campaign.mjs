@@ -2,7 +2,7 @@
 import * as C from '../campaign/campaign.js'; import { PEOPLE } from '../campaign/red/index.js'; import { named } from '../campaign/names.js';
 import assert from 'node:assert/strict';
 const { acts, everyday } = named(C.CAMPAIGNS.red), missions = acts.flatMap(a => a.missions), count = { chars: 0, lines: 0 }, seen = new Set(), used = new Set();
-const EVENTS = ['start', 'leg', 'inrange', 'launch', 'seen', 'sam', 'guns', 'target-hit', 'miss', 'shiphit', 'hull-low', 'incoming', 'stopped', 'last-missile', 'turn-home', 'end'];
+const EVENTS = ['start', 'leg', 'inrange', 'launch', 'seen', 'sam', 'guns', 'target-hit', 'miss', 'shiphit', 'hull-low', 'ask', 'agreed', 'incoming', 'stopped', 'last-missile', 'turn-home', 'end'];
 const REAL = /russia|soviet|ukrain|turk|nato|crimea|odes+a|sevastopol|black sea|granit|zircon|kalibr|tomahawk|harpoon|america/i;
 
 const text = s => { assert(!REAL.test(s), 'real name: ' + s); assert(!/[{}]/.test(s), 'name not filled in: ' + s); };
@@ -15,7 +15,7 @@ for (const a of acts) {
   for (const m of a.missions) {
     known([m.port, m.supply, m.brief, m.targets, m.radio], m.id); // radio lines are picked when the mission opens
     for (const t of m.targets) { assert(!facts.has(t.id), 'target id used twice: ' + t.id); facts.add(t.id); text(t.name); }
-    for (const g of ['won', 'part', 'lost']) facts.add(m.id + '-' + g);
+    for (const g of ['won', 'part', 'lost', 'big']) facts.add(m.id + '-' + g);
     for (const s of m.sets || []) { known(s, m.id); facts.add(s.fact); }
     known(m.debrief, m.id);
     assert(m.targets.some(t => t.must), m.id + ' has nothing to win');
@@ -34,10 +34,12 @@ for (let i = 0; i < missions.length; i++) {
   const next = new Map(); ways = 0n;
   for (const { s, n } of now.values()) {
     const m = C.open(s); assert(m.port.length && m.brief.lines.length, m.id + ' opens in silence');
-    for (let b = 0; b < 2 ** m.targets.length; b++) {
-      const r = C.record(s, { hit: m.targets.filter((t, k) => b >> k & 1).map(t => t.id), hull: 3 });
+    // From stage 4 on, whether the big missile was fired at all matters too, so it is one more yes or no.
+    for (let b = 0; b < 2 ** (m.targets.length + (m.stage > 3)); b++) {
+      const got = m.targets.filter((t, k) => b >> k & 1), id = t => t.id;
+      const r = C.record(s, { hit: got.filter(t => !t.dummy).map(id), fooled: got.filter(t => t.dummy).map(id), big: !!(b >> m.targets.length), hull: 3 });
       assert(r.lines.length, `${m.id} ${r.grade} has no debrief`); r.lines.forEach(l => used.add(l.say)); ways += n;
-      const e = C.ending(r.state); assert.equal(!!e, m.act.last, m.id + ' closing scene'); if (e) seen.add(e.id);
+      const e = C.ending(r.state); assert.equal(!!e, m.act.last, m.id + ' closing scene'); if (e) { seen.add(e.id); e.lines.forEach(l => used.add(l.say)); }
       const key = r.state.facts.filter(f => after.get(i + 1)?.has(f)).sort().join(), had = next.get(key); if (had) had.n += n; else next.set(key, { s: r.state, n });
     }
   }
@@ -45,7 +47,7 @@ for (let i = 0; i < missions.length; i++) {
 }
 for (const { s } of now.values()) assert.equal(C.open(s), null);
 for (const a of acts) for (const e of a.endings) assert(seen.has(e.id), 'ending can never be reached: ' + e.id);
-for (const m of missions) for (const l of Object.values(m.debrief).flat()) assert(used.has(l.say), 'never said: ' + l.say);
+for (const l of [...missions.flatMap(m => Object.values(m.debrief).flat()), ...acts.flatMap(a => a.endings.flatMap(e => e.lines))]) assert(used.has(l.say), 'never said: ' + l.say);
 // The radio says a mission's own lines once, then everyday ones in turn.
 { const m = C.open(C.fresh()), h = {}; assert.equal(C.radio(m, 'launch', h).length, 1); assert.notEqual(C.radio(m, 'launch', h)[0], C.radio(m, 'launch', h)[0]); assert.equal(C.radio(m, 'start', h).length, 2); assert.equal(C.radio(m, 'start', h).length, 0); }
 console.log(`Story is sound: ${missions.length} missions, ${ways} ways through, ${seen.size} endings, ${count.lines} lines, ${count.chars} characters.`);

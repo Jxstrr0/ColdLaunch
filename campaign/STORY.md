@@ -44,13 +44,29 @@ The papers (shed spared, guns down) and the Kolodets (spared or not) decide whic
 
 The act needs these from the game: a cruiser, ships as targets, and the target words `far`, `off`, `dummy`, `moves`, `jams`, `twin` and `friendly`.
 
-### Act three: Cold Launch (outline)
+### Act three: Cold Launch (written, four missions)
 
-Years later again. Kochan comes aboard: two at most, very fast, and it chooses from what it sees.
+Nine more years on, still aboard the {cruiser}. {big} comes aboard: two at most, very fast, and it chooses from what it sees. It asks the player once, if there is time.
 
-1. **Two Aboard.** Learn what it does. It may pick a target the player didn't mean, unless overruled.
-2. **Crowded Water.** Red and blue ships close together. This is how the {lost} was lost, and the player sees it from the missile's side.
-3. **The Same Night.** Fonar orders a launch into a sea where nobody has checked what is there. Fire, overrule it, or keep the hatch shut.
+| | Mission | Has to go | Extra | What the briefing gets wrong |
+|---|---|---|---|---|
+| 11 | Two Aboard | Stonehead command post | Two heated decoys | That it only takes the target it was sent for |
+| 12 | Crowded Water | Two destroyers | Our own minesweeper, in the way | That it knows our ships from theirs |
+| 13 | A Clear Road | Cape Orrin radar and battery | Lone Rock, Fonar's own radar | That Fonar suspects nothing |
+| 14 | The Same Night | Two missile boats | The {blueship} and the {boat} | "The sea is clear" |
+
+{engineer} wrote "Assumed" on the first launch paper and has kept the reel from that flight. The radar operator takes it across to {blue} in the player's old boat. Fonar then orders {big} into the same fog, and assumes the sea is clear, exactly as on the first night.
+
+The last choice is made with the hatch. Keep it shut, fire and overrule, or do as ordered:
+
+| Ending | When |
+|---|---|
+| Word for Word | The {boat} is hit |
+| As Ordered | The {blueship} is hit, and the {boat} is not |
+| The Hatch Stayed Shut | Neither is hit, and {big} was never fired |
+| It Asked | Neither is hit, and {big} was fired |
+
+Lines inside each ending change with what was kept from acts one and two.
 
 ## Rules for writing it
 
@@ -65,7 +81,9 @@ Years later again. Kochan comes aboard: two at most, very fast, and it chooses f
 ## How the files work
 
 - `campaign.js`: which mission is next and what earlier ones changed. `open(state)`, `record(state, result)`, `radio(...)`, and `ending(state)`, which is the closing scene when an act has just finished.
-- `names.js`: every invented name.
+- `names.js`: every invented name except the missiles, which live in `src/data/weapons.js`.
+- `record` wants `hit`, `fooled` (dummies hit) and `big` (true if the big missile was fired at all).
+- `{engineer}` is never called he or she, so any name fits.
 - `red/`: one file per mission, plus everyday radio lines and each act's endings.
 - `when` on a radio line can only ask about earlier missions, because the lines are picked when the mission opens.
 - `node tools/campaign.mjs` plays every way through the story and checks the lines.

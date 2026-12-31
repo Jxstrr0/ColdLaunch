@@ -8,7 +8,7 @@ export default {
     { who: 'radar', say: 'We sent them the tape. It was judged a forgery, by a man who did not play it.', when: 'tape !casing' },
     { who: 'radar', say: 'We sent them the casing. It was lost in a building with one room.', when: 'casing !tape' },
     { who: 'radar', say: 'Nobody ashore says the {lost}\'s name any more. I looked for her in the fleet list. The page is new.', when: '!tape !casing' },
-    { who: 'captain', say: 'We have a guest. {engineer}, from the bureau that has no name. He brought the missiles, and he watches them like children.' },
+    { who: 'captain', say: 'We have a guest. {engineer}, from the bureau that has no name. Came with the missiles, and counts them like children.' },
     { who: 'engineer', say: 'You no longer fly it, Weapons. You draw the way there, and it goes. Draw carefully. We keep every route.' },
   ],
   brief: {
@@ -40,9 +40,9 @@ export default {
     { on: 'turn-home', who: 'captain', say: 'Coming about. Nobody shot at us once. I should be happier.' },
   ],
   debrief: {
-    won: [{ who: 'fonar', say: 'First post down. {engineer} reports the weapon performed as drawn.' }, { who: 'captain', say: 'As drawn. He never said as aimed.' }],
+    won: [{ who: 'fonar', say: 'First post down. {engineer} reports the weapon performed as drawn.' }, { who: 'captain', say: 'As drawn. Not as aimed. I noticed the word.' }],
     part: [{ who: 'captain', say: 'The battery is gone and the radar is not. The fence still has its first post.' }],
     lost: [{ who: 'captain', say: 'All that reach, and we hit the sea. The fence goes up another post.' }],
-    always: [{ who: 'radar', say: '{engineer} copied your route onto a reel, Captain. Every turn of it. He locked the reel away before he checked the target.' }],
+    always: [{ who: 'radar', say: '{engineer} copied your route onto a reel, Captain. Every turn of it. The reel was locked away before anybody checked the target.' }],
   },
 };
