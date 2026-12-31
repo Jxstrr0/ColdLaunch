@@ -35,12 +35,22 @@ const calmBy = depth => {
   return v * v * (3 - 2 * v);
 };
 
+// Behind a breakwater the sea is nearly flat. haven: x, z and how far the shelter reaches, or 0 for none.
+const haven = new T.Vector3(),
+  sheltered = (x, z) => {
+    if (!haven.z) return 1;
+    const v = Math.max(0, Math.min(1, (Math.hypot(x - haven.x, z - haven.y) / haven.z - 0.85) / 0.35));
+    return 0.1 + 0.9 * v * v * (3 - 2 * v);
+  };
+/** Calm the water round x, z, as far as r metres. shelter(0, 0, 0) puts the open sea back. */
+export const shelter = (x, z, r) => haven.set(x, z, r);
+
 /** Height of the water at a spot, in metres. Cheap enough to call a few dozen times a frame. */
 export function heightAt(x, z, clock = now) {
   let y = 0;
   for (const w of WAVES)
     y += w.high * (Math.exp(w.sharp * (Math.sin(w.kx * x + w.kz * z - w.speed * clock) - 1)) - w.mean);
-  return y * 2 * rough * (coast ? calmBy(-land(coast, x, z)) : 1);
+  return y * 2 * rough * (coast ? calmBy(-land(coast, x, z)) : 1) * sheltered(x, z);
 }
 
 /** How a floating hull sits: { y, pitch, roll }. Averages the water under it, so a long ship cuts through small waves. */
@@ -126,6 +136,7 @@ depthMap.needsUpdate = true;
 const v3 = c => new T.Color(c),
   num = n => n.toFixed(5);
 const own = {
+  haven: { value: haven },
   time: { value: 0 },
   rough: { value: 1 },
   wind: { value: 1 },
@@ -151,8 +162,9 @@ const own = {
 const uniforms = Object.assign(T.UniformsUtils.merge([T.UniformsLib.lights, T.UniformsLib.fog]), own);
 
 const SHARED = `
-uniform float time, rough; uniform sampler2D depthMap; uniform vec4 area;
-float depthAt(vec2 p){ return area.w < .5 ? 10. : texture2D(depthMap, (p - area.xy) / area.z).r * 10.; }
+uniform float time, rough; uniform sampler2D depthMap; uniform vec4 area; uniform vec3 haven;
+float sheltered(vec2 p){ return haven.z < 1. ? 1. : mix(.1, 1., smoothstep(.85, 1.2, distance(p, haven.xy) / haven.z)); }
+float depthAt(vec2 p){ vec2 u = (p - area.xy) / area.z; return area.w < .5 || abs(u.x - .5) > .5 || abs(u.y - .5) > .5 ? 10. : texture2D(depthMap, u).r * 10.; } // off the map it is deep
 float calmBy(float d){ return smoothstep(.6, 8.6, d); }
 // Adds up the big waves. Returns the height, and the slope through "slope". Short waves fade with distance.
 float waves(vec2 p, float far, out vec2 slope){
@@ -174,7 +186,7 @@ ${SHARED}
 void main(){
   vec4 worldPosition = modelMatrix * vec4(position, 1.);
   float far = length(position.xz); vec2 s;
-  vCalm = calmBy(depthAt(worldPosition.xz)) * rough;
+  vCalm = calmBy(depthAt(worldPosition.xz)) * rough * sheltered(worldPosition.xz);
   vHigh = waves(worldPosition.xz, far, s);
   worldPosition.y += vHigh * vCalm; vP = worldPosition.xyz;
   vec4 mvPosition = viewMatrix * worldPosition; gl_Position = projectionMatrix * mvPosition;
