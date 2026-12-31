@@ -1,5 +1,5 @@
 // Ashore: the scene in port, then the briefing. Also the act's ending, when there are no missions left.
-import { PEOPLE, open, ending, fresh } from '../story.js';
+import { PEOPLE, open, ending } from '../story.js';
 import { placed } from '../data/places.js';
 import { grant, node } from '../sim/research.js';
 import { reach } from '../sim/flight.js';
@@ -14,13 +14,16 @@ import { aroundShip, warm } from '../camera.js';
 import { orbit } from '../input.js';
 import { loadout, setSail } from './loadout.js';
 import { newcomer } from '../teach.js';
+import { leap } from './leap.js';
+import { title } from './title.js';
 
 export const port = {
   name: 'port',
   enter() {
-    const due = open(save.story),
+    const due = open(game.replay || save.story),
       mission = due && placed(due);
     if (!mission) return noMore();
+    if (mission.act.first && mission.act.n > 1 && !game.replay && save.story.act !== mission.act.n) return go(leap);
     const had = save.lab.own.length;
     for (const g of mission.grants || []) grant(save.lab, g); // the story hands these over
     const extras = save.lab.own.slice(had).map(id => node(id).name);
@@ -95,14 +98,10 @@ export const actEnd = {
 function noMore() {
   ashore();
   sheet(
-    `<h1 class="con-plate">That is as far as she sails</h1><div class="con-screen">You can sail it all again, and make other choices. You keep your parts and your data.</div>`,
-    '<button class="con-key red" id="again">Start again</button>',
+    `<h1 class="con-plate">That is as far as she sails</h1><div class="con-screen">You can sail any of it again, or tell it all again and make other choices.</div>`,
+    next('Title screen'),
   );
-  on('#again', () => {
-    save.story = fresh();
-    keep();
-    go(port);
-  });
+  on('#next', () => go(title));
 }
 // How near her route takes her to what must be destroyed, in metres. The furthest of them counts.
 const closest = m => Math.max(...m.targets.filter(t => t.must).map(t => Math.min(...m.route.map(([x, z]) => Math.hypot(t.L - x, (t.z || 0) - z)))));

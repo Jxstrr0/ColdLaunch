@@ -175,7 +175,7 @@ const DEFENCE = {
 let shells = 0;
 function happen(run, e) {
   W.gunEvent(e);
-  hear(e);
+  if (!run.demo) hear(e);
   DEFENCE[e.on]?.(e);
   if (e.on === 'flying') {
     // hand the missile over from its launch to its flight
@@ -183,7 +183,7 @@ function happen(run, e) {
     const go = seenBy.get(l)?.go; // its smoke carries on from where the launch left it
     if (l) seenBy.set(e.f, { m: seenBy.get(l).m, roll: 0, gun: 0, tx: go?.tx, ty: go?.ty, tz: go?.tz }), seenBy.delete(l);
     e.f.eyes = run.sites.filter(m => m.radar && !m.dead); // for the side view afterwards
-    save.flown++;
+    if (!run.demo) save.flown++;
   }
   if (e.on === 'target-hit' || e.on === 'miss' || e.on === 'hurt') ended(e.f);
   if (e.on === 'splash' || e.on === 'shiphit') {
@@ -202,6 +202,7 @@ function happen(run, e) {
       if (navigator.vibrate) navigator.vibrate(120);
     }
   }
+  if (run.demo) return;
   if (e.on === 'lost') radio.hush(); // nothing else matters now
   else if (run.damage.lost !== null) return;
   // once she is beaten, only what happens next matters

@@ -331,7 +331,6 @@ function bar() {
       run.hull,
       busy,
       game.fast,
-      A.on,
       run.flights.length,
       run.launches.length > 0,
       run.flights.some(hands),

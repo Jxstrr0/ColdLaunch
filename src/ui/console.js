@@ -1,5 +1,6 @@
 // The moving parts of the consoles: paint, dials, lamps and the fire switch. The look is in css/console.css.
 import * as A from '../audio.js';
+import { calm } from '../settings.js';
 
 // Paint the steel: a fine hammered texture, a few scratches, and chips down to the red primer. The picture repeats.
 // era: 1 for an old desk, 2 for one fresh from the yard, 3 for the newest. Later ones have been knocked about less.
@@ -62,7 +63,6 @@ export function paint(era = 1) {
 // Needles have weight: they swing past, settle, and jump when something hits the ship. main.js turns them all once a frame.
 const turning = new Set(),
   left = {}; // where each kind of needle was last, so a dial that is drawn again carries on from there
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export function turnNeedles(dt, jolt = 0) {
   for (const turn of turning) turn(Math.min(dt, 0.05), jolt);
 }
