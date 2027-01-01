@@ -73,6 +73,16 @@ const SCENES = {
     const run = FX.start(); M.fire(run, 1, run.sites[0]);
     return FX.film({ run, at: () => run.ship, times: [0.9, 1.6, 2.25, 2.6, 3, 4], cols: 3, each: dt => { M.stepRun(run, dt); FX.S.frame(run, dt); }, look: () => { W.from(20, 14, 75, C.cam.position); C.cam.lookAt(W.from(18, 20, 0)); }, flights: run.flights });
   },
+  // Every kind of trail at once, one above the other, from beside them. TIMES picks how old.
+  trails: () => {
+    const run = FX.start(), s = run.ship, all = Object.keys(W.LIKE).map(k => [k, {}]); FX.sun = null;
+    return FX.film({ run, at: () => s, times: [0.6, 1.5, 4, 8], cols: 2, each: (dt, t) => { if (t < 2) all.forEach(([k, o], i) => W.plume(o, k, s.x - 130 + t * 130, 16 + i * 9, s.z + 150, [-12, 0, 0])); }, look: () => { C.cam.fov = 50; C.cam.updateProjectionMatrix(); C.cam.position.set(s.x + 20, 30, s.z + 20); C.cam.lookAt(s.x + 20, 55, s.z + 150); } });
+  },
+  // Close beside one in flight, as the replay sees it. BUILD='{"frame":"kochan","motor":"ram"}' and HATCH pick which.
+  beside: () => {
+    const run = FX.late({ build: FX.build }); FX.sun = null; M.fire(run, FX.hatch, run.sites[0]); const f = () => run.flights[0]; let was;
+    return FX.film({ run, at: () => run.ship, flights: run.flights, times: [3.9, 4.4, 5.5, 8], cols: 2, each: dt => FX.step(run, dt), look: () => { const q = f() || was; if (!q) return; was = q; FX.sun = [q.x, q.y, q.z]; const c = Math.cos(q.yaw), s = Math.sin(q.yaw); C.cam.fov = 48; C.cam.updateProjectionMatrix(); C.cam.position.set(q.x - c * 12 - s * 22, q.y + 3, q.z - s * 12 + c * 22); C.cam.lookAt(q.x - c * 9, q.y, q.z - s * 9); } });
+  },
   hit: () => {
     const run = FX.start(), m = run.sites[0], [x, , z] = FX.spot(m); let y = 6, on = false; FX.sun = [x, 6, z];
     return FX.film({ run, at: () => run.ship, times: [0.05, 0.12, 0.25, 0.45, 0.7, 1, 1.4, 1.9, 2.6, 3.5, 5, 8], each: () => { if (!on) on = true, m.dead = true, W.wreck(m), W.blast(x, y + 6, z, 1.9); }, look: t => { C.cam.fov = 55; C.cam.updateProjectionMatrix(); C.cam.position.set(x - 84, 46, z + 63); C.cam.lookAt(x, 14, z); } });
@@ -152,6 +162,7 @@ await p.evaluate(() => {
   };
 });
 if (TIMES) await p.evaluate(t => (FX.only = t), TIMES);
+await p.evaluate(([b, h]) => ((FX.build = b), (FX.hatch = h)), [JSON.parse(process.env.BUILD || '{}'), +process.env.HATCH || 1]);
 await p.evaluate(ship => (window.kitOf = () => ship), ship);
 for (const n of which.split(',')) await save(n, SCENES[n]);
 await close();

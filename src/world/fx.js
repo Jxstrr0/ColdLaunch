@@ -7,6 +7,8 @@ import { land } from '../sim/land.js';
 import * as smoke from './smoke.js';
 import * as glow from './glow.js';
 import * as flame from './flame.js';
+import * as trails from './trail.js';
+import { plume } from './plume.js';
 import { look } from '../quality.js';
 export { ready, load } from './smoke.js';
 const { emit, lamp } = smoke,
@@ -279,28 +281,8 @@ export function trail(s, x, y, z, gap, make) {
   s.ty = y;
   s.tz = z;
 }
-/** The smoke an engine leaves. hard: 0 is a clean one, 1 a rocket cruising, 2 a booster flat out. back: which way it blows, times its speed. size: 1 is a small missile. */
-export function exhaust(s, x, y, z, hard, back = [0, 0, 0], size = 1) {
-  const far = V.set(x, y, z).distanceTo(eye) > 500 ? 2 : 1; // from far off, fewer and bigger ones look the same
-  trail(s, x, y, z, (hard > 1.4 ? 1.9 : 2.7) * far * size, (x, y, z) =>
-    emit({
-      x: x + rv(0.5),
-      y: y + rv(0.5),
-      z: z + rv(0.5),
-      v: [back[0] + rv(4), back[1] + rv(4), back[2] + rv(4)],
-      r: (hard > 1.4 ? up(1, 2) : (0.4 + 0.35 * hard) * up(0.8, 1.4)) * Math.sqrt(far) * size,
-      grow: hard > 1.4 ? 2.6 : 3.2,
-      life: hard > 1.4 ? up(3.6, 6) : up(2, 3.2),
-      c: hard > 1.4 ? '#efeae0' : '#e8e5de',
-      to: '#bdb8ae',
-      cover: hard > 1.4 ? 0.9 : 0.12 + 0.34 * hard,
-      drag: 2,
-      from: 11 + R() * 9,
-      floor: 0.2,
-      keep: true,
-    }),
-  );
-}
+/** The smoke an engine leaves, in one unbroken trail. hard: 1 is a rocket cruising, 1.5 air defence, 2 a booster flat out. back: which way it blows, times its speed. size: 1 is a small missile. */
+export const exhaust = (s, x, y, z, hard, back = [0, 0, 0], size = 1) => plume(s, hard > 1.7 ? 'boost' : hard > 1.2 ? 'sam' : 'rocket', x, y, z, back, size);
 /** Spray torn off the water by something quick and low. */
 export function skim(s, x, z, yaw, v, high) {
   const cy = Math.cos(yaw),
@@ -381,6 +363,7 @@ export const tracer = (x, y, z, vx, vy, vz, c = '#ffb640', long = 0.028) => {
 /** Clear the air, for a cut to another time or place. */
 export function sweep() {
   smoke.clear();
+  trails.clear();
   glow.clear();
   for (const p of B) p.l = 0;
   rings.length = Tq.length = 0;
@@ -465,6 +448,7 @@ export function tick(dt, clock, flights, cam, high) {
   }
   for (let i = rings.length; i--; ) if ((rings[i].t += dt) > 14) rings.splice(i, 1);
   smoke.tick(dt, cam);
+  trails.tick(dt, cam, clock, high);
   glow.tick(dt, cam, high);
   lightUp();
 }

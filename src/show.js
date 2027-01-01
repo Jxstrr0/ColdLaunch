@@ -121,7 +121,7 @@ export function lift(run, l, dt) {
 export function handOver(l, f) {
   const { m, go } = seenBy.get(l);
   drop(f);
-  seenBy.set(f, { m, roll: 0, gun: 0, tx: go?.tx, ty: go?.ty, tz: go?.tz });
+  seenBy.set(f, { m, roll: 0, gun: 0, smoke: go?.smoke });
   seenBy.delete(l);
 }
 // A missile in the air. Only the one you are watching makes noise. run: the mission to write it down in, unless it is a replay.
@@ -152,9 +152,9 @@ export function air(f, dt, run) {
   if (mine) A.air(fire * 0.5, Math.min(1, f.v / 150));
   s.m.glare();
   const c = Math.cos(f.pitch),
-    k = s.m.tail - 4;
-  // thick at first, while the booster is still burning out, then a thin line; an air breather leaves next to nothing
-  if (fire && dt > 0) W.exhaust(s, f.x + k * c * cy, f.y + k * Math.sin(f.pitch), f.z + k * c * sy, f.kick > 0 || f.t < 0.9 ? 2 : part('motor', f.b.motor).trail ?? 1);
+    k = s.m.tail - 0.8;
+  // thick at first, while the booster is still burning out, then each engine's own; an air breather leaves next to nothing
+  if (fire && dt > 0) W.cruise(s, f.b.motor, f.t, f.kick > 0, f.x + k * c * cy, f.y + k * Math.sin(f.pitch), f.z + k * c * sy, [-c * cy * 12, -Math.sin(f.pitch) * 12, -c * sy * 12]);
   if (f.y < 20 && land(f.m, f.x, f.z) < 0) W.skim((s.low ||= {}), f.x, f.z, f.yaw, f.v, f.y);
   // hit and hurting: it burns and trails black
   if (f.hp < 0.6) {

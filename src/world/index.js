@@ -21,6 +21,7 @@ export { makeMissile } from './missile.js';
 export { loadMissile } from './missile-model.js';
 export { puff, blast, strike, shock, splash, shootAt, exhaust, skim, sparks, flak, flare } from './fx.js';
 export { sweep } from './fx.js';
+export { cruise, plume, LIKE } from './plume.js';
 export * as launch from './launch.js';
 import { emit, bright } from './smoke.js';
 export { emit };
