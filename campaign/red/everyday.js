@@ -6,8 +6,6 @@ const v = (say, only) => ({ who: 'captain', say, ...only }), d = (say, only) => 
 const near = { near: true }, far = { far: true }, regular = { regular: true };
 // hand, self: about a missile you are flying by hand, or one that flies itself, whatever the mission.
 const hand = { hand: true }, self = { self: true };
-// quiet: not recorded, so it is only shown.
-const quiet = { quiet: true };
 export const everyday = {
   inrange: [d('Target is in reach.'), d('We can reach it from here.', regular)],
   launch: [v('Hatch open. Away.'), d('Clean launch.'), v('Next one. Go.'), d('She is lit. Flying well.', regular), v('It knows the way. You watch our own sky.', far)],
@@ -32,16 +30,16 @@ export const everyday = {
   'gun-empty': [v('The gun is dry. Now we are only a boat.'), d('No shells left. None.')],
   'last-missile': [d('That is the last one in the hatches.', regular), v('Last one. Make it a good one.')],
   'turn-home': [v('End of the run. Coming about.')],
-  'hatch-out': [v('A hatch is jammed. The crew is on it.', quiet), d('One hatch is not answering. They are going to look.', { ...quiet, ...regular })],
-  'gun-out': [v('That gun is out. Use what we have left.', quiet), d('Gun is not turning. Repair crew is on its way.', { ...quiet, ...regular })],
-  'radar-out': [d('My scope is dead. Give them a minute.', quiet), d('Nothing on the scope at all. We are on our eyes now.', { ...quiet, ...regular })],
-  fixed: [v('That is working again. Good crew.', quiet), d('Repaired. It will hold for now.', { ...quiet, ...regular })],
-  lost: [v('That is all she has. Everybody off. Rafts away, now.', quiet)],
+  'hatch-out': [v('A hatch is jammed. The crew is on it.'), d('One hatch is not answering. They are going to look.', regular)],
+  'gun-out': [v('That gun is out. Use what we have left.'), d('Gun is not turning. Repair crew is on its way.', regular)],
+  'radar-out': [d('My scope is dead. Give them a minute.'), d('Nothing on the scope at all. We are on our eyes now.', regular)],
+  fixed: [v('That is working again. Good crew.'), d('Repaired. It will hold for now.', regular)],
+  lost: [v('That is all she has. Everybody off. Rafts away, now.')],
   crippled: [v('She cannot take more. We go home.')],
 };
 // Home under tow, after losing her. Said instead of the mission's own "lost" lines, which know nothing of what was hit on
 // the way. The missions take these two in turn.
 export const sunk = [
-  [v('They towed her in with the pumps still running. Everybody walked off. I counted twice.', quiet), d('I counted too, Captain. Same number.', { ...quiet, ...regular }), v('Whatever we broke out there, they will mend it before the yard mends us.', quiet)],
-  [v('The yard says she can be saved. The yard says that about everything.', quiet), d('The report says the patrol failed. It has no box for anything else.', { ...quiet, ...regular })],
+  [v('They towed her in with the pumps still running. Everybody walked off. I counted twice.'), d('I counted too, Captain. Same number.', regular), v('Whatever we broke out there, they will mend it before the yard mends us.')],
+  [v('The yard says she can be saved. The yard says that about everything.'), d('The report says the patrol failed. It has no box for anything else.', regular)],
 ];

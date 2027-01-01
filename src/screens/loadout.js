@@ -9,6 +9,7 @@ import { game, save, keep, go } from '../game.js';
 import { $, frame, sheet, on, ashore, km, calm } from '../ui.js';
 import { dial } from '../ui/console.js';
 import * as A from '../audio.js';
+import * as voice from '../voice.js';
 import * as W from '../world/index.js';
 import { aroundShip, cam } from '../camera.js';
 import { orbit } from '../input.js';
@@ -34,7 +35,7 @@ export const loadout = {
     let l = idle && lesson('auto');
     if (l) slot = 'brain';
     else l = lesson('parts');
-    if (l) frame.say(PEOPLE[l.who].name, l.say); // over the picture, to leave the card its room
+    if (l) frame.say(PEOPLE[l.who].name, l.say), voice.say(l); // over the picture, to leave the card its room
     game.paused = true;
     if (game.run.hatches[game.hatch].state !== 'ready')
       game.hatch = Math.max(
@@ -45,6 +46,7 @@ export const loadout = {
   },
   leave() {
     frame.say();
+    voice.hush();
     shown?.remove();
     shown = null;
   },
