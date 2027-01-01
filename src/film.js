@@ -29,7 +29,9 @@ const u = value => ({ value });
 // Shared by every step that needs to know how far off a dot is.
 const lens = { deep: u(null), lens: u(new T.Vector4()), dots: u(new T.Vector2()) },
   FAR_OFF = `uniform sampler2D deep; uniform vec4 lens; uniform vec2 dots; // lens: near, far, and how wide the view is
-float away(vec2 p){ return lens.x * lens.y / (lens.y - texture2D(deep, p).r * (lens.y - lens.x)); }
+// These steps are drawn at half size, so p falls right on the edge between two dots of deep. The nudge makes it always take the
+// same one: left to rounding, flat ground gets dark lines across it.
+float away(vec2 p){ return lens.x * lens.y / (lens.y - texture2D(deep, p + dots * .1).r * (lens.y - lens.x)); }
 vec3 place(vec2 p){ float z = away(p); return vec3((p * 2. - 1.) * lens.zw * z, -z); }`;
 
 const shadeMaker = pass(
