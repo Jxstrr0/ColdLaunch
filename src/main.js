@@ -5,6 +5,7 @@ import { stepRun } from './sim/mission.js';
 import { game, save, screen, go } from './game.js';
 import { R, cam, feel, onTarget, settle } from './camera.js';
 import { watch } from './quality.js';
+import { shoot } from './film.js';
 import { turnNeedles } from './ui/console.js';
 import { inp, thumb, dive, extra } from './input.js';
 import * as show from './show.js';
@@ -75,7 +76,7 @@ function rattle(dt) {
 }
 function draw() {
   W.prepare(R);
-  R.render(W.scene, cam);
+  shoot(R, W.scene, cam);
   tv.draw(R, W.scene, () => (W.around(tv.cam), () => W.around(cam)));
 }
 // A new size empties the picture, so fill it again before anyone sees.

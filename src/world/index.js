@@ -8,7 +8,9 @@ import * as plants from './plants.js';
 import { ready as groundReady } from './ground.js';
 export { scene } from './kit.js';
 export { shine, setWeather } from './sky.js';
-export { heightAt, prepare, ready as seaReady } from './sea.js';
+export { heightAt, ready as seaReady } from './sea.js';
+/** Get the ripples and what steel mirrors ready. Call it just before drawing the world. */
+export const prepare = renderer => (sea.prepare(renderer), sky.mirror(renderer));
 export { dock, leave } from './harbour.js';
 export { wreck, ready as shoreReady } from './coast.js';
 export const landReady = Promise.all([plants.ready, groundReady]);

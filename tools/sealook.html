@@ -2,7 +2,7 @@
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js"}}</script>
 <script type="module">
 // A bare page for looking at the water and the sky, without playing. tools/sealook.mjs drives it.
-import * as T from 'three'; import * as W from '../src/world/index.js';
+import * as T from 'three'; import * as W from '../src/world/index.js'; import { shoot } from '../src/film.js';
 const R = new T.WebGLRenderer({ canvas: c, antialias: true }); R.shadowMap.enabled = true; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
 R.setSize(innerWidth, innerHeight); const cam = new T.PerspectiveCamera(58, innerWidth / innerHeight, .5, 6000), at = { x: -900, z: 0, heading: 1.3 };
 await Promise.all([W.setShip('boat'), W.ready, W.seaReady]); W.build([]);
@@ -12,7 +12,7 @@ window.SEA = ({ light = 'overcast', sea = 'rough', eye, look, fov = 58, sail = 4
   const put = () => { cam.position.set(...from(eye)); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...from(look)); cam.updateMatrixWorld(); };
   for (let t = 0; t < sail; t += 1 / 20) { at.x += k * .5; at.z += s * .5; put(); W.tick(1 / 20, at, [], cam, null, innerHeight); }
   W.shine(at.x, 0, at.z); let ms = 1e9; R.info.autoReset = false;
-  for (let i = 0; i < times; i++) { const t = performance.now(); R.info.reset(); W.prepare(R); R.render(W.scene, cam); R.getContext().readPixels(0, 0, 1, 1, 6408, 5121, new Uint8Array(4)); ms = Math.min(ms, performance.now() - t); }
+  for (let i = 0; i < times; i++) { const t = performance.now(); R.info.reset(); W.prepare(R); shoot(R, W.scene, cam); R.getContext().readPixels(0, 0, 1, 1, 6408, 5121, new Uint8Array(4)); ms = Math.min(ms, performance.now() - t); }
   return { ms: Math.round(ms), draws: R.info.render.calls, triangles: R.info.render.triangles };
 };
 document.title = 'ready';

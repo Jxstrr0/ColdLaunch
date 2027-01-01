@@ -1,4 +1,5 @@
 // What comes at the ship, the ship's own guns turning and firing, and their tracer.
+import { sightAlong } from './gunsight.js';
 import * as T from 'three';
 import { scene, mesh, box, cyl, std, dark, pale } from './kit.js';
 import { ship, mounts, refits } from './ship.js';
@@ -57,6 +58,7 @@ let fired = 0,
 export function tick(dt, run) {
   const G = run.gun;
   if (kit !== run.kit || fitted !== refits) (kit = run.kit), (fitted = refits), (guns = mounts(kit.mounts).filter(g => g.turn)); // another ship, other guns
+  sightAlong(G.sighting ? guns[G.mount] : null);
   G.mounts.forEach((m, i) => {
     const o = guns[i];
     if (!o?.turn) return;

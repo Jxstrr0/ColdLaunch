@@ -2,7 +2,8 @@
 import * as T from 'three';
 import { scene } from './kit.js';
 import { setSea } from './sea.js';
-import { AIR as S, GLSL } from './air.js';
+import { AIR as S, GLSL, ready as cloudsIn } from './air.js';
+import { onLook } from '../quality.js';
 
 // zenith, horizon: sky colours (fog takes the horizon's). cloud: 0 clear to 1 solid. dark: how heavy the cloud looks.
 // sun: strength of the low sun, sunAt: its direction. sky, ground, fill: soft light from above and below.
@@ -233,6 +234,7 @@ const rain = (() => {
 })();
 
 function apply() {
+  stale = true;
   scene.fog.color.copy(now.horizon);
   scene.fog.near = now.near;
   scene.fog.far = now.far;
@@ -261,6 +263,61 @@ function apply() {
     glare: new T.Color().copy(now.sunCol).multiplyScalar(now.sun * 0.85 * Math.max(0, 1 - now.cloud) ** 1.5 * Math.min(1, now.far / 3000) ** 2),
   });
 }
+// What steel and glass mirror: the same sky, with dark water under it. It also lights them from every side, so for them the
+// plain light from above and below is turned down. It is only drawn again when the weather changes.
+T.ShaderChunk.lights_fragment_begin = T.ShaderChunk.lights_fragment_begin.replace(
+  /irradiance \+= getHemisphereLightIrradiance\(([^;]*)\);/,
+  `{ vec3 above = getHemisphereLightIrradiance($1);
+  #ifdef USE_ENVMAP
+    above *= .5;
+  #endif
+  irradiance += above; }`,
+);
+const around = new T.Scene(),
+  ball = new T.Mesh(
+    new T.SphereGeometry(10, 32, 24),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      uniforms: { ...S, water: { value: now.deep }, shine: { value: now.lit } },
+      vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `varying vec3 p; uniform vec3 water, shine;
+${GLSL}
+void main(){
+  vec3 d = normalize(p), c = skyAt(d, 2.); float g = max(0., dot(d, dir));
+  c += sunCol * sun * pow(g, 60.) * 1.6 * (1. - cloud * .7); // the glow round the sun, which is what puts a gleam along an edge
+  if (d.y < 0.) c = mix(mix(water, shine, .4) * 1.2, c, pow(1. + d.y, 7.) * .8);
+  gl_FragColor = vec4(c, 1.);
+}`,
+    }),
+  );
+around.add(ball);
+let maker = null,
+  mirrored = null,
+  stale = true,
+  drawnAt = -9;
+/** Call it before drawing the world. */
+export function mirror(renderer) {
+  const t = performance.now() / 1000;
+  if (!stale || (k < 1 && t - drawnAt < 1.5)) return;
+  drawnAt = t;
+  stale = k < 1;
+  maker ??= new T.PMREMGenerator(renderer);
+  const was = renderer.getRenderTarget(),
+    next = maker.fromScene(around, 0, 0.1, 50);
+  renderer.setRenderTarget(was);
+  mirrored?.dispose();
+  mirrored = next;
+  scene.environment = next.texture;
+  scene.environmentIntensity = 0.85;
+}
+// A computer gets a finer shadow picture.
+onLook(({ shade }) => {
+  if (sun.shadow.mapSize.x === shade) return;
+  sun.shadow.mapSize.set(shade, shade);
+  sun.shadow.map?.dispose();
+  sun.shadow.map = null;
+});
 scene.fog = new T.Fog('#aaa', 300, 3000);
 scene.add(dome, soft, sun, sun.target, rain);
 /** Change the weather: light and sea are names from the lists above. With seconds, it rolls in slowly. */
@@ -313,3 +370,4 @@ export function tick(dt, clock, cam) {
   seen = true;
 }
 apply();
+cloudsIn.then(() => (stale = true));
