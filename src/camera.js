@@ -47,13 +47,15 @@ export function warm(what = scene) {
   R.setRenderTarget(null);
 }
 // A model has arrived. Hand its pictures to the graphics chip one at a time, so nothing
-// stutters. On a phone the missiles' pictures are halved: you never see one big enough to tell.
+// stutters. On a phone some pictures are halved, because you never see them big enough to tell: every missile's, the Western
+// side's shore targets', and the boat's and the cruiser's when they are targets and not the ship you are on.
 const phone = Math.min(screen.width, screen.height) < 600,
   rest = () => new Promise(done => setTimeout(done, 30));
-onModel(async (model, url) => {
+const SMALLER = /(kolun|verstak|zhernov|drover|tollgate|kingbolt|shore_west)\.glb/;
+onModel(async (model, url, aboard) => {
   const maps = new Set();
   model.traverse(o => o.material && Object.values(o.material).forEach(v => v?.isTexture && maps.add(v)));
-  if (phone && /kolun|verstak|zhernov/.test(url)) for (const t of maps) halve(t);
+  if (phone && (SMALLER.test(url) || (!aboard && /(boat|cruiser)\.glb/.test(url)))) for (const t of maps) halve(t);
   await rest(); // whoever asked for it has it now, and has set it up
   warm(model);
   for (const t of maps) R.initTexture(t), await rest();
