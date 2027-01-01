@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { scene } from './kit.js';
 import { land } from '../sim/land.js';
-import { AIR, GLSL, fetchInto, ready as airReady } from './air.js';
+import { AIR, GLSL, SUNNY, fetchInto, ready as airReady } from './air.js';
 import { ripples, stir, ACROSS, STEEP } from './ripples.js';
 
 // The big waves: direction (degrees), length (m), height (m), sharpness. Weather scales the height.
@@ -185,6 +185,21 @@ float waves(vec2 p, float far, float t, out vec2 slope){
   float y = 0., e; slope = vec2(0.);
 ${WAVES.map(w => `  e = ${num(2 * w.high)} * smoothstep(${num(w.len * 42)}, ${num(w.len * 9)}, far); { float a = dot(p, vec2(${num(w.kx)}, ${num(w.kz)})) - ${num(w.speed)} * t, q = exp(${num(w.sharp)} * (sin(a) - 1.)); y += e * (q - ${num(w.mean)}); slope += e * q * ${num(w.sharp)} * cos(a) * vec2(${num(w.kx)}, ${num(w.kz)}); }`).join('\n')}
   return y;
+}
+// The waves a ship makes as it goes: water heaped up at the stem, short crests stepping out along both arms of the wake, and
+// a few slower ones right behind. Returns the height, and the slope through "slope".
+uniform vec4 where[4], size[4];
+float sq(float v){ return v * v; }
+float wash(vec2 p, int i, out vec2 slope){
+  slope = vec2(0.); vec4 at = where[i], big = size[i]; vec2 q = p - at.xy, side = vec2(-at.w, at.z);
+  float along = dot(q, at.zw), back = big.x - along, tail = clamp(-along, 0., 160.), off = dot(q, side) - big.w * tail * tail * .5, a = abs(off), grow = big.x / 36.;
+  if (big.z < .2 || back < -14. || back > 420. * grow || a > back * .42 + big.y + 30.) return 0.;
+  float go = min(1., big.z / 9.), root = sqrt(grow), K = .29 / root, astern = back - big.x * 1.8, beam = big.y * min(1., .1 + back / (big.x * .7));
+  float arm = exp(-sq((a - back * .27 - big.y * .25) / (3.5 + back * .06))) * smoothstep(0., 14., back) * exp(-back / (150. * grow)) * .62 * go * root, f = K * (a * .82 - back * .57);
+  float stem = .95 * go * root * exp(-sq((a - beam) / (2.6 * root))) * exp(-max(back, 0.) / (11. * grow)) * smoothstep(-5., 2., back);
+  float k = .15 / root, tow = .6 * go * root * exp(-max(astern, 0.) / (70. * grow)) * smoothstep(-4., 6., astern) * exp(-sq(a / (big.y * 1.5 + max(astern, 0.) * .2))), g = k * astern - 1.2;
+  slope = at.zw * (-arm * K * .57 * sin(f) + tow * k * sin(g)) + side * sign(off) * (-arm * K * .82 * sin(f) - stem * (a - beam) / (3.4 * grow));
+  return arm * cos(f) + stem + tow * cos(g);
 }`;
 
 const material = new T.ShaderMaterial({
@@ -196,20 +211,26 @@ const material = new T.ShaderMaterial({
 #include <shadowmap_pars_vertex>
 #include <fog_pars_vertex>
 uniform sampler2D noise; uniform float wind;
-varying vec3 vP; varying vec4 vSea;
+varying vec3 vP; varying vec4 vSea; varying float vSun, vRow;
 ${SHARED}
+${SUNNY}
 void main(){
   vec4 worldPosition = modelMatrix * vec4(position, 1.);
   float far = length(position.xz); vec2 p = worldPosition.xz, s;
-  float calm = calmBy(depthAt(p)) * sheltered(p), gust = clamp(texture2D(noise, (p + vec2(-.82, -.57) * time * 5.) / 530.).b * .7 + texture2D(noise, p.yx / 1370.).b * .3 + .0, 0., 1.);
+  float calm = calmBy(depthAt(p)) * sheltered(p), gust = clamp(texture2D(noise, (p + vec2(.82, .57) * time * 5.) / 530.).b * .7 + texture2D(noise, p.yx / 1370.).b * .3 + .0, 0., 1.);
   float high = waves(p, far, time, s), foam = 0.;
   // Where a crest breaks, and where the last ones broke: foam stays behind and thins while the wave runs on.
   for (int i = 0; i < 4; i++) {
     float ago = float(i) * (.55 + .35 * float(i)); vec2 n;
-    foam = max(foam, .92 * smoothstep(1.6, 3.6, (i == 0 ? high : waves(p, far, time - ago, n)) * (.45 + .55 * rough) + (gust - .5) * 3.2 + (wind - 1.) * 1.1) * exp(-ago * .42));
+    foam = max(foam, .92 * smoothstep(1.35, 3.4, (i == 0 ? high : waves(p, far, time - ago, n)) * (.45 + .55 * rough) + (gust - .5) * 3.2 + (wind - 1.) * 1.1) * exp(-ago * .42));
   }
   vSea = vec4(calm * rough, high, gust, foam * calm * min(1., wind * 1.4));
-  worldPosition.y += high * calm * rough; vP = worldPosition.xyz;
+  vSun = sunny(p);
+  // Old foam gathers where it blows hardest. In a real wind it is combed into long lines.
+  vec2 w = vec2(dot(p, vec2(.82, .57)), dot(p, vec2(-.57, .82))); w.y += 5. * sin(w.x * .021);
+  vRow = smoothstep(.3, .8, gust) * mix(1., 1.5 * smoothstep(.25, .9, textureLod(heaps, w / vec2(900., 120.), 2.).g), smoothstep(.3, .9, wind));
+  worldPosition.y += high * calm * rough; if (far < 900.) for (int i = 0; i < 4; i++) worldPosition.y += wash(p, i, s) * (.3 + .7 * calm);
+  vP = worldPosition.xyz;
   vec4 mvPosition = viewMatrix * worldPosition; gl_Position = projectionMatrix * mvPosition;
   vec3 transformedNormal = normalMatrix * vec3(0., 1., 0.);
   #include <shadowmap_vertex>
@@ -222,8 +243,8 @@ void main(){
 #include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
 #include <fog_pars_fragment>
-varying vec3 vP; varying vec4 vSea; // how much of the waves is left here, their height, the gusts, and foam
-uniform float wind; uniform sampler2D ripples, froth; uniform vec3 deep, lit, foam, glare; uniform vec4 where[4], size[4], rings[6], fires[2]; uniform vec3 fireCol[2];
+varying float vSun, vRow; varying vec3 vP; varying vec4 vSea; // how much of the waves is left here, their height, the gusts, and foam
+uniform float wind; uniform sampler2D ripples, froth; uniform vec3 deep, lit, foam, glare; uniform vec4 rings[6], fires[2]; uniform vec3 fireCol[2];
 ${SHARED}
 ${GLSL}
 uniform vec4 bank; uniform float rain;
@@ -234,8 +255,27 @@ void main(){
   vec2 p = vP.xz; vec3 look = cameraPosition - vP; float far = length(look); look /= far;
   vec2 s; waves(p, far, time, s); s *= vSea.x;
   float calm = min(1., vSea.x / max(.01, rough)), gust = vSea.z;
+  // Ships going by. churn: water beaten white behind them. slick: the smooth pale road they leave for a long way after.
+  float churn = 0., slick = 0.; vec2 road = vec2(0.);
+  for (int i = 0; i < 4; i++) {
+    vec4 at = where[i], big = size[i]; vec2 q = p - at.xy; if (big.z < .2 || dot(q, q) > 640000.) continue;
+    float along = dot(q, at.zw), back = big.x - along, tail = clamp(-along, 0., 160.), off = dot(q, vec2(-at.w, at.z)) - big.w * tail * tail * .5, side = abs(off), go = min(1., big.z / 9.), grow = big.x / 36.; if (back < -14. || side > back * .45 + big.y * 1.5 + 8.) continue;
+    float astern = -along - big.x * .8, aft = max(0., astern), sway = (gust - .5) * 5.;
+    if (far < 700.) { vec2 tilt; wash(p, i, tilt); s += tilt * (.3 + .7 * calm) * smoothstep(700., 300., far); }
+    float width = big.y * (.8 + .35 * smoothstep(0., 22., aft)) + aft * .055, here = smoothstep(1.25, .25, (side + sway * min(1., aft / 60.)) / width) * smoothstep(-3., 3., along < 0. ? astern - side * .35 : -9.);
+    // Boiling behind the screws, thinning to lace, and the two lines where it meets the still water last longest.
+    float boil = here * (exp(-aft / (60. * grow)) * .6 + exp(-aft / (240. * grow)) * .5 * smoothstep(1.3, .1, side / width));
+    float seam = exp(-sq((side - width * .8) / (1.2 + aft * .012))) * smoothstep(0., 20., astern) * exp(-aft / (300. * grow)) * .62;
+    slick = max(slick, smoothstep(1.75, .45, (side + sway) / (width * 1.15)) * smoothstep(-2., 30., astern) * exp(-aft / (420. * grow)) * go);
+    // Two arms spreading from the bow. They break where their own crests stand up.
+    float arm = back * .27, wide = 1.8 + back * .04, bow = smoothstep(side * .55 - .5, side * .55 + 5., back) * exp(-sq((side - arm - big.y * .12) / wide)) * exp(-max(back, 0.) / (150. * grow)) * (.95 + .3 * cos(.29 / sqrt(grow) * (side * .82 - back * .57)));
+    float beam = big.y * min(1., .1 + back / (big.x * .7)); // she narrows to a point at the bow, and the foam along her side with her
+    float hug = smoothstep(beam + 4.5, beam - .5, side) * smoothstep(-1.5, 2.5, back) * smoothstep(-4., 12., big.x + along);
+    float all = max(max(boil, seam), max(bow * .95, hug * .74)) * go;
+    if (all > churn) churn = all, road = vec2(along * .45, off * 1.1);
+  }
   // The ripples, large and small. What is too far off to see still counts, as roughness: it spreads the sun and dulls the mirror.
-  float amp = (.16 + .84 * min(1.25, wind)) * (.5 + gust) * (.25 + .75 * calm);
+  float amp = (.16 + .84 * min(1.25, wind)) * (.5 + gust) * (.25 + .75 * calm) * (1. - .55 * slick);
   vec3 a = texture2D(ripples, p / ${ACROSS.toFixed(1)}).rgb, b = texture2D(ripples, far < 210. ? M * p / 8.7 - vec2(.03, .02) * time : p * M / 131.).rgb;
   vec2 ra = (a.rg * 2. - 1.) * ${STEEP}, rb = (b.rg * 2. - 1.) * ${STEEP} * .75; float two = far < 210. ? smoothstep(210., 90., far) : smoothstep(210., 700., far), one = 1. - .75 * smoothstep(260., 1100., far); if (far > 210.) rb = M * rb * M;
   ra *= one; rb *= two;
@@ -265,38 +305,32 @@ void main(){
   float shade = getShadowMask(), crest = vSea.y * vSea.x;
   // The water itself: dark looking down, greener where light comes through the top of a wave, and most of all towards the sun.
   float through = clamp(crest * .16 + .12, 0., 1.) * (.45 + 1.3 * pow(max(dot(-look, dir), 0.), 3.)) + .12 * dot(s, look.xz);
-  vec3 water = mix(deep, lit, clamp(through + (1. - calm) * .2, 0., 1.)) * (.6 + .4 * shade);
+  vec3 water = mix(deep, lit, clamp(through + (1. - calm) * .2 + slick * .2, 0., 1.)) * (.6 + .4 * shade) * (.55 + .45 * vSun);
   // Foam. "bare" is how much of the water shows through: the froth picture turns that into thick foam, lace or flecks.
   float d = depthAt(p), cover = vSea.w; vec2 q = p + s * .6;
-  bool by = far < 330.; vec2 f = texture2D(froth, by ? q / 15. : p * M / 241.).rg; float f2 = texture2D(froth, M * q / 61.).r, lace = mix(f2, f.r, .62 * (by ? smoothstep(330., 140., far) : smoothstep(330., 900., far)));
+  bool by = far < 330.; vec3 f = texture2D(froth, by ? q / 15. : p * M / 241.).rgb, f2 = texture2D(froth, M * q / 61.).rgb; float lace = mix(f2.r, f.r, .62 * (by ? smoothstep(330., 70., far) : smoothstep(330., 900., far)));
   cover = max(cover, smoothstep(2.8, .2, d + sin(time * .8 + p.x * .05) * .45 - (gust - .5) * 1.5) * .85);
-  for (int i = 0; i < 4; i++) {
-    vec4 at = where[i], big = size[i]; vec2 q = p - at.xy; if (big.z < .2 || dot(q, q) > 360000.) continue;
-    float along = dot(q, at.zw), back = big.x - along, tail = clamp(-along, 0., 160.), side = abs(dot(q, vec2(-at.w, at.z)) - big.w * tail * tail * .5), go = min(1., big.z / 9.), grow = big.x / 36.;
-    float astern = -along - big.x * .8;
-    // White water churned up behind, then two arms spreading from the bow.
-    float churn = smoothstep(1.15, .2, side / (big.y * 1.05 + max(0., astern) * .06)) * smoothstep(-2., 7., astern) * exp(-max(0., astern) / (130. * grow));
-    float arm = back * .27, wide = 1.6 + back * .035, bow = smoothstep(side * .55 - .5, side * .55 + 5., back) * exp(-pow((side - arm - big.y * .12) / wide, 2.)) * exp(-max(back, 0.) / (85. * grow));
-    float beam = big.y * min(1., .1 + back / (big.x * .7)); // she narrows to a point at the bow, and the foam along her side with her
-    float hug = smoothstep(beam + 3.5, beam - .5, side) * smoothstep(-1.5, 2.5, back) * step(-along, big.x * .98);
-    cover = max(cover, max(max(churn * 1.05, bow * .9), hug * .7) * go);
-  }
+  // Surf: a few white lines running in where it gets shallow.
+  if (d < 7.) cover = max(cover, smoothstep(.55, 1., sin(d * 1.9 + time * .75 + gust * 5.)) * smoothstep(6.5, 2., d) * smoothstep(.2, 1.2, d) * (.35 + .45 * rough) * sheltered(p));
+  // Foam in a wake is drawn out along it. The picture is asked for a set sharpness, as road is not the same kind of place all over.
+  if (churn > .02) { float l = clamp(log2(far / 26.), 0., 6.), a = textureLod(froth, road / 13., l).r, b = textureLod(froth, road.yx / 31. + .3, max(0., l - 1.)).r; lace = mix(lace, a * .6 + b * .4, .7); cover = max(cover, churn); }
   for (int i = 0; i < 6; i++) {
     vec4 q = rings[i]; if (q.w <= 0.) continue; float d = length(p - q.xy), R = q.w * (3.2 + 7. * (1. - exp(-q.z * 1.3))); if (d > R * 1.4) continue;
-    cover = max(cover, max(exp(-pow((d - R) / (.7 + R * .12), 2.)) * exp(-q.z * .9), smoothstep(R, R * .35, d) * exp(-q.z * .28)));
+    cover = max(cover, max(exp(-sq((d - R) / (.7 + R * .12))) * exp(-q.z * .9), smoothstep(R, R * .35, d) * exp(-q.z * .28)));
   }
-  float soft = mix(.09, .5, smoothstep(40., 1100., far)), white = smoothstep(1. - cover - soft, 1. - cover + soft, lace) * smoothstep(.02, .2, cover);
-  // Old foam lies about in shreds where it blows hardest.
-  float old = clamp((wind - .3) * .42, 0., .5) * smoothstep(.35, .8, gust) * calm;
-  white = max(white, smoothstep(1. - old - soft, 1. - old + soft + .1, lace) * .5);
-  water = mix(water, lit * 1.25, clamp(cover * .5, 0., .45)); // bubbles under the surface
+  // Foam is thin and see-through at its edges, and only solid where there is plenty of it.
+  float soft = mix(.09, .5, smoothstep(40., 1100., far)), over = lace - 1. + cover, white = smoothstep(-soft, soft, over) * (.62 + .38 * smoothstep(0., .34, over)) * smoothstep(.02, .2, cover);
+  // Old foam lies about in shreds where it blows hardest. In a real wind it is combed into long lines.
+  float old = clamp((wind - .3) * .46, 0., .56) * vRow * calm, shred = mix(f2.b, f.b, .36 * smoothstep(330., 70., far));
+  white = max(white, smoothstep(1. - old - soft, 1. - old + soft + .12, shred) * .55);
+  water = mix(water, lit * 1.25, clamp(max(cover * .5, slick * .3), 0., .45)); // bubbles under the surface
   // The sun on the water: as many sparks as there are ripples facing the right way.
   vec3 h = normalize(look + dir); vec2 miss = -h.xz / h.y - s; float v = dull + .0006, even = smoothstep(50., 190., far);
   miss += amp * ra * even; v = mix(v, amp * amp * .05 + .004, even * .8); // from afar the rows of the ripple picture would show, so even them out
   float spark = exp(-dot(miss, miss) / (2. * v)) / (6.2832 * v) * (.02 + .98 * pow(1. - max(dot(look, h), 0.), 5.)) / (4. * max(up, .08) * h.y * h.y * h.y);
   sky = mix(sky, vec3(dot(sky, vec3(.3, .6, .1))), .18); // water takes a little colour out of what it mirrors
-  vec3 col = mix(water, sky, mirror) + glare * min(spark, 9.) * shade;
-  col = mix(col, foam * (.42 + .5 * shade * max(0., .3 + dot(n, dir))) * (.42 + .36 * f.g + .42 * lace), white * .94);
+  vec3 col = mix(water, sky, mirror) + glare * min(spark, 9.) * shade * vSun * vSun;
+  col = mix(col, foam * (.42 + .5 * shade * vSun * max(0., .3 + dot(n, dir))) * (.36 + .42 * f.g + .44 * lace), white * .94);
   // Firelight: a glittering path towards the fire, and a glow on the water right under it.
   for (int i = 0; i < 2; i++) {
     vec3 d = fires[i].xyz - vP; float l = length(d), k = fires[i].w * fires[i].w; d /= l;
