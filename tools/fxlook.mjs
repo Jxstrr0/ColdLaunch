@@ -1,5 +1,5 @@
 // Pictures of the effects, in the real game's sea and light, as strips of frames.
-// node tools/fxlook.mjs <folder> [scene,scene] [light] [ship]     scenes: launch side hit miss splash flak fly bow, and late on (ship: cruiser) tube salvo rails cold stop raid sail. sight is along the gun, on either      needs Playwright
+// node tools/fxlook.mjs <folder> [scene,scene] [light] [ship]     scenes: launch side hit miss splash flak fly bow hills, and late on (ship: cruiser) tube salvo rails cold stop raid sail. sight is along the gun, on either      needs Playwright
 // W, H, DPR: screen. TIMES=1,2: only these moments. WIDE: widest a frame may be.
 import fs from 'fs';
 import { openGame } from './page.mjs';
@@ -123,6 +123,12 @@ const SCENES = {
   bow: () => {
     const run = FX.late({ sea: 'heavy' }); FX.sun = null;
     return FX.film({ run, at: () => run.ship, times: [...Array(12)].map((_, i) => 2 + i * 0.45), each: dt => FX.step(run, dt), look: () => { W.from(30, 9, 58, C.cam.position); C.cam.fov = 50; C.cam.updateProjectionMatrix(); C.cam.lookAt(W.from(24, 5, 0)); } });
+  },
+  // The hills behind the first target, from a missile's height: across the valley, up a slope, and right by it.
+  hills: () => {
+    const run = FX.start(), m = run.sites[0], [x, , z] = FX.spot(m), y = (a, b) => FX.floorAt(m, a, b), eyes = [[-500, 60, 120, 260, 60, -260], [-160, 45, -60, 120, 75, -420], [60, 50, -200, 190, 90, -420], [-700, 130, -500, 300, 60, -200]];
+    FX.sun = [x, 0, z];
+    return FX.film({ run, at: () => run.ship, times: [1, 2, 3, 4], cols: 2, each: () => {}, look: t => { const [a, b, c, d, e, f] = eyes[Math.max(0, Math.min(3, Math.ceil(t - 0.01) - 1))]; C.cam.fov = 55; C.cam.updateProjectionMatrix(); C.cam.position.set(x + a, Math.max(b, y(x + a, z + c) + 12), z + c); C.cam.lookAt(x + d, e, z + f); } });
   },
   // Along the barrels.
   sight: async () => {

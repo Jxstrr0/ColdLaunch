@@ -1,7 +1,7 @@
 # Works out real rolling smoke, fire and water in 3D, films it, and packs the film into two pictures the game can play back.
 #   python3 -m venv /tmp/fx && /tmp/fx/bin/pip install numpy scipy numba pillow
-#   /tmp/fx/bin/python tools/fx/bake.py sim burst      one film: burst, smoke or spray (a few minutes each)
-#   /tmp/fx/bin/python tools/fx/bake.py pack           joins the films into assets/fx/a.jpg and b.jpg
+#   /tmp/fx/bin/python tools/fx/bake.py sim burst      one film: burst, blaze, smoke or spray (a few minutes each)
+#   /tmp/fx/bin/python tools/fx/bake.py pack           joins the films into assets/fx/a.jpg and b.jpg (pack blaze: only the big explosion's own two)
 #
 # Every frame is stored six times over: how it looks lit from the right, the left and above (picture a, red green blue),
 # from below, how thick it is, and how hot (picture b). The game mixes those by where the sun and the fires are, so one
@@ -168,6 +168,89 @@ def burst(frames=32):
     return np.stack(out)
 
 
+class Yard(Air):
+    """Air over flat ground: it can slide along the floor of the box but never go through it."""
+
+    def __init__(s, shape, seed):
+        super().__init__(shape, seed)
+        X, Y, Z = shape
+        s.K = (2 * np.pi * np.fft.fftfreq(X).astype(np.float32)[:, None, None], (np.pi * np.arange(Y, dtype=np.float32) / Y)[None, :, None], 2 * np.pi * np.fft.rfftfreq(Z).astype(np.float32)[None, None, :])
+        s.K2 = s.K[0]**2 + s.K[1]**2 + s.K[2]**2
+        s.K2[0, 0, 0] = 1
+
+    def noise(s, *a):
+        # Always worked out on the small grid, so a quick trial (GRID=96) and the real thing are the same explosion.
+        if s.n[0] == 96:
+            return super().noise(*a)
+        small = Air((96, 96, 96), 0)
+        small.r = s.r
+        return ndimage.zoom(small.noise(*a), s.n[0] / 96, order=1, grid_mode=True, mode='grid-wrap').astype(np.float32)
+
+    def settle(s, swell=None):
+        # Level and sideways speeds are sums of cosines up the box, the climbing speed of sines, which are nothing at the floor.
+        flat = lambda q: fft.rfftn(fft.dct(q, axis=1, workers=4), axes=(0, 2), workers=4)
+        back = lambda q: fft.irfftn(q, (s.n[0], s.n[2]), axes=(0, 2), workers=4)
+        kx, ky, kz = s.K
+        U, W = flat(s.u), flat(s.w)
+        V = np.roll(fft.rfftn(fft.dst(s.v, axis=1, workers=4), axes=(0, 2), workers=4), 1, axis=1)
+        V[:, 0] = 0
+        d = 1j * kx * U + ky * V + 1j * kz * W
+        if swell is not None:
+            d -= flat(swell)
+        p = -d / s.K2
+        s.u = fft.idct(back(U - 1j * kx * p), axis=1, workers=4).astype(np.float32)
+        s.w = fft.idct(back(W - 1j * kz * p), axis=1, workers=4).astype(np.float32)
+        s.v = fft.idst(back(np.roll(V + ky * p, -1, axis=1)), axis=1, workers=4).astype(np.float32)
+
+
+def blaze(frames=36, N=192, seed=5):
+    """A whole explosion on the ground in one piece: it bursts out low and wide, throws up arms of burning fuel, and the
+    hot middle climbs out of it and rolls over, dragging a stem of smoke behind it."""
+    n, g = (N, N, N), N / 192
+    A = Yard(n, seed)
+    x, y, z = np.meshgrid((np.arange(N, dtype=np.float32) - N / 2) / g, (np.arange(N, dtype=np.float32) + 0.5) / g, (np.arange(N, dtype=np.float32) - N / 2) / g, indexing='ij')
+    lump, r = A.noise(3, 14, 1.2), np.sqrt(x**2 + (1.3 * (y - 7))**2 + z**2)
+    ball = np.clip((19 + lump * 4.5 - r) / 3, 0, 1).astype(np.float32)
+    sp = 9 * np.exp(-((r / 26)**2)) * np.clip(1 + 0.55 * A.noise(2, 9, 1.0), 0.1, 3)
+    A.u, A.v, A.w = [(sp * q / (r + 1)).astype(np.float32) for q in (x, 0.95 * (y - 2), z)]
+    # Arms: lumps of fuel already on their way out, each with its own speed. Joined to the middle, never apart from it.
+    for i in range(17):
+        a, b = i * 2.4 + A.r.uniform(-0.4, 0.4), A.r.uniform(0.2, 1.45)
+        c, q, w = np.cos(b), A.r.uniform(12, 20), A.r.uniform(4.5, 8)
+        k = np.exp(-(((x - q * c * np.cos(a))**2 + (y - 6 - q * np.sin(b))**2 + (z - q * c * np.sin(a))**2) / w**2)).astype(np.float32)
+        ball = np.maximum(ball, np.clip(k * 2.2 - 0.6, 0, 1))
+        v = A.r.uniform(3, 7 + 7 * np.sin(b)) * k
+        A.u += v * c * np.cos(a); A.v += v * np.sin(b); A.w += v * c * np.sin(a)
+    patchy = np.clip(1 + 0.6 * A.noise(4, 24, 1.1), 0.25, 2.4)
+    fuel, heat, soot = ball * patchy, ball * 1.0, ball * 0.0
+    for q in 'uvw':
+        setattr(A, q, (getattr(A, q) * g).astype(np.float32))
+    out = []
+    marks = (np.linspace(0, 1, frames)**1.5 * 190).astype(int) + 1
+    for i in range(1, frames):
+        marks[i] = max(marks[i], marks[i - 1] + 1)
+    for t in range(marks[-1] + 1):
+        burn = fuel * 0.045
+        fuel = fuel - burn
+        heat = np.minimum(1.5, heat + burn * 2.2)
+        soot = soot + burn * 1.5
+        A.v += g * (0.045 * heat + 0.004 * np.minimum(soot, 1)) * min(1, t / 30)
+        A.swirl(0.34 if t < 50 else 0.16)
+        A.settle(burn * (5.0 if t < 24 else 1.1))
+        drag = 0.97 if t < 30 else 0.99
+        A.u *= drag; A.v *= drag; A.w *= drag
+        fuel, heat, soot = A.move(1.0, fuel, heat, soot)
+        heat *= 0.981 if t < 30 else 0.971
+        heat = np.maximum(0, heat - 0.003)
+        soot *= 0.9985
+        if t in marks:
+            T = np.clip(heat, 0, 1.5)
+            thin = 1 if t < 110 else 1 - 0.45 * (t - 110) / 80
+            out.append(film((soot * 0.3 * thin + fuel * 0.16) / g, T**1.7 * (0.045 + 0.2 * np.minimum(1, soot)) / g, (288, 288), 1.0))
+            print('blaze', len(out), t, float(heat.max()), float(out[-1][5].max()), flush=True)
+    return np.stack(out)
+
+
 def smoke(frames=32, seed=11):
     """A soft puff of gas that rolls, spreads and thins out."""
     n = (128, 128, 128)
@@ -247,7 +330,7 @@ def sheet(name):
     cols = 8
     S = np.zeros((h * ((n + cols - 1) // cols), w * cols, 3))
     for i, (R, L, U, D, a, q) in enumerate(F):
-        lit = (0.55 * R + 0.15 * L + 0.6 * U + 0.12 * D)[..., None] * (np.array([0.42, 0.4, 0.38]) if name == 'burst' else 1)
+        lit = (0.55 * R + 0.15 * L + 0.6 * U + 0.12 * D)[..., None] * (np.array([0.42, 0.4, 0.38]) if name in ('burst', 'blaze') else 1)
         T = np.clip(q, 0, 3)[..., None]
         fire = np.clip(np.concatenate([T * 2.6, T**1.7 * 1.35, T**2.8 * 0.6], 2), 0, 1.5)
         c = np.array([0.42, 0.5, 0.55]) * (1 - np.clip(a, 0, 1)[..., None]) + lit * np.clip(a, 0, 1)[..., None] + fire
@@ -277,13 +360,35 @@ def pack():
     for q, name in ((A, 'a'), (B, 'b')):
         Image.fromarray((np.clip(q, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/{name}.jpg', quality=70, subsampling=0, optimize=True)
 
+    if os.path.exists(f'{WORK}/blaze.npy'):
+        pack_blaze()
+
+
+def pack_blaze():
+    """The whole explosion has two pictures of its own, 6 by 6 frames, fetched once you are playing. small: for phones."""
+    F = np.load(f'{WORK}/blaze.npy')
+    size = F.shape[-1]
+    e = np.minimum(1, np.minimum(np.arange(size), np.arange(size)[::-1]) / (size / 12))
+    edge = np.minimum(1, np.arange(size) / (size / 12))[:, None] * e[None, :]
+    A, B = np.zeros((size * 6, size * 6, 3)), np.zeros((size * 6, size * 6, 3))
+    for i, p in enumerate(F[:36]):
+        at = np.s_[i // 6 * size:(i // 6 + 1) * size, i % 6 * size:(i % 6 + 1) * size]
+        A[at] = np.stack([p[0], p[1], p[2]], -1)
+        B[at] = np.stack([p[3], p[4] * edge, np.sqrt(np.clip(p[5] / 3, 0, 1)) * edge], -1)
+    for q, name in ((A, 'blast-a'), (B, 'blast-b')):
+        im = Image.fromarray((np.clip(q, 0, 1) * 255).astype(np.uint8))
+        im.save(f'{OUT}/{name}-big.webp', quality=72, method=6)
+        im.resize((size * 3, size * 3), Image.LANCZOS).save(f'{OUT}/{name}.webp', quality=72, method=6)
+
 
 if __name__ == '__main__':
     what = sys.argv[1:]
-    if what[0] == 'pack':
+    if what == ['pack', 'blaze']:
+        pack_blaze()
+    elif what[0] == 'pack':
         pack()
     else:
         for q in what[1:]:
-            F = {'burst': burst, 'smoke': lambda: smoke(seed=23), 'spray': spray}[q]()
+            F = {'burst': burst, 'blaze': lambda: blaze(N=int(os.environ.get('GRID', 192)), seed=int(os.environ.get('SEED', 5))), 'smoke': lambda: smoke(seed=23), 'spray': spray}[q]()
             np.save(f'{WORK}/{q}.npy', F.astype(np.float32))
             sheet(q)

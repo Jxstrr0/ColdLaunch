@@ -58,19 +58,29 @@ earth.onBeforeCompile = s => {
 uniform sampler2DArray soil; uniform sampler2D worn, blotch; varying float vWood; varying vec3 vAt, vUp; float bump; vec3 upNow;
 // One kind of ground, its height in the last number.
 vec4 kind(float n, vec2 at) { return texture(soil, vec3(at, n)); }
-// The same wrapped round a slope: from the two sides and from above, so nothing is stretched. share: how much of each.
-vec4 wrap(float n, float size, vec3 share) {
-  vec3 p = vAt / size;
-  #ifdef FINE
-  return kind(n, p.zy) * share.x + kind(n, p.xz + .37) * share.y + kind(n, p.xy + .61) * share.z;
-  #else
-  vec2 side = share.x > share.z ? p.zy : p.xy; return mix(kind(n, side), kind(n, p.xz + .37), share.y);
-  #endif
+// The same laid on a slope. Each patch of hill gets the picture square on, from whichever of a few fixed directions it faces
+// best, so nothing is stretched however steep it is. Where two meet, the higher stones of each show through.
+float turnAt, tipAt; vec2 turnBy, tipBy; vec3 acrossDot, upDot; // and how far it is from one dot of the screen to the next
+void face(vec3 up) {
+  float turn = atan(up.z, up.x) * 1.27324 + 8., tip = acos(clamp(up.y, -1., 1.)) * 2.54648; // eighths of a circle, quarters of upright
+  turnAt = floor(turn); tipAt = floor(tip); float a = smoothstep(.37, .63, turn - turnAt), b = smoothstep(.37, .63, tip - tipAt); turnBy = vec2(1. - a, a); tipBy = vec2(1. - b, b);
+}
+vec4 wrap(float n, float size) {
+  vec3 p = vAt / size, px = acrossDot / size, py = upDot / size; vec4 c = vec4(0.); float all = 0.;
+  for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
+    float w = turnBy[i] * tipBy[j]; if (w < .01) continue;
+    float tip = tipAt + float(j), turn = tip < .5 ? 0. : mod(turnAt + float(i), 8.), a = turn * .785398, b = tip * .392699;
+    vec3 along = vec3(-sin(a), 0., cos(a)), down = vec3(cos(a) * cos(b), -sin(b), sin(a) * cos(b));
+    vec4 q = textureGrad(soil, vec3(dot(p, along) + turn * .37, dot(p, down) + tip * .61, n), vec2(dot(px, along), dot(px, down)), vec2(dot(py, along), dot(py, down)));
+    w *= .04 + q.a * q.a * q.a * q.a; c += q * w; all += w;
+  }
+  return c / all;
 }`,
     )
     .replace(
       '#include <color_fragment>',
       `{
+  acrossDot = dFdx(vAt); upDot = dFdy(vAt);
   vec3 p = vAt, u = normalize(vUp); float far = length(cameraPosition - p), loose = step(vWood, -.5), close = smoothstep(260., 40., far);
   float big = texture2D(blotch, p.xz / 640.).b, mid = texture2D(blotch, p.zx / 137.).b;
   // Gullies: they lean the surface and steer what grows where, but the shape the flights are judged by stays as it is.
@@ -81,25 +91,35 @@ vec4 wrap(float n, float size, vec3 share) {
   #endif
   u = normalize(u - vec3(lean.x, 0., lean.y) * hill); upNow = u;
   float steep = mix(slope, 1. - u.y, .45);
-  vec3 share = pow(abs(u), vec3(3.)); share /= share.x + share.y + share.z;
-  vec4 turf = mix(kind(0., p.zx / 61.), kind(0., p.xz / 11.), .25 + .6 * close), crag = wrap(1., 58., share), stone = wrap(2., mix(21., 3.4, loose), share), grit = kind(3., p.zx / 7.);
+  vec4 turf = mix(kind(0., p.zx / 61.), kind(0., p.xz / 11.), .25 + .6 * close), crag = vec4(0., 0., 0., .7), stone = crag, grit = kind(3., p.zx / 7.);
+  // Rock is the dearest to paint, so flat ground, which shows none, goes without.
+  float ledge = steep + (big - .5) * .07 + smoothstep(80., 190., p.y) * .04; bool rock = loose > .5 || ledge > .02;
+  if (rock) { face(normalize(vUp)); if (loose < .5) crag = wrap(1., 58.); }
   #ifdef FINE
-  crag = mix(crag, wrap(1., 173., share), .15 + .5 * smoothstep(300., 1500., far)); grit = mix(kind(3., p.xz / 23.), grit, .2 + .7 * close);
+  if (rock) crag = mix(crag, wrap(1., 173.), .15 + .5 * smoothstep(300., 1500., far));
+  grit = mix(kind(3., p.xz / 23.), grit, .2 + .7 * close);
   #endif
   // dry on the ridges and the south, green where the water runs
   float dry = smoothstep(.25, .8, big * .5 + mid * .25 + (1. - gully) * .45);
   vec3 grass = turf.rgb * mix(vec3(.92, 1.08, .74), vec3(1.72, 1.50, 1.06), dry);
   grass = mix(grass, turf.rgb * vec3(1.45, 1.18, .9), smoothstep(60., 140., p.y + (big - .5) * 60.) * .7);
   grass = mix(grass, turf.rgb * vec3(.52, .56, .36), smoothstep(.12, .7, vWood + (turf.a - .7) * .8));
-  float ledge = steep + (big - .5) * .07 + (crag.a - .7) * .16 + smoothstep(80., 190., p.y) * .04, isCrag = smoothstep(.07, .14, ledge), isStone = max(loose, smoothstep(.27, .42, ledge + (mid - .5) * .12));
+  ledge += (crag.a - .7) * .16; float isCrag = smoothstep(.07, .14, ledge), isStone = max(loose, smoothstep(.27, .42, ledge + (mid - .5) * .12));
+  if (isStone > 0.) stone = wrap(2., mix(21., 3.4, loose));
   vec3 cliff = crag.rgb * mix(vec3(1.05, 1.12, 1.02), vec3(1.45, 1.36, 1.24), dry); cliff = mix(cliff, stone.rgb * (.55 + crag.a * .7) * 1.35, isStone * .75);
   cliff = mix(cliff, stone.rgb * mix(1.5, 1., mid), loose);
+  float near = 0., grain = 0.;
+  #ifdef FINE
+  // Right up close, the grain of the rock.
+  near = smoothstep(150., 30., far) * (1. - loose);
+  if (near > 0. && isCrag > 0.) { vec4 fine = wrap(2., 4.7); grain = fine.a - .7; cliff *= mix(1., .45 + dot(fine.rgb, vec3(1.1)) + grain * .5, near * .8); }
+  #endif
   float beach = smoothstep(5.2, 3., p.y + (mid - .5) * 2.6 + (grit.a - .7) * 2.) * (1. - loose) * (1. - isStone * .7);
   vec3 c = mix(grass, cliff, max(isCrag, loose)); c = mix(c, grit.rgb * vec3(1.18, 1.12, 1.), beach);
   c *= mix(1., mix(.62, 1.1, smoothstep(.95, .3, gully)), hill); // little light reaches the bottom of a gully
   c *= mix(.42, 1., smoothstep(-.2, 1.9, p.y + (mid - .5) * .9)); // and where the sea wets it, it is dark
   diffuseColor.rgb = c;
-  bump = mix(mix(turf.a * .5, mix(crag.a * 4.5, stone.a * 2.2, isStone * .6), isCrag), grit.a * .45, beach); bump = mix(bump, stone.a * .5, loose) * smoothstep(1100., 250., far);
+  bump = mix(mix(turf.a * .5, mix(crag.a * 4.5, stone.a * 2.2, isStone * .6) + grain * near * .5, isCrag), grit.a * .45, beach); bump = mix(bump, stone.a * .5, loose) * smoothstep(1100., 250., far);
 }`,
     )
     // Dents: lean the surface by how fast the height changes from one dot of the screen to the next.
@@ -107,7 +127,7 @@ vec4 wrap(float n, float size, vec3 share) {
       '#include <normal_fragment_maps>',
       `{ normal = normalize((viewMatrix * vec4(upNow, 0.)).xyz);
   vec3 a = dFdx(-vViewPosition), b = dFdy(-vViewPosition), x = cross(b, normal), y = cross(normal, a); float d = dot(a, x);
-  vec3 lean = sign(d) * (dFdx(bump) * x + dFdy(bump) * y); normal = normalize(abs(d) * normal - lean); }`,
+  vec3 lean = sign(d) * (dFdx(bump) * x + dFdy(bump) * y); lean /= abs(d) + length(lean) * .55 + 1e-9; normal = normalize(normal - lean); } // a steep step only leans so far, or its edge breaks up into dots`,
     );
 };
 
