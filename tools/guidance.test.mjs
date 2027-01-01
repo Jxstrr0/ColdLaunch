@@ -1,7 +1,7 @@
 // Checks the guidance stages and the research tree do what they promise. node tools/guidance.test.mjs
-import { PARTS, BASIC, faults, stageOf } from '../src/data/weapons.js';
+import { PARTS, BASIC, basic, faults, isBig, kit, sideOf, stageOf } from '../src/data/weapons.js';
 import { PROVING, provingMission } from '../src/data/proving.js';
-import { newLab, canLearn, learn, award, grant, NODES } from '../src/sim/research.js';
+import { newLab, canLearn, learn, award, grant, NODES, nodesOf } from '../src/sim/research.js';
 import { startRun, stepRun, fire, result } from '../src/sim/mission.js';
 import { planFor, tell, take } from '../src/sim/guidance.js';
 let bad = 0;
@@ -9,7 +9,7 @@ const ok = (name, yes) => (yes || bad++, console.log((yes ? 'ok    ' : 'WRONG ')
 const at = id => PROVING.find(p => p.id === id);
 // Fly n missiles at a proving target and tell each() about every step.
 function go(id, b, { n = 1, way = 'low', plan, each } = {}) {
-  const run = startRun(provingMission(at(id)), Array(6).fill({ ...BASIC, motor: 'long', ...b })),
+  const run = startRun(provingMission(at(id)), Array(6).fill({ ...(sideOf(b) === 'blue' ? { ...basic('blue'), motor: 'jet' } : { ...BASIC, motor: 'long' }), ...b })),
     m = run.sites.find(s => !s.dummy),
     P = { ...planFor(m, way), ...plan?.(m, run) },
     ev = [];
@@ -84,5 +84,28 @@ for (let i = 0; i < 9; i++) for (const p of NODES) learn(all, p.id);
 ok('every part can be researched', NODES.every(p => all.own.includes(p.id)));
 ok('ids are never shared between slots', new Set(NODES.map(p => p.id)).size === NODES.length);
 ok('stages run 1 to 4', PARTS.brain.map(p => stageOf({ brain: p.id })).join() === '1,2,3,4');
+
+// The Western side: its own parts, the same rules.
+const W = newLab('blue'),
+  mine = basic('blue');
+ok('a Western crew starts with its own missile', Object.keys(PARTS).every(s => W.own.includes(mine[s])) && !faults(mine).length && !W.own.includes(BASIC.frame));
+ok('an old lab, with no side, is Eastern', nodesOf({ own: [] }) === NODES);
+ok('the two sides share no part', !Object.values(kit('blue')).flat().some(p => NODES.some(q => q.id === p.id)));
+award(W, 'nest', 'guns');
+ok('guns make the jinker cheaper', canLearn(W, 'jink').cost === 3);
+ok('stage 3 brings the Western long missile', !grant(W, 'stage3') && ['pilot', 'tollgate', 'maps'].every(i => W.own.includes(i)) && !W.own.includes('topolka'));
+grant(W, 'stage4');
+grant(W, 'sam1');
+W.data = 999;
+for (let i = 0; i < 9; i++) for (const p of nodesOf(W)) learn(W, p.id);
+ok('every Western part can be researched', nodesOf(W).every(p => W.own.includes(p.id)));
+const ear = { frame: 'tollgate', brain: 'maps', eye: 'ear' };
+ok('an ear homes on a jammer', often(6, () => go('hush', ear).m.dead) >= 5);
+ok('a fake transmitter fools it', often(6, () => go('station', ear).ends[0] === 'fooled') >= 4);
+ok('and a silent bunker leaves it deaf', go('vault', { ...ear, head: 'double' }, { way: 'top' }).ends[0] === 'empty');
+const bolt = { frame: 'kingbolt', brain: 'net', eye: 'scene', motor: 'cool' };
+const label = (real, fake) => go('fort', bolt, { n: 2, plan: (m, r) => (r.sites.forEach(s => (s.tag = { says: s.dummy ? fake : real })), {}) }).ev.find(e => e.on === 'agreed')?.target;
+ok('the big one goes by what the ship calls things', label('hostile', 'friendly')?.dummy !== true && label('friendly', 'hostile')?.dummy === true);
+ok('both big ones count as big', isBig(bolt) && isBig(kochan) && !isBig(ear));
 console.log(bad ? `${bad} wrong` : 'All good');
 process.exit(bad ? 1 : 0);

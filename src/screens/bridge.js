@@ -8,7 +8,7 @@ import { inbound } from '../sim/defence.js';
 import { mend } from '../sim/damage.js';
 import { lineTo } from '../sim/flight.js';
 import { searching } from '../sim/guidance.js';
-import { faults, stageOf } from '../data/weapons.js';
+import { faults, is, stageOf } from '../data/weapons.js';
 import { game, go } from '../game.js';
 import { frame, km, plates, sheet } from '../ui.js';
 import { makeMonitor } from '../ui/monitor.js';
@@ -211,7 +211,7 @@ function route(i, m) {
       run.hatches
         .filter(h => h.state === 'ready' && h.b.brain === b.brain && !faults(h.b, h).length)
         .sort((p, q) => (q.i === i) - (p.i === i) || unlike(p) - unlike(q));
-  if (b.brain === 'pack' && ready().length > 1) teach.teach('pack');
+  if (is('brain', b.brain) === 'pack' && ready().length > 1) teach.teach('pack');
   teach.teach('route'); // this one is said first
   charting = m;
   openChart(frame.plan(true), { run, site: m, build: b, most: ready().length }, (plan, n) => {

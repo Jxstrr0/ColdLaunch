@@ -4,7 +4,7 @@ import * as W from './world/index.js';
 import * as A from './audio.js';
 import { land, spot } from './sim/land.js';
 import { LAUNCH } from './sim/mission.js';
-import { stageOf } from './data/weapons.js';
+import { part, stageOf } from './data/weapons.js';
 import { award } from './sim/research.js';
 import { game, save, keep } from './game.js';
 import { cam, feel, mix } from './camera.js';
@@ -121,6 +121,7 @@ function air(f, dt) {
   for (const e of f.ev) {
     if (e === 'sam' && mine) A.locked(), A.away({ x: f.m.L, z: spot(f.m)[2] });
     if (e === 'kick') mine && A.whoosh(), mine && (feel.shake = 1);
+    if (e === 'noise') mine && A.contact();
     if (e === 'decoy') {
       if (mine) A.pop();
       for (let i = 0; i < 14; i++) W.flare(f.x - cy * 6, f.y, f.z - sy * 6, [cy * 40 + rnd(40), rnd(34) + 7, sy * 40 + rnd(60)]);
@@ -129,6 +130,7 @@ function air(f, dt) {
   }
   f.ev.length = 0;
   s.roll = mix(s.roll, mine && !f.dive ? thumb().x * 0.9 : 0, 5, dt);
+  if (f.guns && f.is.gadget === 'jink') s.roll = mix(s.roll, 1.3 * Math.sign(Math.sin(f.t * 5)), 9, dt); // throwing itself about
   s.m.point(f, s.roll);
   const fire = f.kick > 0 ? 2.2 : f.fuel > 0 ? 1 : 0;
   s.m.burn(fire);
@@ -138,7 +140,7 @@ function air(f, dt) {
   const c = Math.cos(f.pitch),
     k = s.m.tail - 4;
   // thick at first, while the booster is still burning out, then a thin line; an air breather leaves next to nothing
-  if (fire && dt > 0) W.exhaust(s, f.x + k * c * cy, f.y + k * Math.sin(f.pitch), f.z + k * c * sy, f.kick > 0 || f.t < 0.9 ? 2 : f.b.motor === 'ram' ? 0.25 : 1);
+  if (fire && dt > 0) W.exhaust(s, f.x + k * c * cy, f.y + k * Math.sin(f.pitch), f.z + k * c * sy, f.kick > 0 || f.t < 0.9 ? 2 : part('motor', f.b.motor).trail ?? 1);
   if (f.y < 20 && land(f.m, f.x, f.z) < 0) W.skim((s.low ||= {}), f.x, f.z, f.yaw, f.v, f.y);
   // hit and hurting: it burns and trails black
   if (f.hp < 0.6) {

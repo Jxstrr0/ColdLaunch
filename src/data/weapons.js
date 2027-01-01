@@ -6,7 +6,12 @@
 //
 //   cost   data to research it (0 = you start with it)      needs  part ids you must know first
 //   fits   which missiles can carry it (none = all)         beats  the defence it answers, shown on the tree
+//   trail  how much smoke its motor leaves once it is on its way (none given = 1)
 //   story  the campaign hands it over when its time comes, so it is never for sale
+//
+// These are the Eastern parts. The Western ones are in weapons-west.js, and kit(side) gives you either.
+import { WEST } from './weapons-west.js';
+
 export const PARTS = {
   // The body: which missile this is. "base" is its own weight, "limit" is what the parts may add up to.
   frame: [
@@ -17,7 +22,7 @@ export const PARTS = {
   motor: [
     { id: 'std', name: 'Standard', kg: 20, burn: 19, cost: 0, say: 'Short legs, and you carry plenty' },
     { id: 'long', name: 'Long burn', kg: 34, burn: 32, cost: 0, say: 'Flies half again as far, but you carry few' },
-    { id: 'ram', name: 'Ram engine', kg: 58, burn: 17, push: 3.6, floor: 120, cost: 22, needs: ['kochan'], fits: ['kochan'], beats: 'Everything slow', say: 'Too fast to catch, but it cannot fly low or turn tight' },
+    { id: 'ram', name: 'Ram engine', kg: 58, burn: 17, push: 3.6, floor: 120, trail: 0.25, cost: 22, needs: ['kochan'], fits: ['kochan'], beats: 'Everything slow', say: 'Too fast to catch, but it cannot fly low or turn tight' },
   ],
   head: [
     { id: 'light', name: 'Light', kg: 15, punch: 1, cost: 0, say: 'Fine for dishes and guns' },
@@ -55,13 +60,29 @@ export const PARTS = {
 export const SLOTS = { frame: 'Missile', motor: 'Motor', head: 'Warhead', fins: 'Fins', eye: 'Eye', gadget: 'Extra', brain: 'Guidance' };
 // The heaviest set of parts the small missile can lift, in kg. Use limit(build) for any missile.
 export const LIMIT = 80;
+export const KITS = { red: PARTS, blue: WEST };
+export const kit = side => KITS[side] || PARTS;
+// Whose missile this is, going by its body.
+export const sideOf = b => (WEST.frame.some(p => p.id === b.frame) ? 'blue' : 'red');
 // Past this many metres from where it was fired, your picture and your hands no longer reach a missile.
 export const LINK = 4500;
 // The first part of every slot costs nothing, and so does anything else marked cost 0, unless the story brings it.
-export const BASIC = Object.fromEntries(Object.keys(PARTS).map(s => [s, PARTS[s][0].id]));
-export const STARTER = Object.values(PARTS).flat().filter(p => !p.cost && !p.story).map(p => p.id);
+const first = K => Object.fromEntries(Object.keys(K).map(s => [s, K[s][0].id])),
+  free = K => Object.values(K).flat().filter(p => !p.cost && !p.story).map(p => p.id);
+export const BASIC = first(PARTS);
+export const STARTER = free(PARTS);
+const BASICS = { red: BASIC, blue: first(WEST) },
+  STARTERS = { red: STARTER, blue: free(WEST) };
+export const basic = side => BASICS[side] || BASIC;
+export const starter = side => STARTERS[side] || STARTER;
 
-export const part = (slot, id) => PARTS[slot].find(p => p.id === id) || PARTS[slot][0];
+// No two parts share an id, whichever side made them, so an id is enough to find one.
+const ALL = Object.fromEntries(Object.keys(PARTS).map(s => [s, [...PARTS[s], ...WEST[s]]]));
+export const part = (slot, id) => ALL[slot].find(p => p.id === id) || PARTS[slot][0];
+// What this part behaves like, as the id the flight rules know it by.
+export const is = (slot, id) => part(slot, id).as || part(slot, id).id;
+// The biggest missile each side has.
+export const isBig = b => Object.values(KITS).some(K => K.frame[2].id === b.frame);
 export const weight = b => Object.keys(PARTS).reduce((a, s) => a + (part(s, b[s]).kg || 0), 0);
 export const limit = b => part('frame', b.frame).limit;
 // Guidance stage: 1 by hand, 2 corrected, 3 planned, 4 pack.
@@ -81,6 +102,6 @@ export function faults(b, h) {
     const p = part(s, b[s]);
     if (p.fits && !p.fits.includes(F.id)) out.push(`${p.name} does not fit the ${F.name}`);
   }
-  if (h && F.hatch !== 'any' && !h[F.hatch]) out.push(`${F.name} needs a ${F.hatch === 'long' ? 'long hatch' : 'big tube'}`);
+  if (h && F.hatch !== 'any' && !h[F.hatch]) out.push(`${F.name} needs a ${{ long: 'long hatch', big: 'big hatch', tube: 'big tube' }[F.hatch]}`);
   return out;
 }

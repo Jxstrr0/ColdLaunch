@@ -1,12 +1,17 @@
 // The research tree: what you know, what it costs to learn more, and what losing a missile teaches you. No drawing here.
 // A lab is a small plain object, so it can sit inside the save.
 // It holds the missile parts, and what can be fitted to the ship itself (slot 'ship', from data/guns.js).
-import { PARTS, STARTER } from '../data/weapons.js';
+import { kit, starter } from '../data/weapons.js';
 import { FITS } from '../data/guns.js';
 
-export const NODES = Object.entries({ ...PARTS, ship: FITS }).flatMap(([slot, list]) => list.map(p => ({ ...p, slot })));
-export const node = id => NODES.find(p => p.id === id);
-export const newLab = () => ({ data: 0, own: [...STARTER], known: [], hints: [] });
+// Each side has its own missile parts, and both fit the same things to the ship.
+const tree = side => Object.entries({ ...kit(side), ship: FITS }).flatMap(([slot, list]) => list.map(p => ({ ...p, slot })));
+export const NODES = tree('red');
+const WEST = tree('blue');
+// Everything there is to know in this lab. Labs from before there was a second side have no side, and are Eastern.
+export const nodesOf = lab => (lab.side === 'blue' ? WEST : NODES);
+export const node = id => NODES.find(p => p.id === id) || WEST.find(p => p.id === id);
+export const newLab = (side = 'red') => ({ ...(side === 'red' ? {} : { side }), data: 0, own: [...starter(side)], known: [], hints: [] });
 
 // Losing a missile teaches you about what stopped it: the answers to it get a third cheaper.
 export const LESSONS = {
@@ -17,6 +22,15 @@ export const LESSONS = {
   wide: ['burst', 'sharp'],
   fooled: ['match'],
   empty: ['heat'],
+};
+const LESSONS_WEST = {
+  shot: ['noise', 'keeper'],
+  guns: ['jink'],
+  light: ['hard', 'double'],
+  jammed: ['wire', 'ear'],
+  wide: ['scatter', 'zoom'],
+  fooled: ['scene'],
+  empty: ['zoom'],
 };
 // What to say about each new way a flight can end: [title, what to think about].
 export const WHY = {
@@ -55,7 +69,7 @@ export function award(lab, targetId, end) {
     k = targetId + (hit ? 'hit' : end),
     first = !lab.known.includes(k),
     got = !first ? 1 : hit ? 4 : lab.known.includes(end) ? 2 : 3,
-    hints = hit ? [] : (LESSONS[end] || []).filter(i => !lab.own.includes(i) && !lab.hints.includes(i));
+    hints = hit ? [] : ((lab.side === 'blue' ? LESSONS_WEST : LESSONS)[end] || []).filter(i => !lab.own.includes(i) && !lab.hints.includes(i));
   if (first) lab.known.push(k);
   if (!hit && !lab.known.includes(end)) lab.known.push(end);
   lab.data += got;
@@ -65,7 +79,7 @@ export function award(lab, targetId, end) {
 // The story hands something over: a part id, or 'stage2' to 'stage4' for a guidance stage and everything it needs.
 // If you had already built that part, you get its data back, once, so buying early is never a waste. Returns that data.
 export function grant(lab, what) {
-  const id = node(what) ? what : PARTS.brain.find(p => 'stage' + p.stage === what)?.id,
+  const id = node(what) ? what : kit(lab.side).brain.find(p => 'stage' + p.stage === what)?.id,
     given = (lab.given ||= []);
   if (!id || given.includes(id)) return 0;
   given.push(id);
