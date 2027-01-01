@@ -8,7 +8,6 @@ import { emit } from './smoke.js';
 import { loadModel, ours } from './ship.js';
 import { rig } from './rig.js';
 import { spot } from '../sim/land.js';
-import { HULLS } from '../data/targets.js';
 
 const models = {}; // model name -> a promise of its scene, loaded once and copied for each ship
 const V = new T.Vector3();
@@ -24,9 +23,10 @@ export function build(place) {
     const s = { m, g: new T.Group(), sit: { y: 0, pitch: 0, roll: 0 }, radars: [], guns: [], sheets: [], smoke: [], fire: [], down: 0, lean: m.seed % 2 ? 1 : -1, puff: 0, boats: null };
     s.g.rotation.order = 'YXZ';
     scene.add(s.g);
-    (models[m.model] ||= loadModel(m.model)).then(model => dress(s, model)).catch(e => {
+    const file = m.hull.like || m.model;
+    (models[file] ||= loadModel(file)).then(model => dress(s, model)).catch(e => {
       console.warn(`The ${m.model} did not load, so she is a plain hull.`, e);
-      const { long, wide } = HULLS[m.model];
+      const { long, wide } = m.hull;
       mesh(new T.BoxGeometry(long * 0.9, 9, wide), std('#8d999b'), s.g, 0, 2, 0);
     });
     return s;
@@ -35,7 +35,7 @@ export function build(place) {
 function dress(s, model) {
   const g = model.clone(); // shares the shapes and the paint
   g.traverse(o => {
-    const list = /^radar/.test(o.name) ? s.radars : /^gun_\d$/.test(o.name) ? s.guns : /^sheet/.test(o.name) ? s.sheets : /^smoke/.test(o.name) ? s.smoke : /^fire/.test(o.name) ? s.fire : null;
+    const list = /^radar/.test(o.name) ? s.radars : /^gun_(\d|bow|stern)$/.test(o.name) ? s.guns : /^sheet/.test(o.name) ? s.sheets : /^smoke/.test(o.name) ? s.smoke : /^fire/.test(o.name) ? s.fire : null;
     list?.push(o);
   });
   s.g.add(g);
