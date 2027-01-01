@@ -6,7 +6,7 @@ import { heard } from '../sim/mission.js';
 import { reach } from '../sim/flight.js';
 import { WAYS, PACE, planFor } from '../sim/guidance.js';
 import { part, stageOf } from '../data/weapons.js';
-import { paintLand, squares, nameSpot, mark, labels } from '../ui/glass.js';
+import { paintLand, squares, nameSpot, mark, labels, LASTS } from '../ui/glass.js';
 import { INK, called, inkOf } from '../ui/ink.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -57,17 +57,21 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
 
   // The sea is at the bottom and the coast at the top, so x runs up the page and z across it.
   const all = [ship, ...shown.map(told)],
-    W = map.clientWidth,
-    H = map.clientHeight,
     X = p => W / 2 + (p.z - mid) * k,
     Y = p => H - (p.x - x0) * k,
     back = (px, py) => ({ x: x0 + (H - py) / k, z: mid + (px - W / 2) / k }),
     paper = document.createElement('canvas'),
     S = 2;
-  let x0, mid, k, near = false;
-  for (const c of [map, side]) (c.width = c.clientWidth * R), (c.height = c.clientHeight * R);
-  paper.width = Math.ceil(W / S);
-  paper.height = Math.ceil(H / S);
+  let W, H, x0, mid, k, near = false;
+  function fit() {
+    W = map.clientWidth;
+    H = map.clientHeight;
+    for (const c of [map, side]) (c.width = c.clientWidth * R), (c.height = c.clientHeight * R);
+    paper.width = Math.ceil(W / S);
+    paper.height = Math.ceil(H / S);
+    look(near);
+    draw();
+  }
   // Look at the whole trip, or closely at the last stretch around the destination. Either way the land is painted once.
   function look(close) {
     near = close;
@@ -85,7 +89,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
   }
 
   function drawMap() {
-    const g = map.getContext('2d');
+    const g = map.getContext('2d', LASTS);
     g.setTransform(R, 0, 0, R, 0, 0);
     g.drawImage(paper, 0, 0, W, H);
     squares(g, W, H, k, x0, mid - W / 2 / k);
@@ -199,7 +203,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
 
   // From the side: the land under the route, the height you mean to fly, and where they can see you.
   function drawSide() {
-    const g = side.getContext('2d'),
+    const g = side.getContext('2d', LASTS),
       w = side.clientWidth,
       h = side.clientHeight,
       P = along(ship, plan),
@@ -297,7 +301,8 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
   const close = (...a) => ((el.innerHTML = ''), done(...a));
   q('#ch-back').onclick = () => close(null);
   q('#ch-go').onclick = () => close(plan, n);
-  look(false);
-  draw();
+  fit();
+  // the phone is turned on its side, or the window changes
+  new ResizeObserver(() => map.clientWidth && (map.clientWidth !== W || map.clientHeight !== H) && fit()).observe(map);
   return { plan, draw };
 }

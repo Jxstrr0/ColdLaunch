@@ -44,6 +44,7 @@
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   #frame.front #sheet { width: calc(410px + env(safe-area-inset-left, 0px)); padding: 10px 40px calc(12px + var(--foot)) calc(8px + env(safe-area-inset-left, 0px)); gap: 7px; }
   .front #sheet .body { gap: 7px; }
+  #menu { padding-right: env(safe-area-inset-right, 0px); }
   .front #sheet .con-key:not(.red) { min-height: 44px; }
   .front #sheet .keys .red { min-height: 50px; }
   .front #name svg { left: auto; right: 20px; top: 14px; width: 34cqh; }
@@ -75,6 +76,8 @@ kbd { display: inline-block; min-width: 24px; margin-right: 3px; padding: 1px 6p
 
 /* Bigger words, where there is room to scroll: on cards, in the menu and over the radio. */
 .big :is(#frame:not(.front) #sheet, #menu) .body { zoom: 1.18; }
+.big #sheet .bench { zoom: 0.85; } /* the hatches are as wide as the card already, so they stay as they were */
+@media (max-height: 480px) { .big #sheet .slots { zoom: 0.85; } }
 .big #radio { font-size: 19px; }
 .big #radio b { font-size: 18px; }
 /* The names on the coast don't follow the picture while the clock is stopped. */

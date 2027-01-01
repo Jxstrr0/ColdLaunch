@@ -302,7 +302,11 @@ export function mirror(renderer) {
   if (!stale || (k < 1 && t - drawnAt < 1.5)) return;
   drawnAt = t;
   stale = k < 1;
-  maker ??= new T.PMREMGenerator(renderer);
+  if (!maker) {
+    maker = new T.PMREMGenerator(renderer);
+    // A phone may empty the graphics chip while you are in another app. Everything else comes back by itself, but not this.
+    renderer.domElement.addEventListener('webglcontextrestored', () => ((maker = mirrored = null), (stale = true)), { once: true });
+  }
   const was = renderer.getRenderTarget(),
     next = maker.fromScene(around, 0, 0.1, 50);
   renderer.setRenderTarget(was);

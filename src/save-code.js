@@ -57,11 +57,12 @@ function put(kept) {
 
 // A code can come from anywhere, so nothing in it is taken on trust: only plain words and numbers, and only parts and
 // missions that exist. Throws if it makes no sense.
+const DEEP = 12; // the other side's drawn routes lie deepest, at 8
 const plain = (v, deep = 0) => {
   if (v === null || typeof v === 'boolean' || Number.isFinite(v)) return v;
   if (typeof v === 'string' && /^[\w .,!:-]{0,80}$/.test(v)) return v;
-  if (Array.isArray(v) && deep < 8 && v.length < 2000) return v.map(q => plain(q, deep + 1));
-  if (typeof v === 'object' && deep < 8) return Object.fromEntries(Object.entries(v).filter(([k]) => /^\w{1,40}$/.test(k) && k !== '__proto__').map(([k, q]) => [k, plain(q, deep + 1)]));
+  if (Array.isArray(v) && deep < DEEP && v.length < 2000) return v.map(q => plain(q, deep + 1));
+  if (typeof v === 'object' && deep < DEEP) return Object.fromEntries(Object.entries(v).filter(([k]) => /^\w{1,40}$/.test(k) && k !== '__proto__').map(([k, q]) => [k, plain(q, deep + 1)]));
   throw Error('not a save');
 };
 const list = l => (Array.isArray(l) ? l.filter(s => typeof s === 'string') : []),

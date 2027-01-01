@@ -170,4 +170,9 @@
   #ask .gd-ask { flex-wrap: nowrap; align-items: stretch; padding: 5px 8px 9px; }
   #ask .gd-ask > b { flex: 0 0 58px; align-self: center; font-size: 15px; }
   #ask .gd-ask .con-key { font-size: 15px; padding-inline: 3px; }
+  /* The hatches come before the dial, or their distances don't fit on them. */
+  .ms-mid .range { max-height: 104px; }
+  .ms-hatches { inset: 7% 25% 7% 5%; gap: 4px; }
+  .bench .ms-hatches button { font-size: 15px; line-height: 1; }
+  .bench .ms-hatches small { margin-top: 1px; font-size: 12px; }
 }
