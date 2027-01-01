@@ -93,6 +93,8 @@ export function power(b) {
     M = part('motor', b.motor);
   return { mass: F.base + weight(b), push: F.push * (M.push || 1), burn: M.burn * F.legs, fuel: F.base / 4 };
 }
+// The same build, with the plain part in place of any this missile can't carry.
+export const suited = b => Object.fromEntries(Object.entries(b).map(([s, id]) => [s, part(s, id).fits?.includes(b.frame) ?? true ? id : basic(sideOf(b))[s]]));
 // What stops this build from flying, in plain words. Empty means it is ready. h is the hatch, if you have one in mind.
 export function faults(b, h) {
   const F = part('frame', b.frame),

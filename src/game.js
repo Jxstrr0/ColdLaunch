@@ -1,5 +1,5 @@
 // What the game is doing right now, and what it remembers between visits.
-import { basic, faults, kit, sideOf } from './data/weapons.js';
+import { basic, faults, kit, sideOf, suited } from './data/weapons.js';
 import { SHIPS } from './data/ships.js';
 import { newLab } from './sim/research.js';
 import { reach } from './sim/flight.js';
@@ -56,11 +56,11 @@ export const loadFor = (ship, far = 0) => {
     own = save.lab.own,
     best = own.includes(route.id) ? { frame: long.id, brain: route.id } : {};
   return all.map((h, i) => {
-    const b = { ...basic(side), ...(h.long ? best : {}), ...was[i], motor: h.long ? was[i]?.motor || K.motor[1].id : K.motor[0].id };
+    const b = suited({ ...basic(side), ...(h.long ? best : {}), ...was[i], motor: h.long ? was[i]?.motor || K.motor[1].id : K.motor[0].id });
     // A hatch made for the biggest missile gets it, unless you have put one that talks in there yourself.
     const keep = h.big ? was[i]?.brain === pack.id : reach(b) >= far;
     if (!h[giant.hatch] || !own.includes(pack.id) || keep) return b;
-    const big = { ...b, frame: giant.id, brain: pack.id, motor: K.motor[1].id },
+    const big = suited({ ...b, frame: giant.id, brain: pack.id, motor: K.motor[1].id }),
       eyes = K.eye.map(e => ({ ...big, eye: e.id })).filter(q => own.includes(q.eye) && !faults(q).length && reach(q) >= far);
     return eyes.at(-1) || big;
   });

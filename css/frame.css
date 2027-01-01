@@ -35,11 +35,11 @@
   position: absolute;
   z-index: 4;
   top: calc(8px + env(safe-area-inset-top, 0px));
-  left: 13px;
+  left: calc(13px + env(safe-area-inset-left, 0px));
   right: 13px;
   display: flex;
   gap: 6px;
-  align-items: flex-start;
+  align-items: center;
   pointer-events: none;
 }
 #status > * { pointer-events: auto; }
@@ -49,7 +49,7 @@
 #status button.con-plate span { display: block; padding: 3px 9px; background: var(--bakelite); border-radius: 2px; box-shadow: inset 0 1px 0 #fff2, 0 1px 0 #fff3; }
 
 /* Along the bottom: where you are looking from. */
-#looks { position: absolute; z-index: 4; left: 13px; bottom: 13px; display: flex; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 2px #14201f, 0 3px 6px #0007; }
+#looks { position: absolute; z-index: 4; left: calc(13px + env(safe-area-inset-left, 0px)); bottom: 13px; display: flex; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 2px #14201f, 0 3px 6px #0007; }
 #looks:empty { display: none; }
 #looks button { min-height: 44px; min-width: 54px; padding: 4px 11px 5px; border: 0; border-right: 2px solid #14201f; font: 600 15px/1.1 Oswald, 'Arial Narrow', Arial, sans-serif; color: var(--ivory); background: #1d1b18e0; cursor: pointer; }
 #looks button:last-child { border-right: 0; }
@@ -60,7 +60,7 @@
 #radio {
   position: absolute;
   z-index: 3;
-  left: 13px;
+  left: calc(13px + env(safe-area-inset-left, 0px));
   right: 13px;
   top: calc(41px + env(safe-area-inset-top, 0px));
   margin: 0 auto;
@@ -144,7 +144,7 @@
 }
 /* A phone on its side: a narrower desk, so the window stays wide. */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  #frame, #frame.carded, #frame.planning, #frame.stopped { grid-template: 100% / minmax(0, 1fr) clamp(300px, 48vw, 400px); }
+  #frame, #frame.carded, #frame.planning, #frame.stopped { grid-template: 100% / minmax(0, 1fr) calc(clamp(290px, 40vw, 360px) + env(safe-area-inset-right, 0px)); }
   #desk, #sheet, #plan, #menu { grid-area: 1/2; }
   #frame.planning { grid-template-columns: minmax(0, 1fr) 66vw; }
   #desk, #sheet, #menu, #plan > .con-panel { padding-right: calc(11px + env(safe-area-inset-right, 0px)); }
@@ -214,7 +214,7 @@
 #altl { position: absolute; right: 16px; bottom: 20px; font-size: 1.24em; }
 #warn { position: absolute; left: 0; right: 0; bottom: calc(66px * var(--big, 1)); text-align: center; font-size: 1.47em; line-height: 1.15; padding: 0 20px; text-shadow: 0 1px 4px #000d; }
 #warn.hot { color: #ffd0c2; }
-#tip { position: absolute; left: 20px; right: 20px; bottom: calc(66px * var(--big, 1)); text-align: center; font: 700 1em/1.3 'PT Sans', Arial, sans-serif; }
+#tip { position: absolute; left: calc(20px + env(safe-area-inset-left, 0px)); right: 20px; bottom: calc(66px * var(--big, 1)); text-align: center; font: 700 1em/1.3 'PT Sans', Arial, sans-serif; }
 #knob { position: fixed; z-index: 8; width: 54px; height: 54px; border-radius: 50%; border: 3px solid #fffc; transform: translate(-50%, -50%); display: none; pointer-events: none; }
 
 /* Names of places on the coast. */

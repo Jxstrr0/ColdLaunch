@@ -332,8 +332,10 @@ p {
   .slots .con-key small {
     display: none;
   }
-  .slots:has(> :nth-child(5):last-child) .con-key {
+  #sheet .slots:has(> :nth-child(5):last-child) .con-key {
     flex-basis: 50px;
+    padding-inline: 0;
+    font-size: 14px;
   }
   :is(#sheet, #menu) .keys .con-key {
     min-height: 46px;

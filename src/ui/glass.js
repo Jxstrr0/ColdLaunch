@@ -4,6 +4,9 @@ import { INK, called, sources, inkOf } from './ink.js';
 
 const level = h => (h < 0 ? 0 : h < 40 ? 1 : h < 90 ? 2 : h < 140 ? 3 : 4);
 
+/** How to ask for a canvas that is drawn once and then left. It stays off the graphics chip: Safari shows one from there as empty
+    once it has been out of sight, under the menu for one. */
+export const LASTS = { willReadFrequently: true };
 // canvas: gets one pixel per spot. back(i, j): where in the world that pixel is, { x, z }.
 export function paintLand(canvas, sites, back) {
   const { width: W, height: H } = canvas,

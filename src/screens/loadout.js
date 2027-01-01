@@ -1,7 +1,7 @@
 // The workshop: what goes in each hatch. Before sailing you fill all of them. At sea you can still refit any missile
 // that hasn't been fired, with the clock stopped.
 import * as T from 'three';
-import { isBig, SLOTS, basic, kit, limit, faults, part, stageOf, weight } from '../data/weapons.js';
+import { isBig, SLOTS, kit, limit, faults, part, stageOf, suited, weight } from '../data/weapons.js';
 import { canLearn, learn } from '../sim/research.js';
 import { reach } from '../sim/flight.js';
 import { startDefence } from '../sim/defence.js';
@@ -89,7 +89,7 @@ function draw() {
   const was = $('#sheet .body')?.scrollTop || 0;
   const WORD = { opening: 'Away', empty: 'Gone', loading: 'Loading' };
   sheet(
-    `<div class="bench">${hatchBoard(run.hatches, q => ({ on: q === h, off: q.state !== 'ready', kind: q.state !== 'ready' ? q.state : q.big ? 'long big' : q.long ? 'long' : '', word: WORD[q.state] || km(reach(q.b)) }))}<div class="weight"></div></div>
+    `<div class="bench">${hatchBoard(run.hatches, q => ({ on: q === h, off: q.state !== 'ready', kind: q.state !== 'ready' ? q.state : q.big ? 'long big' : q.long ? 'long' : '', word: WORD[q.state] || (faults(q.b, q).length ? 'Heavy' : km(reach(q.b))) }))}<div class="weight"></div></div>
     <div class="row slots">${S.map(s => `<button class="con-key${s === slot ? ' on' : ''}" data-s="${s}">${SLOTS[s]}<small>${part(s, b[s]).name}</small></button>`).join('')}</div>
     <div class="parts">${choices(slot, h)
       .map(p => {
@@ -100,7 +100,7 @@ function draw() {
       .join('')}</div>
     <div class="con-screen strip"><span>${h.big ? 'Big' : h.long ? 'Long' : 'Short'} hatch ${h.i + 1}</span>${wrong.length ? `<b class="bad">${wrong[0]}</b>` : bad ? `<b class="bad">Hatch ${bad.i + 1}: ${faults(bad.b, bad)[0]}</b>` : `<b>Flies about ${km(reach(b))}</b>`}</div>`,
     `<button class="con-key" id="same">Copy to all<small>${isBig(b) && h.big ? 'big' : h.long ? 'long' : 'short'} hatches</small></button><button class="con-key" id="research">Research<small>${save.lab.data} data</small></button>
-    <button class="con-key red" id="next" ${bad ? 'disabled' : ''}>${sailing ? 'Back' : 'Sail'}</button>`,
+    <button class="con-key red" id="next" ${bad ? 'disabled' : ''}>${sailing ? 'Back' : 'Sail'}${bad ? `<small>Hatch ${bad.i + 1}: ${faults(bad.b, bad)[0]}</small>` : ''}</button>`,
   );
   $('#sheet .body').scrollTop = was;
   const top =
@@ -128,7 +128,7 @@ function draw() {
     if (!save.lab.own.includes(p.id)) learn(save.lab, p.id) && A.good();
     if (!save.lab.own.includes(p.id)) return draw();
     b[slot] = p.id;
-    for (const s in SLOTS) if (!goes(s, part(s, b[s]), h)) b[s] = basic(save.lab.side)[s]; // a new missile can't carry everything the old one did
+    Object.assign(b, suited(b)); // a new missile can't carry everything the old one did
     remember();
     draw();
   });

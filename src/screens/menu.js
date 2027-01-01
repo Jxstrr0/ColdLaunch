@@ -4,6 +4,8 @@ import { game, screen, go } from '../game.js';
 import { $, frame, on, onMenu } from '../ui.js';
 import { letGo } from '../input.js';
 import * as A from '../audio.js';
+import { turnHome } from '../sim/mission.js';
+import { bridge } from './bridge.js';
 import { port } from './port.js';
 import { title } from './title.js';
 import { settings } from './settings.js';
@@ -43,11 +45,12 @@ function orders(run) {
 }
 function first() {
   const { run } = game,
-    out = run?.t > 0 && !run.done; // on patrol, so leaving gives it up
+    out = run?.t > 0 && !run.done, // on patrol, so leaving gives it up
+    early = out && screen.desk && !run.mission.hold && run.home === null && run.damage.lost === null; // she could turn for home now, done or not
   const box = frame.menu(
     `<div class="body"><h1 class="con-plate">Paused</h1>${out ? orders(run) : ''}
       <div class="row"><button class="con-key" id="mn-set">Settings</button><button class="con-key" id="mn-how">How to play</button></div>
-      <div class="row">${out ? '<button class="con-key" id="mn-again">Start again<small>From the briefing</small></button>' : ''}<button class="con-key" id="mn-title">Title screen<small>${out ? 'Gives up this patrol' : 'Your story is saved'}</small></button></div></div>
+      <div class="row">${out ? '<button class="con-key" id="mn-again">Start again<small>From the briefing</small></button>' : ''}${early ? '<button class="con-key" id="mn-home">Head home<small>As things stand</small></button>' : ''}<button class="con-key" id="mn-title">Title screen<small>${out ? 'Gives up this patrol' : 'Your story is saved'}</small></button></div></div>
     <div class="keys"><button class="con-key red" id="mn-on">Carry on</button></div>`,
   );
   box.firstChild.after(gauges);
@@ -57,6 +60,7 @@ function first() {
   const leave = to => () => (close(), frame.plan(false), $('#plan').replaceChildren(), go(to)),
     ask = '<b>Give up this patrol?</b><small>Press again</small>';
   if (!out) return on('#mn-title', leave(title), box);
+  if (early) sure($('#mn-home'), '<b>Leave the job undone?</b><small>Press again</small>', () => (close(), turnHome(run), screen !== bridge && go(bridge))); // from a card, back to the ship to watch her turn
   sure($('#mn-again'), ask, leave(port));
   sure($('#mn-title'), ask, leave(title));
 }

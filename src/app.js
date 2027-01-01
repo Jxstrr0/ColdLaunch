@@ -58,6 +58,12 @@ export function counted(now) {
 }
 
 // Keep the files that have been used, for when there is no signal (sw.js). Only on the game's own address.
-if (window.top === window && /(^|\.)longlight\.games$/.test(location.hostname)) navigator.serviceWorker?.register(new URL('../sw.js', import.meta.url), { updateViaCache: 'none' }).catch(() => {});
+// On the first visit most files arrive before it is listening, so ask for those once more: they come from the browser's own store.
+if (window.top === window && /(^|\.)longlight\.games$/.test(location.hostname) && navigator.serviceWorker) {
+  const { serviceWorker: keeper } = navigator,
+    again = () => [location.href, ...performance.getEntriesByType('resource').map(r => r.name)].forEach(u => u.startsWith(location.origin) && fetch(u).catch(() => {}));
+  if (!keeper.controller) keeper.addEventListener('controllerchange', again, { once: true });
+  keeper.register(new URL('../sw.js', import.meta.url), { updateViaCache: 'none' }).catch(() => {});
+}
 // Ask the phone not to clear the save away when it runs short of room.
 if (installed) navigator.storage?.persist?.().catch(() => {});

@@ -1,23 +1,26 @@
 // Two drawings: the captain's chart for the briefing, and the side view of a flight.
 import { land, river, seenAbove, spot } from './sim/land.js';
-import { paintLand, nameSpot, mark } from './ui/glass.js';
+import { paintLand, nameSpot, mark, LASTS } from './ui/glass.js';
 import { WHY as MORE } from './sim/research.js';
 import { known } from './sim/mission.js';
 import { INK, called, inkOf } from './ui/ink.js';
-function paper(c) {
+// again: draws it once more, for when the phone is turned on its side.
+function paper(c, again) {
   const w = c.clientWidth,
     h = c.clientHeight,
     k = Math.min((devicePixelRatio || 1) * (c.getBoundingClientRect().width / w || 1), 3), // a big screen enlarges the card
-    g = c.getContext('2d');
+    g = c.getContext('2d', LASTS);
   c.width = w * k;
   c.height = h * k;
   g.scale(k, k);
+  const ro = new ResizeObserver(() => c.clientWidth && (c.clientWidth !== w || c.clientHeight !== h) && (ro.disconnect(), again()));
+  ro.observe(c);
   return [g, w, h];
 }
 
 // Looking down on the coast, with the shore at the top and the ship's route along the bottom.
 export function map(c, run) {
-  const [g, w, h] = paper(c),
+  const [g, w, h] = paper(c, () => map(c, run)),
     R = run.mission.route,
     zs = [...R.map(p => p[1]), ...run.sites.map(m => m.z)],
     z0 = Math.min(...zs) - 250,
@@ -70,7 +73,7 @@ export function map(c, run) {
 
 // From the side: the land, where radar could see, and the path. f.eyes are the radars that were live when it flew.
 export function side(c, f) {
-  const [g, w, h] = paper(c),
+  const [g, w, h] = paper(c, () => side(c, f)),
     m = f.m,
     P = f.path,
     x0 = P[0].x,

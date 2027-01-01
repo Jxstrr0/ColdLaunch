@@ -55,7 +55,9 @@ await go(3);
 assert.equal((await now()).t, s.t, 'the clock ran under the menu');
 await tap('#mn-on'), await go(1);
 assert((await now()).t > s.t, 'the clock did not start again');
-await tap('#pause'), await tap('#mn-title');
+await tap('#pause'), await tap('#mn-home'), await tap('#mn-home');
+assert.equal(await p.evaluate(() => GAME.game.run.home !== null), true, 'she would not turn for home early');
+await tap('#pause'), assert.equal(await p.evaluate(() => !!document.querySelector('#mn-home')), false), await tap('#mn-title');
 assert.equal((await now()).view, 'deck', 'left without asking twice');
 await tap('#mn-title');
 s = await now();
@@ -91,6 +93,23 @@ const coded = await p.evaluate(async () => {
   code.undo();
   const undone = all() === other;
   code.load(await code.read(text));
+  // the other side's story waits inside it, with the routes you drew
+  const { play } = await import('/src/game.js'),
+    was = S.story.side;
+  play(was === 'red' ? 'blue' : 'red');
+  S.story.log.push({ id: 'w9', grade: 'won', hit: [], routes: [{ way: 'low', points: [{ x: 1, z: 2 }], dest: { x: 3, z: 4 } }] });
+  S.story.at = 1;
+  // the biggest missile can't carry everything the one before it did, and a hatch that can't fly keeps her in port
+  const { loadFor } = await import('/src/game.js'),
+    { faults } = await import('/src/data/weapons.js'),
+    { grant } = await import('/src/sim/research.js');
+  for (const g of ['stage4', 'wire']) grant(S.lab, g);
+  S.load = loadFor('thornhaven').map(b => ({ ...b, frame: 'drover', brain: 'pilot', gadget: 'wire' }));
+  if (loadFor('thornhaven').some(b => faults(b).length)) bad.push('a hatch that cannot fly');
+  play(was);
+  const both = await code.read(await code.write());
+  if (JSON.stringify(sorted(both?.away)) !== JSON.stringify(sorted(S.away))) bad.push('both sides');
+  S.away = {};
   // one with a page's worth of mischief in it
   S.story.facts.push('<img src=x>');
   const nasty = await code.write();
