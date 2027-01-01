@@ -5,7 +5,7 @@ import { scene, mesh, std, rv } from './kit.js';
 import { ride, wakes } from './sea.js';
 import { pyre, blast } from './fx.js';
 import { emit } from './smoke.js';
-import { loadModel } from './ship.js';
+import { loadModel, ours } from './ship.js';
 import { rig } from './rig.js';
 import { spot } from '../sim/land.js';
 import { HULLS } from '../data/targets.js';
@@ -39,7 +39,7 @@ function dress(s, model) {
     list?.push(o);
   });
   s.g.add(g);
-  s.bare = rig(g, { side: s.m.friendly || s.m.side === 'red' ? 'red' : 'blue', long: s.m.hull.long, dark: s.m.dummy });
+  s.bare = rig(g, { side: s.m.side || (s.m.friendly ? ours() : ours() === 'red' ? 'blue' : 'red'), long: s.m.hull.long, dark: s.m.dummy });
   s.m.guns3d = s.guns; // where fx.js starts the tracer
 }
 

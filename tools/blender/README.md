@@ -72,15 +72,18 @@ Outside shape and paint only. The body has to clear a 2 m hatch with its fins fo
 These have their own two scripts. They are seen from the launch camera's distance or closer, so give them the deck detail too.
 
     $B tools/blender/fleet_paint.py cruiser      # shape, paint and export in one go (two minutes)
+    $B tools/blender/fleet_paint.py escort       # the Western side's first ship
     $B tools/blender/fleet_paint.py all          # every ship. QUICK=1 before it gives a rough, fast version
     node tools/fleetlook.mjs /tmp/look           # pictures in the game's own sea, whole, hit and bared
     node tools/fleetlook.mjs /tmp/look 1 near-cruiser,stern-frigate night   # close up (near-, bow- or stern-), in one light
+    node tools/aboard.mjs /tmp/look escort       # in the real game: port, deck, and along both guns
     node tools/ships.test.mjs                    # hatches and guns agree with src/data/ships.js, and ships can be hit
 
 | File | What it does |
 |---|---|
 | `fleet_shapes.py` | Hulls, masts, and a kit of deck gear: doors, vents, ladders, rafts, boats, wires, lamps. `block()` makes a deckhouse with its detail on. |
 | `cruiser.py` | The player's second ship. Hatches, guns, launchers and lids are named parts. |
+| `escort.py` | The Western side's first ship, a light frigate. Same rules as the cruiser. Shares fittings with `fleet.py`. |
 | `fleet.py` | The destroyer, frigate, command ship, missile boat, disguised barge, salvage ship and minesweeper. |
 | `fleet_paint.py` | Paints one sheet per ship and writes `assets/models/<name>.glb`. |
 

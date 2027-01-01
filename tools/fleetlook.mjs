@@ -7,6 +7,9 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 const group = [{ id: 'lead', model: 'flagship', L: 300, z: 0, heading: 1.57, moves: true }, { id: 'left', model: 'frigate', L: 380, z: -230, heading: 1.57, moves: true }, { id: 'right', model: 'destroyer', L: 640, z: 190, heading: 1.57, moves: true }];
 const VIEWS = {
   launch: [390, 760, { own: 'cruiser', eye: [100, 12, 39], at: [40, 23, 0], fov: 62, lids: [0, 0, 0, 0, 0, .6, 1] }],
+  launchescort: [390, 760, { own: 'escort', eye: [80, 8.5, 35.5], at: [18, 18, 0], fov: 49, lids: [0, .6, 1, 0, 0, 1] }],
+  lidsaft: [1000, 560, { own: 'escort', eye: [7, 19, 3], at: [19, 8, 0], fov: 45, lids: [0, 0, 0, 1] }],
+  lids: [1000, 560, { own: 'escort', eye: [36, 17, 12], at: [16, 8, 0], fov: 45, lids: [0, 0, 0, 1] }],
   cruiser: [1000, 560, { own: 'cruiser', eye: [150, 26, 95], at: [6, 9, 0], fov: 44 }],
   group: [1000, 560, { ships: group, of: 'lead', eye: [-170, 34, 190], at: [50, 4, 0], fov: 50, t: 5 }],
   hit: [1000, 560, { ships: [{ id: 'd', model: 'destroyer', L: 300, z: 0, heading: 1.2 }], dead: ['d'], of: 'd', eye: [-120, 32, 60], at: [0, 10, 0], fov: 55, t: 22 }],
@@ -14,15 +17,17 @@ const VIEWS = {
   hurt: [1000, 560, { eye: [44, 15, 40], at: [0, 5, 0], fov: 50, t: 9, hits: [{ x: 14, z: 6, y: 4, big: true, at: 1 }, { x: -12, z: 2, at: 5 }, { x: -24, z: 4, at: 7.5 }] }],
   hurtlate: [1000, 560, { eye: [38, 13, 34], at: [2, 5, 0], fov: 50, t: 50, hits: [{ x: 14, z: 6, y: 4, big: true, at: 1 }, { x: -12, z: 2, at: 5 }, { x: 4, z: 4, at: 7.5 }] }],
   hurtcruiser: [1000, 560, { own: 'cruiser', eye: [110, 24, 90], at: [6, 9, 0], fov: 50, t: 9, hits: [{ x: 40, z: 10, y: 6, big: true, at: 1 }, { x: -12, z: 3, at: 4 }, { x: 0, z: 10, y: 5, big: true, at: 6 }, { x: 24, z: 4, at: 7 }] }],
+  hurtescort: [1000, 560, { own: 'escort', eye: [58, 17, 50], at: [0, 6, 0], fov: 50, t: 9, hits: [{ x: 14, z: 6, y: 4, big: true, at: 1 }, { x: -12, z: 2, at: 5 }, { x: 4, z: 4, at: 7.5 }] }],
+  lostescort: [1000, 560, { own: 'escort', eye: [80, 20, 72], at: [0, 5, 0], fov: 50, t: 16, hull: 2, hits: [{ x: 6, z: 6, y: 4, big: true, at: 1 }] }],
   scar: [900, 560, { eye: [22, 9, 24], at: [6, 4, 0], fov: 45, t: 60, hits: [{ x: 14, z: 6, y: 4, big: true, at: 1 }, { x: 2, z: 2, at: 5 }, { x: 24, z: 2, at: 7.5 }] }],
   lost: [1000, 560, { eye: [60, 18, 66], at: [0, 4, 0], fov: 50, t: 16, hull: 2, hits: [{ x: 6, z: 6, y: 4, big: true, at: 1 }] }],
   lostcruiser: [1000, 560, { own: 'cruiser', eye: [150, 34, 130], at: [0, 8, 0], fov: 50, t: 26, hull: 4, hits: [{ x: 30, z: 10, y: 6, big: true, at: 1 }, { x: -30, z: 10, y: 6, big: true, at: 2 }] }],
   bared: [1000, 560, { ships: [{ id: 'b', model: 'barge', dummy: true, L: 300, z: 0, heading: 1.3 }], dead: ['b'], of: 'b', eye: [-110, 22, 50], at: [0, 6, 0], fov: 50, t: 4 }],
 };
 // Every ship from close by: near-boat, far-boat (outside view) and so on, for judging the models themselves.
-const near = { boat: 72, cruiser: 186, destroyer: 168, frigate: 134, flagship: 174, hunter: 55, barge: 150, salvage: 80, sweeper: 56 };
+const near = { boat: 72, cruiser: 186, escort: 96, destroyer: 168, frigate: 134, flagship: 174, hunter: 55, barge: 150, salvage: 80, sweeper: 56 };
 for (const [n, long] of Object.entries(near)) {
-  const own = n === 'boat' || n === 'cruiser', who = own ? { own: n } : { ships: [{ id: 'x', model: n, dummy: n === 'barge', friendly: n === 'salvage' || n === 'sweeper', L: 300, z: 0, heading: 0 }], of: 'x' }, k = long / 72;
+  const own = ['boat', 'cruiser', 'escort'].includes(n), who = own ? { own: n } : { ships: [{ id: 'x', model: n, dummy: n === 'barge', friendly: n === 'salvage' || n === 'sweeper', L: 300, z: 0, heading: 0 }], of: 'x' }, k = long / 72;
   VIEWS['near-' + n] = [1200, 640, { ...who, eye: [long * .36, 5 + 6 * k, 14 + 15 * k], at: [long * .06, 4 + 3 * k, 0], fov: 50, t: 4 }];
   VIEWS['bow-' + n] = [1200, 640, { ...who, eye: [long * .72, 5 + 3 * k, 10 + 14 * k], at: [long * .12, 3 + 3.5 * k, 0], fov: 42, t: 4 }];
   VIEWS['stern-' + n] = [1200, 640, { ...who, eye: [long * -.62, 6 + 8 * k, -10 - 18 * k], at: [long * -.05, 3 + 3.5 * k, 0], fov: 45, t: 4 }];

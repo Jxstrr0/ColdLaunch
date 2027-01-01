@@ -20,6 +20,8 @@ export const GUNS = {
     rounds: 480,
   },
 };
+// The Western gun: one fast barrel, and the same shells in the air, so neither side is better defended. apart: metres between barrels.
+GUNS.rapid = { ...GUNS.twin, name: 'Rapid-fire gun', apart: 0 };
 // What you aim with. lead: marks where to aim, worked out for you. steady: how much of the ship's roll it takes out.
 export const SIGHTS = {
   ring: { name: 'Ring sight', lead: false, steady: 0.35, say: 'A steel ring. Watch the tracer and walk it on' },

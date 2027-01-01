@@ -3,6 +3,7 @@ import * as T from 'three';
 import { scene, mesh, box, cyl, std, dark, pale } from './kit.js';
 import { ship, mounts, refits } from './ship.js';
 import { sway } from '../sim/defence.js';
+import { GUNS } from '../data/guns.js';
 import * as cover from './cover.js';
 import { woundAt } from './damage.js';
 import { blast, burst, splash, spout, sparks, exhaust, tracer } from './fx.js';
@@ -75,7 +76,7 @@ export function tick(dt, run) {
   if (G.fired < fired) fired = G.fired; // a new mission
   if (G.fired > fired) {
     fired = G.fired;
-    guns[G.mount]?.muzzle?.localToWorld(V.set(0, 0, fired % 2 ? 0.45 : -0.45));
+    guns[G.mount]?.muzzle?.localToWorld(V.set(0, 0, (fired % 2 ? 0.5 : -0.5) * (GUNS[kit.gun].apart ?? 0.9)));
     const c = Math.cos(G.pitch),
       x = Math.cos(G.yaw) * c,
       y = Math.sin(G.pitch),

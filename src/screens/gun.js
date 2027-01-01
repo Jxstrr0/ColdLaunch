@@ -18,7 +18,7 @@ import { gunAt, sway, nearest, leadOn, swing, inbound } from '../sim/defence.js'
 const P = new T.Vector3(),
   calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
   FOV = 38,
-  UP = 1, // the eye's height over the barrels, in metres
+  OVER = 1, // the eye's height over the barrels, in metres
   FAR = 2000, // metres from the middle of the scope to its rim
   EDGE = 46; // drag further than this from where you touched, and the gun keeps turning
 const SIGHT = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><g fill="none" stroke="currentColor">
@@ -175,6 +175,7 @@ export function makeGunStation(el, { view }) {
         yaw = G.yaw + w.yaw,
         pitch = G.pitch + w.pitch,
         c = Math.cos(pitch),
+        UP = OVER + (G.mounts[G.mount].eye || 0),
         dir = [c * Math.cos(yaw), Math.sin(pitch), c * Math.sin(yaw)],
         shake = calm ? 0 : Math.max(feel.quake * 0.03, G.trigger && !G.hot && G.rounds > 0 ? 0.0032 : 0),
         j = () => (Math.random() - 0.5) * shake;

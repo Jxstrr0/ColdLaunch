@@ -5,6 +5,8 @@ const row = (n, x, long) =>
 // mast: how far ahead of her middle the main radar stands.
 // mounts: where each autocannon sits, how high its barrels are, and which way it faces (0 is ahead). arc: how far it turns
 // before her own tubes or upper works fill the sight. Between them they must cover the whole way round.
+// eye: how much higher than usual the gunner's eye sits, to see over a barrel right in the middle.
+// side: 'blue' for a Western ship. Without it she is red. A model is only loaded when you go aboard.
 export const SHIPS = {
   boat: { kind: 'Small missile boat', speed: 15, hull: 6, mast: -4, hatches: [...row(4, 11.5, false), ...row(2, 17.9, true)],
     gun: 'twin', mounts: [{ x: 25, y: 6.65, face: 0, arc: 2.3 }, { x: -26, y: 6.95, face: Math.PI, arc: 2.1 }] },
@@ -36,5 +38,23 @@ export const SHIPS = {
       { x: -27.5, y: 14.1, face: Math.PI, node: 'sam_aft' },
     ],
     longsams: [1, 2, 3, 4].map(n => ({ x: n < 3 ? -35.4 : -31.6, y: 9.3, z: n % 2 ? 2.7 : -2.7, node: `lrsam_${n}` })),
+  },
+  // The Western side's first ship. She carries and shoots what the boat does, so missions for one can be measured by the other.
+  escort: {
+    side: 'blue',
+    kind: 'Light frigate',
+    speed: 15,
+    hull: 6,
+    long: 96,
+    wide: 12.4,
+    stem: 42,
+    mast: -1.2,
+    view: { ahead: 6, up: 1.5 },
+    hatches: [...row(4, 14.9, false), ...row(2, 21.3, true)],
+    gun: 'rapid',
+    mounts: [
+      { x: 30.2, y: 8.7, face: 0, eye: 0.35, node: 'gun_bow' },
+      { x: -29.4, y: 13.2, face: Math.PI, eye: -0.2, node: 'gun_stern' },
+    ],
   },
 };
