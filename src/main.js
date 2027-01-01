@@ -23,6 +23,7 @@ import { title } from './screens/title.js';
 import { leap } from './screens/leap.js';
 import './screens/menu.js';
 import { turnGauges } from './ui/gauges.js';
+import { turnAlarms } from './ui/alarms.js';
 import './keys.js';
 
 onSet(() => document.documentElement.classList.toggle('big', set.big));
@@ -64,6 +65,7 @@ export function tick(dt) {
   );
   screen.camera?.(dt, t);
   rattle(dt);
+  turnAlarms(run, dt);
   turnGauges(W.ship.rotation.x, -W.ship.rotation.y, run?.mission.ship || 'boat');
   if (!GAME.blind) draw();
 }
@@ -71,7 +73,7 @@ export function tick(dt) {
 let shaken = 0;
 function rattle(dt) {
   const k = Math.min(1, feel.quake) * set.shake;
-  turnNeedles(dt, k * 420);
+  turnNeedles(dt, (k + Math.min(1, feel.shake) * 0.3 * set.shake) * 420); // a missile being thrown about shakes its own dials too
   if (!k && !shaken) return;
   shaken = k;
   const by = () => ((Math.random() - 0.5) * 5 * k).toFixed(1);

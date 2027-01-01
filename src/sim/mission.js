@@ -107,6 +107,8 @@ const aimOf = (run, m) => {
   const near = (m.shells || 0) * Math.max(0, Math.min(1, (FAR - range(run, m)) / 1000));
   return m.farShells ? Math.max(near, 0.1) : near;
 };
+/** Can shells from a battery you know about reach the ship now? */
+export const shelled = run => run.home === null && run.sites.some(m => !m.hidden && aimOf(run, m) > 0);
 export const danger = run => Math.max(0, ...run.sites.map(m => aimOf(run, m)));
 
 // Fire hatch i at a site. plan says how to get there (see guidance.js), and missiles that share a plan can work together. If another hatch is still at it, this one waits its turn.
