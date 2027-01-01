@@ -59,15 +59,17 @@ const KINDS = {
     { c: '#ff9a58', end: '#b0482a', power: 0.5, wide: 0.5, long: 2.6, lash: 0.8, soft: 1 },
     { c: '#ffc89a', end: '#ff7a3a', power: 1.3, wide: 0.3, long: 1.4, lash: 0.4 },
   ],
+  // a jet with its heat mixed away: barely a glow
+  cool: [{ c: '#ff8a50', end: '#7a3626', power: 0.45, wide: 0.4, long: 1.5, lash: 0.6, soft: 1 }],
   // a ram engine: hard, straight and blue at the root, in clear steps
   ram: [
     { c: '#7f9cff', end: '#ff6a3c', power: 0.55, wide: 0.75, long: 9, lash: 0.35, soft: 0.8 },
     { c: '#cfdcff', end: '#ffb07a', power: 1.9, wide: 0.36, long: 8, lash: 0.2, core: 1.7, beads: 7 },
   ],
 };
-const made = { booster: 1, rocket: 1, jet: 0.3, ram: 1 }; // how much light each throws
+const made = { booster: 1, rocket: 1, jet: 0.3, cool: 0.08, ram: 1 }; // how much light each throws
 /**
- * size: 1 fits a small missile. Put group at the nozzle, flame streaming along -x. engine: booster, rocket, jet or ram.
+ * size: 1 fits a small missile. Put group at the nozzle, flame streaming along -x. engine: booster, rocket, jet, cool or ram.
  * Or leave it where it is and fit() it to an engine's own nozzles.
  */
 export function makeFlame(size = 1, engine = 'rocket') {

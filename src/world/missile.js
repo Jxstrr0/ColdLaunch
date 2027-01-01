@@ -29,13 +29,13 @@ const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k -
   hold = (v, k) => Math.max(-k, Math.min(k, v));
 
 // The motors that breathe air, and the kind of fire they make.
-const BREATHES = { ram: 'ram', jet: 'jet', cool: 'jet' };
+const BREATHES = { ram: 'ram', jet: 'jet', cool: 'cool' };
 
 // Makes one missile. In its own metres, nose along +x:
 //   group       move and turn this
 //   nose, foot  its two ends
 //   tail        the back end of whatever burns now. It moves forward when the booster drops, so read it every frame
-//   engine      what burns now: 'booster', 'rocket', 'jet' or 'ram'
+//   engine      what burns now: 'booster', 'rocket', 'jet', 'cool' or 'ram'
 //   nozzles     where: [{ x, y, z, r }]. A new list when the booster drops. kicks: the same for the Kick extra's bottles
 // What it does: shape(build), fold(k), fly(flight, dt, roll), shed(piece), burn(k), glare(), point(flight, roll), remove(),
 // and spread(open, apart) for the workshop.
@@ -140,7 +140,7 @@ export function makeMissile(build) {
   // What burns now: the booster while it has one, then its own motor.
   function engine() {
     const { kind, tail, nozzles } = (!gone.has('booster') && model.boost) || model.engine;
-    m.engine = model.boost && !gone.has('booster') ? 'booster' : kind === 'rocket' ? BREATHES[worn.motor] || kind : kind;
+    m.engine = model.boost && !gone.has('booster') ? 'booster' : kind === 'rocket' || worn.motor === 'cool' ? BREATHES[worn.motor] || kind : kind;
     m.tail = m.foot = tail;
     m.nozzles = nozzles;
     flame.fit(nozzles, m.engine);
@@ -270,7 +270,8 @@ export function makeMissile(build) {
   // How hard the motor burns: 0 is out.
   m.burn = k => {
     lit = k;
-    flame.set(shove && k > 2 ? 1 : k); // the bottles do the rest
+    // a booster goes flat out until it drops, and the bottles of the Kick do the rest
+    flame.set(k > 0 && m.engine === 'booster' ? Math.max(k, 1.7) : shove && k > 2 ? 1 : k);
     shove?.set(k > 2 && !gone.has('kick') ? 1.8 : 0);
   };
   // Its light on everything around, once it has been put in place. Call it every frame.
