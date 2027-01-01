@@ -1,7 +1,7 @@
 // A ship on the open sea with nothing to do but roll along: the title screen, and the years between acts.
 import { startRun } from '../sim/mission.js';
-import { BASIC } from '../data/weapons.js';
-import { game, loadFor } from '../game.js';
+import { basic } from '../data/weapons.js';
+import { game, loadFor, save } from '../game.js';
 import * as show from '../show.js';
 import * as W from '../world/index.js';
 
@@ -21,7 +21,7 @@ export function adrift(ship, light, sea) {
     },
     run = startRun(
       mission,
-      loadFor(ship).map(b => ({ ...b, brain: BASIC.brain })),
+      loadFor(ship).map(b => ({ ...b, brain: basic(save.lab.side).brain })),
     );
   run.demo = true; // nobody talks, and nothing counts
   Object.assign(game, { run, paused: false, fast: false, f: null, nose: false, target: null });

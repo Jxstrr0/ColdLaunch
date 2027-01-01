@@ -1,7 +1,7 @@
 // The workshop: what goes in each hatch. Before sailing you fill all of them. At sea you can still refit any missile
 // that hasn't been fired, with the clock stopped.
 import * as T from 'three';
-import { BASIC, PARTS, SLOTS, limit, faults, part, stageOf, weight } from '../data/weapons.js';
+import { SLOTS, basic, kit, limit, faults, part, stageOf, weight } from '../data/weapons.js';
 import { canLearn, learn } from '../sim/research.js';
 import { reach } from '../sim/flight.js';
 import { startDefence } from '../sim/defence.js';
@@ -20,7 +20,7 @@ import { PEOPLE } from '../story.js';
 import { lesson } from '../teach.js';
 
 // How big to show each missile so it fits across a phone, and how far its nose is from its middle.
-const SIZE = { rubanok: [1.1, 4], topolka: [0.85, 5.3], kochan: [0.68, 6.9] },
+const SIZE = { rubanok: [1.1, 4], topolka: [0.85, 5.3], kochan: [0.68, 6.9], drover: [1.15, 3.9], tollgate: [0.88, 5.2], kingbolt: [0.8, 5.9] },
   V = new T.Vector3();
 let slot = 'head',
   shown = null, // the missile floating over the deck
@@ -31,7 +31,7 @@ export const loadout = {
   enter(back) {
     sailing = !!back;
     // An autopilot nobody has fitted is worth more than the first look round.
-    const idle = save.lab.own.includes('auto') && !game.run.hatches.some(h => stageOf(h.b) > 1);
+    const idle = save.lab.own.includes(kit(save.lab.side).brain[1].id) && !game.run.hatches.some(h => stageOf(h.b) > 1);
     let l = idle && lesson('auto');
     if (l) slot = 'brain';
     else l = lesson('parts');
@@ -67,9 +67,9 @@ export const loadout = {
 const goes = (s, p, h) =>
   s === 'frame' ? p.hatch === 'any' || h[p.hatch] : !p.fits || p.fits.includes(h.b.frame);
 const choices = (s, h) =>
-  PARTS[s].filter(p => goes(s, p, h) && (save.lab.own.includes(p.id) || !canLearn(save.lab, p.id).locked));
+  kit(save.lab.side)[s].filter(p => goes(s, p, h) && (save.lab.own.includes(p.id) || !canLearn(save.lab, p.id).locked));
 // A slot with only one choice isn't a choice. Short hatches only take the short motor.
-const slots = h => Object.keys(PARTS).filter(s => choices(s, h).length > 1 && (s !== 'motor' || h.long));
+const slots = h => Object.keys(SLOTS).filter(s => choices(s, h).length > 1 && (s !== 'motor' || h.long));
 
 function draw() {
   const run = game.run,
@@ -128,7 +128,7 @@ function draw() {
     if (!save.lab.own.includes(p.id)) learn(save.lab, p.id) && A.good();
     if (!save.lab.own.includes(p.id)) return draw();
     b[slot] = p.id;
-    for (const s in PARTS) if (!goes(s, part(s, b[s]), h)) b[s] = BASIC[s]; // a new missile can't carry everything the old one did
+    for (const s in SLOTS) if (!goes(s, part(s, b[s]), h)) b[s] = basic(save.lab.side)[s]; // a new missile can't carry everything the old one did
     remember();
     draw();
   });

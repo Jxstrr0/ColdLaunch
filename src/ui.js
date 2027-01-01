@@ -9,7 +9,10 @@ export const km = d => (d / 1000).toFixed(1) + ' km';
 export const frame = makeFrame();
 frame.era = 1;
 // Voices and view keys belong to the bridge.
-onScreen(s => frame.el.classList.toggle('ashore', !s.desk));
+onScreen(s => {
+  frame.el.classList.toggle('ashore', !s.desk);
+  frame.side = save.lab.side || 'red'; // whoever you are playing, it is their desk
+});
 // Fill the card: what it says, and the keys along its bottom edge. An empty one gives the desk back.
 const gauges = makeGauges();
 export function sheet(html, keys = '') {

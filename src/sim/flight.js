@@ -1,5 +1,5 @@
 // How a missile flies and what the shore does about it. No drawing here. Every number is invented for play.
-import { BASIC, PARTS, part, power, stageOf, LINK } from '../data/weapons.js';
+import { PARTS, basic, is, part, power, sideOf, stageOf, LINK } from '../data/weapons.js';
 import { spot, floorAt, watcher, gunners, jammed } from './land.js';
 import { touches } from './ships.js';
 // How far a build flies, flat and level, before it is too slow to hold itself up.
@@ -25,7 +25,8 @@ function farthest(b) {
 export function launch(m, build, { x, z, yaw = Math.atan2(spot(m)[2] - z, m.L - x) }) {
   return {
     m,
-    b: { ...BASIC, ...build },
+    b: { ...basic(sideOf(build)), ...build },
+    is: { eye: is('eye', build.eye), gadget: is('gadget', build.gadget) }, // what its rules are, whichever side made it
     x,
     y: 30,
     z,
@@ -50,34 +51,46 @@ export function launch(m, build, { x, z, yaw = Math.atan2(spot(m)[2] - z, m.L - 
     bait: null,
     end: null,
     seen: false,
+    mute: 0, // seconds left that no radar can hold it
     guns: null,
     path: [],
     ev: [],
     peak: 0,
   };
 }
+const JINK = 0.3; // how much of their gunfire still finds a missile that throws itself about
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function use(f) {
   if (!f.uses || f.end) return;
   f.uses--;
-  if (f.b.gadget === 'kick') {
+  if (f.is.gadget === 'kick') {
     f.kick = 2.4;
     f.ev.push('kick');
   }
-  if (f.b.gadget === 'decoy') {
+  if (f.is.gadget === 'noise') {
+    f.mute = 7;
+    f.lock = 0;
+    f.inc.forEach(i => (i.fooled = { x: f.x, y: f.y - 12, z: f.z }));
+    f.ev.push('noise');
+  }
+  if (f.is.gadget === 'decoy') {
     f.lock = 0;
     f.bait = { x: f.x, y: f.y, z: f.z, t: 3 };
     f.inc.forEach(i => (i.fooled = { x: f.x, y: f.y - 12, z: f.z }));
     f.ev.push('decoy');
   }
 }
+// Does this site give itself away by transmitting? A fake radar ashore does too: that is what it is for.
+export const loud = m => m.loud ?? !!(m.radar || m.jams || (m.dummy && m.kind === 'radar'));
+// Does it know just where its target is? A clear camera does, and an ear does if the target transmits.
+export const knows = f => part('eye', f.b.eye).clear || (!!part('eye', f.b.eye).hears && loud(f.m));
 // Where the missile thinks the target is. The old camera is well off until it gets close.
 export function guess(f) {
   const [x, y, z] = spot(f.m);
-  if (part('eye', f.b.eye).clear) return [x, y, z];
+  if (knows(f)) return [x, y, z];
   const d = Math.hypot(x - f.x, z - f.z),
-    e = Math.max(0, Math.min(1, (d - 180) / 900)) * 95;
+    e = Math.max(0, Math.min(1, (d - 180) / 900)) * (part('eye', f.b.eye).err ?? 95);
   return [
     x + e * Math.sin(f.t * 0.5 + f.ph),
     y + e * 0.12 * (1 + Math.sin(f.t * 0.8 + f.ph)),
@@ -86,7 +99,7 @@ export function guess(f) {
 }
 // Can your picture and your hands reach this missile? Jamming and distance both cut the link.
 export const linked = f =>
-  Math.hypot(f.x - f.from.x, f.z - f.from.z) < LINK && (f.b.gadget === 'link' || !jammed(f.m, f.x, f.z));
+  Math.hypot(f.x - f.from.x, f.z - f.from.z) < LINK && (f.is.gadget === 'link' || !jammed(f.m, f.x, f.z));
 // How far, how steep and which way from the missile to a site. lineTo is the one it was fired at.
 export const lineTo = f => away(f, f.m);
 export function away(f, m) {
@@ -109,8 +122,8 @@ export function step(f, dt, sx, sy, held, cmd) {
     T = lineTo(f);
   f.t += dt;
   const [gx, gy, gz] = guess(f),
-    old = !part('eye', f.b.eye).clear,
-    drift = old ? 0.07 * Math.sin(f.t * 0.9 + f.ph) : 0;
+    old = !knows(f),
+    drift = old ? (part('eye', f.b.eye).drift ?? 0.07) * Math.sin(f.t * 0.9 + f.ph) : 0;
   f.cut = !linked(f);
   if (f.cut && !cmd) f.dive = f.dived; // the dive button needs the link too
   f.dived = f.dive;
@@ -136,7 +149,7 @@ export function step(f, dt, sx, sy, held, cmd) {
     f.hold = f.y + Math.sin(f.pitch) * 8;
   } else {
     let h = f.hold;
-    if (f.b.gadget === 'hug' && f.y - G < 75) {
+    if (f.is.gadget === 'hug' && f.y - G < 75) {
       let g = 0;
       for (let k = 0; k < 6; k++)
         g = Math.max(g, floorAt(m, f.x + Math.cos(f.yaw) * k * 34, f.z + Math.sin(f.yaw) * k * 34) - k * 2);
@@ -178,8 +191,9 @@ export function step(f, dt, sx, sy, held, cmd) {
   // radar: a moment to notice you, then missiles
   const { floor: S, by } = watcher(m, f.x, f.z);
   f.floor = S;
-  f.seen = f.y > S;
-  const sly = part('frame', f.b.frame).sly || 1; // the later missiles are hard to hold on radar, and dodge by themselves
+  f.seen = f.y > S && !(f.mute > 0);
+  f.mute -= dt;
+  const sly = (part('frame', f.b.frame).sly || 1) * (part('motor', f.b.motor).sly || 1); // the later missiles are hard to hold on radar, and dodge by themselves
   f.lock = clamp(f.lock + (f.seen ? dt / (1.7 * sly) : -dt / 1.1), 0, 1);
   f.wait -= dt;
   if (by && f.lock >= 1 && f.wait <= 0 && f.fired < (by.most || 6) && (!by.twin || !busy(by, f)) && (by === m ? T : away(f, by)).d > 260) {
@@ -243,7 +257,8 @@ export function step(f, dt, sx, sy, held, cmd) {
     }
     if (!clear) continue;
     f.guns = g;
-    f.hp -= ((dt * g.guns * 0.5) / crowd(g, f) / sly) * (105 / f.v) ** 2 * (A.down > 0.85 ? 0.12 : A.down > 0.6 ? 0.5 : 1);
+    const jink = f.is.gadget === 'jink' ? JINK : 1;
+    f.hp -= ((dt * g.guns * 0.5 * jink) / crowd(g, f) / sly) * (105 / f.v) ** 2 * (A.down > 0.85 ? 0.12 : A.down > 0.6 ? 0.5 : 1);
     if (f.hp <= 0) return finish(f, 'guns');
   }
   if (!f.path.length || f.t - f.path.at(-1).t > 0.15) f.path.push({ t: f.t, x: f.x, y: f.y, z: f.z, s: S });

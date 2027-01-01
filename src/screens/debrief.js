@@ -10,7 +10,7 @@ import { orbit } from '../input.js';
 import * as A from '../audio.js';
 import { port } from './port.js';
 import { visitLab } from './lab.js';
-import { NODES, canLearn } from '../sim/research.js';
+import { nodesOf, canLearn } from '../sim/research.js';
 import { lesson } from '../teach.js';
 import { title } from './title.js';
 const TITLE = { won: 'Job done', part: 'Half the job', lost: 'They are still there' };
@@ -28,7 +28,7 @@ export const debrief = {
     keep();
     const S = ended(run);
     pick = S.find(f => f.end !== 'hit') || S[0];
-    told = NODES.some(n => canLearn(save.lab, n.id).ok) ? lesson('research') : null;
+    told = nodesOf(save.lab).some(n => canLearn(save.lab, n.id).ok) ? lesson('research') : null;
     ashore();
     draw(run);
     voice.read(told ? [...end.lines, told] : end.lines);

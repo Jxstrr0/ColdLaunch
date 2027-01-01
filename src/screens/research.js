@@ -1,7 +1,7 @@
 // The research screen: four stages of guidance down the page, and every part under the stage that opens it.
 //   openResearch(el, lab, onClose)   el is emptied and filled. lab is changed in place when something is learned.
-import { SLOTS as PART_SLOTS, PARTS } from '../data/weapons.js';
-import { NODES, node, canLearn, learn, cost } from '../sim/research.js';
+import { SLOTS as PART_SLOTS, kit } from '../data/weapons.js';
+import { nodesOf, node, canLearn, learn, cost } from '../sim/research.js';
 
 const SLOTS = { ...PART_SLOTS, ship: 'Ship' };
 export const STAGES = [
@@ -14,6 +14,8 @@ export const STAGES = [
 export const tier = p => Math.max(p.slot === 'brain' ? p.stage : 1, ...(p.needs || []).map(n => tier(node(n))));
 
 export function openResearch(el, lab, onClose, onLearn = () => {}) {
+  const NODES = nodesOf(lab),
+    brains = kit(lab.side).brain;
   // Open on the next thing you could have: affordable if there is one, or else the cheapest that nothing stands in the way of.
   const open = NODES.map(p => [p.id, canLearn(lab, p.id)]).filter(([, c]) => !c.own && !c.locked);
   let pick = (open.find(([, c]) => c.ok) || open.sort((a, b) => a[1].cost - b[1].cost)[0])?.[0] || null;
@@ -38,12 +40,12 @@ export function openResearch(el, lab, onClose, onLearn = () => {}) {
       ${c.own || p.story ? '' : `<button class="con-key red" id="rs-learn" ${c.ok ? '' : 'disabled'}>Research<small>${c.cost} data</small></button>`}`;
   }
   function draw(top = 0) {
-    const has = b => lab.own.includes(PARTS.brain[b - 1].id);
+    const has = b => lab.own.includes(brains[b - 1].id);
     el.innerHTML = `<section class="con-panel rs" aria-label="Research">
       <header><h1 class="con-plate">Research</h1><span class="con-screen rs-data"><b>${lab.data}</b> data</span><button class="con-key" id="rs-close">Done</button></header>
       <div class="rs-list">${STAGES.map(s => {
         const list = NODES.filter(p => p.slot !== 'brain' && p.slot !== 'ship' && tier(p) === s.n && (p.cost || p.slot === 'frame')),
-          brain = PARTS.brain[s.n - 1];
+          brain = brains[s.n - 1];
         return `<div class="rs-stage ${has(s.n) ? 'lit' : ''}"><div class="rs-num">${s.n}</div>
           <div class="rs-head"><h2>${s.name}</h2><p>${s.job}</p>${s.n > 1 ? tile({ ...brain, slot: 'brain' }) : ''}</div>
           <div class="rs-grid">${list.map(tile).join('')}</div></div>`;

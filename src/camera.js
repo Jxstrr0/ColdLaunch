@@ -6,6 +6,7 @@ import { $, calm, frame } from './ui.js';
 import { onLook } from './quality.js';
 import { searching } from './sim/guidance.js';
 import { set } from './settings.js';
+import { is } from './data/weapons.js';
 
 export const R = new T.WebGLRenderer({
   canvas: frame.canvas,
@@ -150,7 +151,7 @@ export function nose(f, roll) {
     hx = c * Math.cos(f.yaw),
     hy = Math.sin(f.pitch),
     hz = c * Math.sin(f.yaw),
-    j = f.b.eye === 'old' ? 0.5 : 0.12;
+    j = is('eye', f.b.eye) === 'old' ? 0.5 : 0.12;
   cam.position.set(f.x + hx * 6, f.y + hy * 6, f.z + hz * 6);
   lens(58);
   cam.lookAt(f.x + hx * 80 + jog(j), f.y + hy * 80 + jog(j), f.z + hz * 80);
