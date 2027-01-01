@@ -25,10 +25,11 @@ Changing only the paint? Skip `bake.py`. `look.py` makes quick pictures without 
 | `shore_west.py` | The six shore targets only the Western side meets, in a file of their own that loads the first time a mission has one. Same steps as `shore`. |
 | `ground.py` | The worn ground under a target, and the scorch mark after a hit. |
 | `harbour.py` | The home port: quay, breakwater, cranes, workshops, offices. |
+| `harbour_west.py` | The Western side's home port: brick and slate, a boat hall, a village. It reuses what it can from `harbour.py`, in other colours. |
 | `land.py` | The pictures the land is painted with: turf, mossy crag, stone, gravel, and hills worn into gullies by rain. |
 | `trees.py` | Pictures of scanned trees, from the side and from above, for near and far. |
 | `nature.py` | Two boulders. |
-| `pack.py` | Makes `shore.glb`, `shore_west.glb` and `harbour.glb` a good third smaller. Run it straight after `export.py` for those three, instead of `squeeze.py`. |
+| `pack.py` | Makes `shore.glb`, `shore_west.glb`, `harbour.glb` and `harbour_west.glb` a good third smaller. Run it straight after `export.py` for those four, instead of `squeeze.py`. |
 | `bake.py`, `paint.py`, `export.py` | Shared by everything. Give them the ship's file name, or `shore`. `bake.py shore --shape` stops at the bare shape. |
 | `look_plots.py` | A sheet of small pictures, one for each shore piece. Faces seen from behind come out red. |
 
@@ -83,9 +84,10 @@ West. `css/desk.css` lays them on; the colours stay in `css/console.css`, `era.c
   Both write a `-big` file as well, which only computers load.
 - `src/world/plants.js` draws trees: a flat picture that turns to face you, or within 190 m five of them set round the trunk and across
   the crown. Where each picture sits is in `CELLS` there and `TREES` in `trees.py`. Change both together.
-- `src/world/harbour.js` lays out the home port round wherever the ship is, and takes it away when she sails. `put()` places a
-  piece: metres ahead along the quay, metres inland, and a turn. The quay's front is z = 0 and the pieces face +z, the water.
-- The lit windows in `lights()` follow the rows in `rooms()` of `harbour.py`. Change both together.
+- `src/world/harbour.js` lays out the home port round wherever the ship is, and takes it away when she sails. `PORTS`
+  in it says what each side's port looks like: the hills, the trees, and where each piece stands (metres ahead along the quay,
+  metres inland, and a turn). The quay's front is z = 0 and the pieces face +z, the water.
+- The lit windows (`rooms` in `PORTS`) follow the rows in `rooms()` of `harbour.py`. Change both together.
 
 ## The cruiser and the target ships
 
