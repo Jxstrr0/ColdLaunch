@@ -355,7 +355,8 @@ export function tick(dt, clock, flights) {
     const [x, y, z] = spot(m);
     if (m.dead) {
       // It burns for a minute, so a site you have hit can be told from the sea.
-      if (v.burning > 0 && v.burning < 58.6) pyre(v, dt, x, y + 1, z, 1, Math.min(1, v.burning / 45));
+      if (v.burning > 0 && v.burning < 57.4) // the fire itself, once the blast has cleared
+        pyre(v, dt, x, y + 1, z, 1, Math.min(1, v.burning / 45));
       v.burning -= dt;
       continue;
     }

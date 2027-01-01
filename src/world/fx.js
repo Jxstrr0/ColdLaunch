@@ -24,31 +24,43 @@ const under = (x, z) => (coast ? land(coast, x, z) : -20),
 /** A plain puff of smoke, for anything that only needs one. */
 export const puff = (x, y, z, r, life, c = '#f3efe4', to = '#cfc8b8', v, grow = 2.2) => emit({ x, y, z, r, life, c, to, v, grow });
 
-// Flying bits: torn plates that start red hot, tumble, bounce, and trail smoke if they are big.
-const NB = 120,
+// Flying bits: scorched plate, bent struts and clods of earth. Dark against the fire, a few of them glowing at the edges.
+// They tumble and bounce, and the big ones trail smoke. No two are the same shape, because each is stretched its own way.
+const NB = 200,
   bits = new T.InstancedMesh(
     (() => {
-      const g = new T.BoxGeometry(1, 0.22, 0.8, 2, 1, 1),
-        p = g.attributes.position;
-      for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (p.getZ(i) > 0 ? 1 : 0.55), p.getY(i) + (p.getX(i) ? 0.22 : 0), p.getZ(i) + p.getX(i) * 0.3);
-      g.computeVertexNormals();
+      // A crumpled lump, flat enough to pass for plate when it is squashed.
+      const g = new T.BoxGeometry(1, 1, 1, 2, 1, 2),
+        p = g.attributes.position,
+        dent = (x, y, z) => 0.17 * Math.sin(x * 9.1 + y * 5.3 + z * 7.7);
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        p.setXYZ(i, x * (z > 0 ? 1 : 0.6) + dent(x, y, z), y * (x > 0 ? 0.55 : 1) + dent(z, x, y) + x * x * 0.7, z + x * 0.3 + dent(y, z, x));
+      }
       return g;
     })(),
-    new T.MeshStandardMaterial({ roughness: 0.7, side: T.DoubleSide, flatShading: true }),
+    new T.MeshStandardMaterial({ roughness: 0.85, side: T.DoubleSide, flatShading: true }),
     NB,
   ),
-  B = [...Array(NB)].map(() => ({ l: 0, c: new T.Color() }));
+  B = [...Array(NB)].map(() => ({ l: 0, c: new T.Color(), k: [1, 1, 1] })),
+  SOOT = new T.Color('#15130f'),
+  // plate, strut, lump: how long, thick and wide
+  SHAPES = [[1, 0.1, 0.75], [1.7, 0.13, 0.16], [0.8, 0.55, 0.65]];
 bits.frustumCulled = false;
 bits.castShadow = true;
 scene.add(bits);
 for (let i = 0; i < NB; i++) bits.setColorAt(i, C.set('#fff'));
 let bi = 0;
-export function chunk(x, y, z, s, c, v, hot = 0) {
+/** One piece. s: size in metres. hot: seconds or so that it glows. shape: 0 plate, 1 strut, 2 lump. */
+export function chunk(x, y, z, s, c, v, hot = 0, shape = (R() * 2) | 0) {
   const p = B[bi];
-  Object.assign(p, { x, y, z, s, l: 4.5, vx: v[0], vy: v[1], vz: v[2], r: R() * 6, w: rv(16), hot, tx: undefined, left: 0 });
+  Object.assign(p, { x, y, z, s, l: up(3.6, 5), vx: v[0], vy: v[1], vz: v[2], r: R() * 6, q: R() * 6, w: rv(18), hot, tx: undefined, left: 0 });
+  for (let i = 0; i < 3; i++) p.k[i] = SHAPES[shape][i] * up(0.7, 1.35);
   p.c.set(c);
   bi = (bi + 1) % NB;
 }
+/** The same, out of a fire, so it is scorched nearly black. */
+const scrap = (x, y, z, s, c, v, hot, shape) => chunk(x, y, z, s, C.set(c).lerp(SOOT, up(0.6, 0.92)), v, hot, shape);
 
 const FIRE = { film: 'burst', c: '#4a423b', to: '#6d665d', cover: 0.95, spin: 0.25 };
 /**
@@ -64,22 +76,35 @@ export function blast(x, y, z, k = 1, cols = ['#8a887a', '#66704f', '#b8321f']) 
   flash(x, y, z, 34 * k, 0.16, '#ffd9a0', 5);
   flash(x, y, z, 15 * k, 0.5, '#ff9a4a', 2.5);
   lamp(x, y + 3 * k, z, 9, 60 * k, 1.1);
-  // The fireball: a big one, another that boils up out of it to one side, and smaller ones of every size that catch after.
   const way = R() * 6.28,
-    floor = low ? g : -999;
-  emit({ ...FIRE, x, y: y + 2.5 * k, z, r: 8.5 * k, grow: 0.75, life: 1.7 + 0.35 * k, heat: 1.2, rise: 3.5 * k, turn: rv(0.7), floor });
-  emit({ ...FIRE, x: x + Math.cos(way) * 3 * k, y: y + 6 * k, z: z + Math.sin(way) * 3 * k, v: [Math.cos(way) * 7 * k, 9 * k, Math.sin(way) * 7 * k], r: 6.6 * k, grow: 0.95, life: 1.8 + 0.3 * k, heat: 1.15, rise: 5 * k, drag: 1.5, wait: 0.07, turn: rv(1), floor });
-  for (let i = 0; i < n(5.5 * lots * Math.min(1.3, k)); i++) {
-    const a = way + 1 + i * 2.4 + rv(0.9),
-      q = R(),
-      d = (2.5 + q * 7) * k;
-    emit({ ...FIRE, x: x + Math.cos(a) * d, y: y + up(-1, 5) * k, z: z + Math.sin(a) * d, v: [Math.cos(a) * (7 + q * 9) * k, up(2, 14) * k, Math.sin(a) * (7 + q * 9) * k], r: (5.6 - q * 3.2) * k * up(0.85, 1.15), grow: up(0.6, 1), life: up(1, 2.2), heat: up(0.9, 1.1), rise: up(2, 5) * k, drag: 2.2, wait: q * 0.16 + R() * 0.14, turn: rv(3), floor });
+    floor = low ? g : -999,
+    whole = low && smoke.has.blaze;
+  if (whole) {
+    lamp(x, y + 10 * k, z, 6.5, 75 * k, 2.3); // it burns for longer than the small ones, and lights the ground all the while
+    // The whole of it in one piece, filmed from a real one worked out in 3D, with a few smaller balls rolling about its foot for depth.
+    emit({ film: 'blaze', up: true, c: '#37302a', to: '#565049', cover: 0.97, x, y: g - 0.5, z, r: 15.5 * k * up(0.93, 1.07), lean: rv(0.16), grow: 0.14, life: 3.8 + 0.5 * k, heat: 1.1, rise: 0.5 * k, drag: 1, floor: g });
+    for (let i = 0; i < n(3.4 * lots * Math.min(1.5, k)); i++) {
+      const a = way + i * 2.1 + rv(0.8),
+        d = up(3, 6) * k;
+      emit({ ...FIRE, x: x + Math.cos(a) * d, y: g + up(1.5, 3) * k, z: z + Math.sin(a) * d, v: [Math.cos(a) * 13 * k, up(1, 6) * k, Math.sin(a) * 13 * k], r: up(2.2, 3.4) * k, grow: up(0.7, 1), life: up(2, 2.6), heat: up(1.1, 1.25), cover: 0.7, rise: up(3, 6) * k, drag: 2.2, wait: R() * 0.12, turn: rv(3), floor });
+    }
+  } else {
+    // The fireball: a big one, another that boils up out of it to one side, and smaller ones of every size that catch after.
+    emit({ ...FIRE, x, y: y + 2.5 * k, z, r: 8.5 * k, grow: 0.75, life: 1.7 + 0.35 * k, heat: 1.2, rise: 3.5 * k, turn: rv(0.7), floor });
+    emit({ ...FIRE, x: x + Math.cos(way) * 3 * k, y: y + 6 * k, z: z + Math.sin(way) * 3 * k, v: [Math.cos(way) * 7 * k, 9 * k, Math.sin(way) * 7 * k], r: 6.6 * k, grow: 0.95, life: 1.8 + 0.3 * k, heat: 1.15, rise: 5 * k, drag: 1.5, wait: 0.07, turn: rv(1), floor });
+    for (let i = 0; i < n(5.5 * lots * Math.min(1.3, k)); i++) {
+      const a = way + 1 + i * 2.4 + rv(0.9),
+        q = R(),
+        d = (2.5 + q * 7) * k;
+      emit({ ...FIRE, x: x + Math.cos(a) * d, y: y + up(-1, 5) * k, z: z + Math.sin(a) * d, v: [Math.cos(a) * (7 + q * 9) * k, up(2, 14) * k, Math.sin(a) * (7 + q * 9) * k], r: (5.6 - q * 3.2) * k * up(0.85, 1.15), grow: up(0.6, 1), life: up(1, 2.2), heat: up(0.9, 1.1), rise: up(2, 5) * k, drag: 2.2, wait: q * 0.16 + R() * 0.14, turn: rv(3), floor });
+    }
   }
-  // The cloud it leaves: a stem that is drawn up, and a head that rolls out on top of it.
+  // The cloud it leaves: a stem that is drawn up, and a head that rolls out on top of it. Behind a whole one it only
+  // takes over as that thins, so it is as wide from the start.
   for (let i = 0; i < n(6 * lots * k); i++) {
     const h = i / (6 * lots * k),
-      out = h > 0.6 ? 9 : 5;
-    emit({ x: x + rv(out * k), y: y + (2 + h * 12) * k, z: z + rv(out * k), v: [rv(out * 1.3 * k), (6 + h * 13) * k, rv(out * 1.3 * k)], r: up(3, 4.2) * (1 + h * 0.45) * k, grow: 1.5, life: up(3.8, 6.4), c: '#25211e', to: '#6a655e', cover: 0.8, rise: 2.6 * k, drag: 1, wait: 0.6 + h * 0.5 + R() * 0.4, floor });
+      out = whole ? 15 : h > 0.6 ? 9 : 5;
+    emit({ x: x + rv(out * k), y: y + (whole ? 9 + h * 15 : 2 + h * 12) * k, z: z + rv(out * k), v: [rv(out * 1.3 * k), (6 + h * (whole ? 4 : 13)) * k, rv(out * 1.3 * k)], r: up(3, 4.2) * (1 + h * 0.45) * (whole ? 1.5 : 1) * k, grow: 1.5, life: up(3.8, 6.4), c: '#25211e', to: '#6a655e', cover: whole ? 0.6 : 0.8, rise: 2.6 * k, drag: 1, wait: (whole ? 2.2 : 0.6) + h * 0.5 + R() * 0.4, floor });
   }
   if (low && sea) splash(x, z, 0.8 + k * 0.5, true);
   else if (low) {
@@ -107,13 +132,25 @@ export function blast(x, y, z, k = 1, cols = ['#8a887a', '#66704f', '#b8321f']) 
       s = up(22, 78) * Math.sqrt(k);
     spark(x, y, z, [Math.cos(a) * Math.cos(e) * s, Math.sin(e) * s, Math.sin(a) * Math.cos(e) * s], up(0.5, 1.7), up(0.08, 0.2) * Math.sqrt(k), R() < 0.3 ? '#ffcf80' : '#ff8a2c', 2.6);
   }
-  for (let i = 0; i < 18 * Math.min(1.6, k); i++)
-    chunk(x + rv(3 * k), y + R() * 2 * k, z + rv(3 * k), up(0.35, 1.7) * Math.min(k, 1.5), cols[i % cols.length], [rv(66 * Math.sqrt(k)), up(9, 46) * Math.sqrt(k), rv(66 * Math.sqrt(k))], R() < 0.5 ? up(0.6, 1.6) : 0);
+  // What was standing there: mostly small, thrown up and out in a cone, fastest at the top.
+  for (let i = 0; i < 26 * lots * Math.min(1.7, k); i++) {
+    const a = R() * 6.28,
+      e = up(0.25, 1.45),
+      s = up(16, 62) * Math.sqrt(k);
+    scrap(x + rv(4 * k), y + R() * 2 * k, z + rv(4 * k), (0.25 + 1.1 * R() ** 3) * Math.min(k, 1.5), cols[i % cols.length], [Math.cos(a) * Math.cos(e) * s, Math.sin(e) * s, Math.sin(a) * Math.cos(e) * s], R() < 0.3 ? up(0.4, 1.4) : 0);
+  }
+  // and the ground it stood on, in clods
+  if (low && !sea)
+    for (let i = 0; i < 22 * lots * Math.min(1.6, k); i++) {
+      const a = R() * 6.28,
+        s = up(5, 24) * Math.sqrt(k);
+      chunk(x + Math.cos(a) * 3 * k, g + 0.5, z + Math.sin(a) * 3 * k, (0.2 + 0.7 * R() ** 2) * Math.min(k, 1.5), i % 3 ? '#4a3f30' : '#6a5d47', [Math.cos(a) * s, up(14, 40) * Math.sqrt(k), Math.sin(a) * s], 0, 2);
+    }
   // A few big burning pieces go high, each drawing its own arc of smoke.
   for (let i = 0; i < n(3 * k); i++) {
     const a = way + i * 2.1 + rv(0.8),
-      s = up(16, 38) * Math.sqrt(k);
-    chunk(x, y + 2 * k, z, up(1.3, 1.9) * Math.min(k, 1.4), cols[cols.length - 1], [Math.cos(a) * s, up(26, 46) * Math.sqrt(k), Math.sin(a) * s], up(2, 3));
+      s = up(24, 50) * Math.sqrt(k);
+    scrap(x, y + 2 * k, z, up(1.1, 1.7) * Math.min(k, 1.4), cols[0], [Math.cos(a) * s, up(18, 38) * Math.sqrt(k), Math.sin(a) * s], up(2, 3));
   }
 }
 /**
@@ -153,7 +190,7 @@ export function shock(at, cam) {
   }
   for (let i = 0; i < 16; i++) {
     [x, y, z] = put(up(8, 20), up(6, 14), up(-2, 5));
-    if (i < 5) chunk(x, y, z, up(0.25, 0.7), i % 2 ? '#7f8f90' : '#7c3f2e', go(up(14, 40), up(4, 18)), up(0.6, 1.5));
+    if (i < 5) scrap(x, y, z, up(0.25, 0.7), i % 2 ? '#7f8f90' : '#7c3f2e', go(up(14, 40), up(4, 18)), up(0.6, 1.5));
     else spark(x, y, z, go(up(20, 55), up(-4, 16)), up(0.4, 1), 0.07);
   }
 }
@@ -176,7 +213,7 @@ export function burst(x, y, z, v, k = 1, cols) {
       s = up(52, 70) * Math.sqrt(k);
     spark(x, y, z, [Math.cos(a) * Math.cos(e) * s + v[0] * 0.25, Math.sin(e) * s, Math.sin(a) * Math.cos(e) * s + v[2] * 0.25], up(0.35, 0.8), 0.13, i % 3 ? '#ffb055' : '#ffe0a0', 2.4);
   }
-  for (let i = 0; i < 12; i++) chunk(x, y, z, up(0.4, 1.3) * k, cols[i % cols.length], [v[0] * up(0.2, 0.6) + rv(44), up(0, 26), v[2] * up(0.2, 0.6) + rv(44)], i < 4 ? up(2, 3) : R() * 1.2);
+  for (let i = 0; i < 12; i++) scrap(x, y, z, up(0.4, 1.3) * k, cols[i % cols.length], [v[0] * up(0.2, 0.6) + rv(44), up(0, 26), v[2] * up(0.2, 0.6) + rv(44)], i < 4 ? up(2, 3) : R() * 1.2);
 }
 /** A small sharp burst in the air, as a gun's shell makes: a wink of fire and a dark ball of smoke. */
 export function flak(x, y, z, k = 1) {
@@ -403,12 +440,12 @@ export function tick(dt, clock, flights, cam, high) {
         });
       p.hot -= dt * 0.8;
       O.position.set(p.x, p.y, p.z);
-      O.rotation.set(p.r, p.r * 0.7, p.r * 0.4);
-      O.scale.setScalar(Math.max(0, p.s * Math.min(1, p.l)));
-      const e = Math.max(0, p.hot);
+      O.rotation.set(p.r, p.r * 0.7 + p.q, p.r * 0.4);
+      O.scale.set(...p.k).multiplyScalar(Math.max(0, p.s * Math.min(1, p.l)));
+      const e = Math.min(1, Math.max(0, p.hot));
       C.copy(p.c);
-      C.r += e * 4;
-      C.g += e * e * 1.3;
+      C.r += e * 1.1;
+      C.g += e * e * 0.26;
       bits.setColorAt(i, C);
     } else O.scale.setScalar(0);
     O.updateMatrix();

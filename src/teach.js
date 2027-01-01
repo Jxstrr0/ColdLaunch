@@ -8,6 +8,7 @@ import { covers } from './sim/cover.js';
 import { reach, lineTo } from './sim/flight.js';
 import { range } from './sim/mission.js';
 import { stageOf } from './data/weapons.js';
+import { puzzle } from './ui/why.js';
 
 // The key each one is about.
 const KEY = {
@@ -20,6 +21,7 @@ const KEY = {
   way: '#way',
   wait: '#fast',
   pack: '#ch-n',
+  why: '.ms-hatches .why',
 };
 // Never played before: the first mission goes straight to sea.
 export const newcomer = () => !save.flown && !save.story.at;
@@ -46,6 +48,7 @@ export function hear(e, run) {
 export function look(run, f, station) {
   if (f && !f.end && f.stage === 1 && !f.dive && lineTo(f).flat < 420) teach('dive');
   if (station !== 'missiles') return;
+  if (run.hatches.some(h => puzzle(run, h))) teach('why');
   const h = run.hatches[game.hatch],
     ready = h.state === 'ready' && reach(h.b) > range(run, game.target) + 40;
   if (ready && newcomer()) teach('fire');

@@ -13,6 +13,7 @@ import { inp, thumb, dive, extra } from './input.js';
 import * as show from './show.js';
 import * as radio from './radio.js';
 import { stage } from './stage.js';
+import * as score from './score.js';
 import { frame } from './ui.js';
 import { set, onSet } from './settings.js';
 import { open } from './story.js';
@@ -35,6 +36,7 @@ let t = 0,
   acc = 0,
   last = 0;
 export function tick(dt) {
+  score.frame(dt);
   const real = dt,
     { reel } = stage;
   if (game.held) dt *= stage.pace; // the menu is up: the same picture, standing still

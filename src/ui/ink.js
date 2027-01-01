@@ -10,6 +10,7 @@ const INKS = {
     mine: '#fff1d0',
     own: '#9fe0cf', // the ship on the plot
     friend: '#9fd6c4',
+    advice: '#9fd6c4', // the line that would have worked
     dead: '#a9762f',
     glass: '#190f07',
     tube: '#41260e',
@@ -36,6 +37,7 @@ const INKS = {
     mine: '#8ec5ff',
     own: '#8ec5ff',
     friend: '#8ec5ff',
+    advice: '#fffdf4',
     dead: '#87857c',
     glass: '#111211',
     tube: '#34342f',

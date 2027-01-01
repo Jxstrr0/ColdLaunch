@@ -4,7 +4,8 @@ import { result } from '../sim/mission.js';
 import { game, save, keep, go } from '../game.js';
 import * as voice from '../voice.js';
 import { $, sheet, on, ashore, talk } from '../ui.js';
-import { WHY, side, verdict } from '../charts.js';
+import { side } from '../charts.js';
+import { whySlip } from '../ui/why.js';
 import { aroundShip } from '../camera.js';
 import { orbit } from '../input.js';
 import * as A from '../audio.js';
@@ -56,8 +57,8 @@ function draw(run) {
       <span>Learned from ${S.length} ${S.length === 1 ? 'missile' : 'missiles'}</span><b>${data} data</b></div>
     ${
       S.length
-        ? `<div class="row shots">${S.map(f => `<button class="con-key${f === pick ? ' on' : ''}" data-n="${f.n}">${f.n}. ${f.end === 'hit' ? 'Hit' : 'Lost'}<small>${f.m.name}</small></button>`).join('')}</div>
-      <p class="slip"><b>${WHY[pick.end][0]}.</b> ${verdict(pick)}</p>
+        ? `<div class="row shots">${S.map(f => `<button class="con-key${f === pick ? ' on' : ''}" data-n="${f.n}">${f.n}. ${f.why.short}<small>${f.m.name}</small></button>`).join('')}</div>
+      ${whySlip(pick, true)}
       ${kept(run, pick) && pick !== star ? '<button class="con-key" id="again">Watch this one</button>' : ''}
       <div class="con-screen chart"><canvas id="chart" role="img" aria-label="Side view of this missile's flight"></canvas></div>`
         : `<p class="slip">${run.shots.length ? 'What you fired was still on its way.' : 'No missiles were fired.'}</p>`
@@ -72,7 +73,7 @@ function draw(run) {
     $('#sheet .body').scrollTop = at;
   });
   on('#watch', () => watch(star, 'Your best hit'));
-  on('#again', () => watch(pick, WHY[pick.end][0]));
+  on('#again', () => watch(pick, pick.why.title));
   on('#research', () => visitLab(() => (ashore(), draw(run))));
   on('#next', () => go(game.replay ? title : port));
 }
