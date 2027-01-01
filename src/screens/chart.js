@@ -64,6 +64,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
     S = 2;
   let W, H, x0, mid, k, near = false;
   function fit() {
+    if (!map.clientWidth) return; // the menu is over it. The observer below comes back to it
     W = map.clientWidth;
     H = map.clientHeight;
     for (const c of [map, side]) (c.width = c.clientWidth * R), (c.height = c.clientHeight * R);
@@ -248,6 +249,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
   }
 
   function draw() {
+    if (!W) return;
     drawMap();
     const { D, seen } = drawSide(),
       short = D > far;

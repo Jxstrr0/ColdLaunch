@@ -1,6 +1,6 @@
 /* A replay (src/reel.js) or the camera (src/photo.js) has the window: everything that is usually written over it is put away. */
 #frame.filming :is(#over, #status, #radio, #looks, #tv) { display: none; }
-#frame.photo #window canvas#c { cursor: grab; }
+#frame.photo #window canvas#c { cursor: grab; filter: var(--film, none) !important; }
 #frame.photo #window canvas#c:active { cursor: grabbing; }
 /* What will be in the picture. The rest of the window is dimmed. */
 #crop { position: absolute; inset: 0; margin: auto; box-shadow: 0 0 0 200vmax #0b0f12b8; pointer-events: none; z-index: 2; }

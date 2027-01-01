@@ -1,7 +1,7 @@
 // Stopping the clock: the Menu plate, or Escape. The world holds still beside it. Your orders, the settings, and the way out.
 import { makeGauges } from '../ui/gauges.js';
 import { game, screen, go } from '../game.js';
-import { $, frame, on, onMenu } from '../ui.js';
+import { $, frame, on, onMenu, late } from '../ui.js';
 import { letGo } from '../input.js';
 import * as A from '../audio.js';
 import { turnHome } from '../sim/mission.js';
@@ -56,7 +56,7 @@ function first() {
   box.firstChild.after(gauges);
   on('#mn-on', close, box);
   on('#mn-set', () => settings(frame.menu(' '), first), box);
-  on('#mn-photo', () => import('../photo.js').then(q => q.openPhoto(first)), box);
+  on('#mn-photo', () => late($('#mn-photo'), import('../photo.js'), q => q.openPhoto(first)), box);
   on('#mn-how', () => on('#mn-back', first, frame.menu(`<div class="body">${howTo()}</div><div class="keys"><button class="con-key red" id="mn-back">Back</button></div>`)), box);
   const leave = to => () => (close(), frame.plan(false), $('#plan').replaceChildren(), go(to)),
     ask = '<b>Give up this patrol?</b><small>Press again</small>';

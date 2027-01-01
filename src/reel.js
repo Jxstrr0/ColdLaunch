@@ -10,10 +10,12 @@ import * as show from './show.js';
 import * as voice from './voice.js';
 import { land, floorAt, spot } from './sim/land.js';
 import { LAUNCH } from './sim/mission.js';
+import { asAt } from './sim/damage.js';
 import { part } from './data/weapons.js';
 import { stage } from './stage.js';
 import { game } from './game.js';
 import { frame, on, km } from './ui.js';
+import { makeGauges } from './ui/gauges.js';
 import { cam, feel, jog, lens, mix, onTarget } from './camera.js';
 import { calm } from './settings.js';
 import { tapeOf, flightAt, shipAt, moverAt, stood, flown } from './tape.js';
@@ -24,6 +26,7 @@ const V = new Vector3(),
   AT = new Vector3(),
   clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   ease = k => ((k = clamp(k, 0, 1)), k * k * (3 - 2 * k));
+const gauges = makeGauges(); // for the bare steel on a tall card
 let R = null; // the replay on show
 
 export function play(run, f, { title, done }) {
@@ -42,7 +45,7 @@ export function play(run, f, { title, done }) {
     ship: { ...run.ship },
   }; // prettier-ignore
   // She is as she was, and nothing that was coming at her just now belongs in the picture.
-  R.world = Object.assign(Object.create(run), { ship: R.ship, threats: [], shells: [], wet: null });
+  R.world = Object.assign(Object.create(run), { ship: R.ship, threats: [], shells: [], wet: null, ...asAt(run, log.launch?.t ?? log.rows[0][0]) });
   R.cuts = cuts();
   game.held = true;
   voice.hush();
@@ -320,6 +323,7 @@ function card() {
       <div class="row"><button class="con-key" id="rl-next"></button><button class="con-key" id="rl-angle">Other angle</button></div></div>
     <div class="keys"><button class="con-key" id="rl-photo">Photo</button><button class="con-key red" id="rl-back">Back</button></div>`,
   );
+  box.firstChild.after(gauges);
   on('#rl-next', () => go(R.cut < R.cuts.length - 1 ? R.cut + 1 : 0), box);
   on('#rl-angle', () => ((R.angle = (R.angle + 1) % 3), R.cut === R.cuts.length - 1 && go(R.cut)), box);
   on('#rl-photo', () => openPhoto(() => (card(), cue())), box);

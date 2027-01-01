@@ -14,8 +14,7 @@ const FIRES = 3, // the most that burn at once. The newest do
   B = new T.Vector3(),
   spots = new WeakMap(); // a hit -> where on her it is, in her own terms
 let seen = null, // the run.damage on show
-  rafts = null,
-  gone = 0; // seconds since she was lost
+  rafts = null;
 
 // Find where on the real model it landed: shells come down at a slant, missiles come in level from the side.
 function spotOf(h) {
@@ -45,17 +44,17 @@ export function tick(dt, run, clock) {
   if (D !== seen) {
     // another mission, or the same one again
     seen = D;
-    gone = 0;
+    D.gone ??= 0; // seconds since she was lost
     if (rafts?.boats) scene.remove(...rafts.boats);
     rafts = null;
   }
   const big = (kit.long || 72) / 72,
     show = D.hits.slice(-MOST),
     lost = D.lost !== null && !D.home;
-  const was = gone;
-  if (lost) gone += dt;
-  const sink = 1 - Math.exp(-gone / 14); // she settles, and stays there
-  if (D.home) gone = Math.min(gone, 5); // pumped out alongside, but still low in the water
+  const was = D.gone;
+  if (lost) D.gone += dt;
+  const sink = 1 - Math.exp(-D.gone / 14); // she settles, and stays there
+  if (D.home) D.gone = Math.min(D.gone, 5); // pumped out alongside, but still low in the water
   hurt.lean = D.home ? D.lean * 0.4 : D.lean;
   hurt.down = sink * 2.4 * big ** 0.6;
   hurt.nose = sink * 0.028;
@@ -76,11 +75,11 @@ export function tick(dt, run, clock) {
   if (worst && show.indexOf(worst) < show.length - FIRES) burn(worst, lost ? 1 : 0, true, dt, big);
   // The fire finds her fuel, and later on, with the rafts well clear, what is left in the hatches.
   if (lost) for (const [i, t] of [1.6, 7.5].entries())
-    if (was < t && gone >= t) {
+    if (was < t && D.gone >= t) {
       const at = woundAt(show.at(-1 - i) || show.at(-1));
       flareUp(at.x, at.y + 1, at.z, (0.6 + i * 0.3) * Math.sqrt(big));
     }
-  if (lost && gone > 2.5) {
+  if (lost && D.gone > 2.5) {
     rafts ||= { m: { heading: 0, hull: { wide: kit.wide || 12 } }, down: 1, boats: null };
     rafts.m.heading = run.ship.heading;
     lower(rafts, dt, clock, run.ship.x, run.ship.z);

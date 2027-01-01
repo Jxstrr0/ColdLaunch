@@ -131,7 +131,7 @@ export const bridge = {
     t += dt;
     // A hand-flown missile that ends in front of you gets its moment, and then the reason why.
     if (frame.now === 'fly' && game.f?.end) return (pilot.tick(game.f), go(after, game.f));
-    if (game.f?.end) game.f = null;
+    if (game.f?.end) ((game.f = null), change()); // at once, or you would see the ship through its eye for a moment
     if (salvo && !run.launches.length) landed();
     guide.tick(game.f);
     if (game.f) (hud.tick(game.f), pilot.tick(game.f));
