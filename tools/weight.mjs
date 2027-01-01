@@ -1,5 +1,5 @@
 // How heavy the game is: what it downloads, what it holds in graphics memory, and what each kind of scene asks for.
-// node tools/weight.mjs [load | scenes | all] [missions, such as 1,3,far] [look: light, easy, high or full]
+// node tools/weight.mjs [load | scenes | all] [missions, such as 1,3,w5,far] [look: light, easy, high or full]
 // There is no phone here. Triangles, draws, bytes and memory are exact. "paint" is the time a processor takes to draw the
 // scene without a graphics chip, so only compare one scene with another, or before with after. "first" is
 // the first frame, and "new paints" is how many shaders it had to stop for: ideally none after the start.
@@ -45,10 +45,17 @@ async function board(m) {
     W.setWeather({ light: 'storm', sea: 'heavy' }, 0);
     show.open(G.run);
   } else {
-    GAME.save.story.at = m - 1;
+    const west = m[0] === 'w';
+    if (west) (await import('/src/game.js')).play('blue');
+    GAME.save.story.at = m.replace('w', '') - 1;
+    const was = G.run;
     GAME.go(GAME.screens.port);
+    for (let i = 0; i < 9 && G.run === was; i++) {
+      document.querySelector('#next')?.click(); // past the card that opens an act
+      await new Promise(done => setTimeout(done, 400));
+    }
   }
-  await W.shoreReady;
+  await (await import('/src/world/coast.js')).full();
   await W.loadMissile();
   await new Promise(done => setTimeout(done, 1000)); // models are handed over a picture at a time
   G.paused = false;
