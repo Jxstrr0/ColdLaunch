@@ -3,6 +3,7 @@ import { createRequire } from 'module';
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
+import zlib from 'zlib';
 const { chromium } = createRequire(import.meta.url)('playwright'),
   root = path.resolve(import.meta.dirname, '..'),
   TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' };
@@ -17,7 +18,11 @@ const srv = http
     const at = q.url.split('?')[0],
       f = path.join(root, at === '/' ? 'index.html' : at);
     if (!fs.existsSync(f)) return r.writeHead(404).end();
-    r.writeHead(200, { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream', 'content-security-policy': RULES }).end(fs.readFileSync(f));
+    // GitHub Pages sends scripts, styles and models squeezed, and pictures and sounds as they are.
+    const kind = f.split('.').pop(),
+      small = /^(html|js|css|json|glb|webmanifest)$/.test(kind),
+      body = fs.readFileSync(f);
+    r.writeHead(200, { 'content-type': TYPES[kind] || 'application/octet-stream', 'content-security-policy': RULES, ...(small && { 'content-encoding': 'gzip' }) }).end(small ? zlib.gzipSync(body, { level: 6 }) : body);
   })
   .listen(0);
 const b = await chromium.launch({
