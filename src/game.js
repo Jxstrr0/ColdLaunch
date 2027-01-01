@@ -56,7 +56,9 @@ export const loadFor = (ship, far = 0) => {
     best = own.includes(route.id) ? { frame: long.id, brain: route.id } : {};
   return all.map((h, i) => {
     const b = { ...basic(side), ...(h.long ? best : {}), ...was[i], motor: h.long ? was[i]?.motor || K.motor[1].id : K.motor[0].id };
-    if (!h[giant.hatch] || !own.includes(pack.id) || reach(b) >= far) return b;
+    // A hatch made for the biggest missile gets it, unless you have put one that talks in there yourself.
+    const keep = h.big ? was[i]?.brain === pack.id : reach(b) >= far;
+    if (!h[giant.hatch] || !own.includes(pack.id) || keep) return b;
     const big = { ...b, frame: giant.id, brain: pack.id, motor: K.motor[1].id },
       eyes = K.eye.map(e => ({ ...big, eye: e.id })).filter(q => own.includes(q.eye) && !faults(q).length && reach(q) >= far);
     return eyes.at(-1) || big;
