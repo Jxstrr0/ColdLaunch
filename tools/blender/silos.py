@@ -485,7 +485,7 @@ def bottom_row(a, side):
         q[(rim < .07) & (rim > .035)] = black
         for cx in (.11, .89):
             for cy in (.11, .89): q[np.hypot(x - cx, y - cy) < .045] = .3
-        gone = (fuzz(k // 2) * .55 + fuzz(9) * .45 > .66)[..., None]
+        gone = (fuzz(k // 2) * .55 + fuzz(9) * .45 > .76)[..., None]
         q = q * (1 - ink[..., None]) + black * ink[..., None]
         q = np.where(gone, paper * (.9 if side == 'red' else 1.3), q) * (.72 + .36 * fuzz(6)[..., None])
         if side == 'red': s = np.clip((fuzz(5) * .6 + fuzz(20) * .4 - .55) * 4, 0, .8)[..., None] * np.clip(1.2 - rim * 5, .2, 1)[..., None]; q = q * (1 - s) + np.array([.36, .2, .11]) * s
