@@ -1,6 +1,5 @@
 // How to play, told by the crew. Each line is said once ever, the first time it matters. src/teach.js decides when.
-// They have no recordings, so they are marked quiet.
-const line = who => say => ({ who, say, quiet: true }), v = line('captain'), d = line('radar'), z = line('engineer');
+const line = who => say => ({ who, say }), v = line('captain'), d = line('radar'), z = line('engineer');
 export const lessons = {
   fire: v('I sail, you shoot. Gannet Head is in reach. Press Fire.'),
   dive: v('Nearly there. Now press Dive.'),

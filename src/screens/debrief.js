@@ -31,7 +31,7 @@ export const debrief = {
     told = NODES.some(n => canLearn(save.lab, n.id).ok) ? lesson('research') : null;
     ashore();
     draw(run);
-    voice.read(end.lines);
+    voice.read(told ? [...end.lines, told] : end.lines);
     A.weather('calm', run.mission.light); // alongside again
     A.print();
   },
