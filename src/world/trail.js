@@ -217,12 +217,13 @@ export function lay(s, x, y, z, back, like, size = 1) {
   // A jump means it is another missile, or another time, so it is another trail.
   if (t && (t.gone || Math.hypot(x - t.tip.x, y - t.tip.y, z - t.tip.z) > 80)) t = null;
   if (!t) {
-    t = s.smoke = { beads: [], tip: null, run: 0, seed: Math.random() * 99, live: true, tidy: 0.5 };
+    t = s.smoke = { beads: [], tip: null, run: 0, seed: Math.random() * 99, live: true, over: 0, tidy: 0.5 };
     trails.push(t);
   }
   const was = t.beads.at(-1),
     tip = { x, y, z, vx: back[0], vy: back[1], vz: back[2], t: 0, size, like, run: t.run, in: t.run / 7, ox: x, oy: y, oz: z };
   t.live = true;
+  t.over = 0;
   if (!was) t.beads.push({ ...tip });
   else {
     const far = Math.hypot(x - was.x, y - was.y, z - was.z),
@@ -254,6 +255,10 @@ function write(b, t, nx, ny, nz) {
     { like, size } = b,
     k = b.t / like.life,
     R = (like.r + (like.wide - like.r) * (1 - Math.exp(-b.t / like.soon)) + like.wide * 0.35 * k) * size * (1 + Math.min(1, b.t) * (0.2 * Math.sin(b.run * 0.19 + t.seed) + 0.16 * Math.sin(b.run * 0.43 - t.seed * 2)));
+  // Thin right behind the nozzle. Once the engine has stopped, the end it leaves hanging frays away to nothing.
+  const since = Math.max(0, t.tip.run - b.run),
+    hot = like.hot ? 0.04 : 0.3,
+    fresh = (hot + Math.min(1, (since / (like.hot ? 9 : 2)) ** 1.5)) * (1 - t.over) + (hot + 1) * Math.min(1, since / 14) ** 1.5 * t.over;
   C.copy(tint(like.c)).lerp(tint(like.to), Math.min(1, k * 1.8));
   data[o] = b.x;
   data[o + 1] = b.y;
@@ -264,7 +269,7 @@ function write(b, t, nx, ny, nz) {
   data[o + 6] = nz;
   data[o + 7] = Math.min(1, (like.torn || 0) + k);
   // The same smoke in a wider pipe is thinner. Written as how much there is across it, so the numbers in plume.js mean what you see.
-  data[o + 8] = k >= 1 ? 0 : ((like.thick * (1 - k ** 2) ** 1.5) / R) * Math.min(1, b.in) * (t.live ? (like.hot ? 0.04 : 0.3) + Math.min(1, ((t.tip.run - b.run) / (like.hot ? 9 : 2)) ** 1.5) : 1);
+  data[o + 8] = k >= 1 ? 0 : ((like.thick * (1 - k ** 2) ** 1.5) / R) * Math.min(1, b.in) * fresh;
   data[o + 9] = (b.ox * 0.06) / size;
   data[o + 10] = like.hot ? like.hot * Math.exp(-b.t * 8 - (t.tip.run - b.run) * 0.17) : 0;
   data[o + 11] = (b.oy * 0.06) / size;
@@ -323,6 +328,7 @@ export function tick(dt, cam, clock, high) {
   // The furthest first. Each is drawn from both its ends towards the spot nearest you, so that near smoke always covers far smoke.
   const d = q => Math.hypot(q.x - e.x, q.y - e.y, q.z - e.z);
   for (const t of trails) {
+    if (!t.live) t.over = Math.min(1, t.over + dt / 0.7);
     t.list = t.live ? [...t.beads, t.tip] : t.beads;
     t.d = Infinity;
     t.list.forEach((b, i) => d(b) < t.d && ((t.d = d(b)), (t.near = i)));
