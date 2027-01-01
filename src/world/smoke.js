@@ -221,6 +221,8 @@ export function emit(o) {
 const lamps = [];
 /** A light for life seconds, dying away. life 0 is for this frame only, for an engine that calls every frame. */
 export const lamp = (x, y, z, power, reach, life = 0, c = '#ff9a45') => lamps.push({ x, y, z, power, reach, life, t: 0, c: tint(c) });
+/** How much a fire lights up what is round it: nearly all of it at night, and little by day, when the sky drowns it. */
+export const byNight = () => 1 - 0.96 * Math.min(1, U.over.value.g / 0.6);
 /** The brightest few after each tick, strongest first: { x, y, z, now, reach, c }. */
 export let bright = [];
 
