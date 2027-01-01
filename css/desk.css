@@ -1,0 +1,54 @@
+/* What the consoles are made of. The pictures in assets/desk/ are modelled and lit in Blender by tools/blender/desk.py. Most are only
+   light and dark, see-through elsewhere, so they go over whatever colour a piece has: console.css, era.css and west.css still pick those.
+   They are laid on with border-image, which keeps the corners whole at any size and stays put when a key's background changes.
+   "0 fill / 0 / 3px" means: the whole picture, once, reaching 3px outside the piece. */
+:root {
+  --finish: url(../assets/desk/hammered.webp);
+  --wear: url(../assets/desk/wear-red.webp);
+  --cap-shape: url(../assets/desk/key.webp) 36 fill / 18px;
+}
+[data-era='2'] { --finish: url(../assets/desk/enamel.webp); --wear: none; }
+[data-era='3'] { --finish: url(../assets/desk/wrinkle.webp); --wear: none; --cap-shape: url(../assets/desk/flat.webp) 24 fill / 12px; }
+#frame[data-side='blue'][data-era='1'] { --wear: url(../assets/desk/wear-blue.webp); }
+
+/* Painted steel under a lamp, with a folded rim and a screw in each corner. */
+.con-panel {
+  border: 0 solid;
+  border-image: url(../assets/desk/edge.webp) 44 / 22px;
+  background:
+    radial-gradient(130% 75% at 32% -8%, #ffffff3c, #fff0 62%),
+    linear-gradient(#0000 45%, #00000052),
+    var(--wear) 40% 0/620px,
+    var(--finish) 0 0/320px,
+    var(--paint);
+  background-blend-mode: normal, normal, normal, hard-light, normal;
+  box-shadow: 0 3px 10px #0009;
+}
+#desk, #sheet, #menu, #plan > .con-panel { border-radius: 0; }
+
+/* Keys, tabs and hatch lids */
+.con-key, #tabs button, #looks button { border: 0 solid; border-image: var(--cap-shape); }
+.con-key { background: var(--cap); }
+.con-key.red { background: var(--fire); }
+#tabs button { background: var(--bakelite); }
+.ms-hatches button::before { border: 0 solid; border-image: url(../assets/desk/lid.webp) 36 fill / 18px; background: var(--lid, #b9c1ba); box-shadow: 0 2px 3px #0008; }
+
+/* The fire key: a thick striped plate round a red cap */
+.con-fire { border: 0 solid; border-image: url(../assets/desk/guard.webp) 26 / 13px; }
+.con-fire > span { border: 0 solid; border-image: url(../assets/desk/key.webp) 36 fill / 18px; }
+
+/* Glass. The rim is rubber, and the lamp above the desk shows in it. */
+.con-screen { border: 0 solid; border-image: url(../assets/desk/screen.webp) 48 fill / 24px / 7px; box-shadow: none; }
+#window::after { border: 0 solid; border-image: url(../assets/desk/screen.webp) 48 / 24px; border-radius: 15px; box-shadow: 0 0 0 30px var(--paint-lo); }
+.gun-station .scope { border: 0 solid; border-image: url(../assets/desk/ring.webp) 0 fill / 0 / 9px; box-shadow: none; }
+
+/* Lamps: a collar and a glass dome over the glow */
+.con-lamp::before, #tabs button::before { border: 0 solid; border-image: url(../assets/desk/lamp.webp) 0 fill / 0 / 4px; }
+[data-era='3'] #tabs button::before { border-image: none; }
+
+/* The gun's stick, standing in its rubber bellows */
+.gun-station .stick { background: url(../assets/desk/boot.webp) 50%/100%; box-shadow: 0 5px 12px #0008; }
+.gun-station .stick i { border: 0 solid; border-image: url(../assets/desk/ball.webp) 0 fill; background: var(--fire); box-shadow: 0 12px 16px 2px #000c; }
+
+/* Her name plate, cast and screwed on */
+.gauges p { border: 0 solid; border-image: url(../assets/desk/plate.webp) 8 46 fill / 4px 23px; }

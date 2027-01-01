@@ -60,6 +60,12 @@ Run `squeeze.py` on the files afterwards.
 you aim, because your eye is a metre from them. `src/world/gunsight.js` picks one by how long the ship's own barrels are and sizes it to
 fit, so a new ship needs nothing. Look at them with `W=1280 H=720 node tools/fxlook.mjs /tmp/look sight overcast boat` (or `cruiser`).
 
+## The consoles
+
+`python -I desk.py` makes the keys, hatch lids, gauges, glass, lamps and paint in `assets/desk/` (or name a few: `desk.py key,gauge`).
+Each piece is a shape and a lamp, seen from above. Most are saved as light and dark only, so one key does for every colour of key, East or
+West. `css/desk.css` lays them on; the colours stay in `css/console.css`, `era.css` and `west.css`.
+
 ## Rules for a shore target
 
 - The same metres, with the sea and the missile coming from -x, so every target faces -x. The ground is y = 0.

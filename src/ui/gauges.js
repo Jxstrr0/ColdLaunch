@@ -1,5 +1,6 @@
 // Ship's instruments for the bare steel beside a wide window: how far she is leaning, which way she points, and her
 // builder's plate. They are bolted to every card, and show only where there is room (css/console.css).
+import { CASE, GLASS } from './console.js';
 import { NAMES } from '../../campaign/names.js';
 
 const DEEP = 30, // degrees of lean at the end of the scale
@@ -13,8 +14,7 @@ const rad = d => (d * Math.PI) / 180,
     `<text x="${at.split(' ')[0]}" y="${+at.split(' ')[1] + size * 0.36}" font-size="${size}" ${more}>${text}</text>`,
   body =
     inside => `<svg viewBox="0 0 120 120" text-anchor="middle" font-family="Oswald,Arial Narrow,Arial" font-weight="600" fill="#ebe3cb">
-    <circle cx="60" cy="60" r="59" fill="#141c1b"/><circle cx="60" cy="60" r="56.5" fill="#8b9691"/><circle cx="60" cy="60" r="54" fill="#151412"/>
-    ${inside}<path d="M20 38A46 46 0 0 1 84 18A60 60 0 0 0 20 38Z" fill="#fff" opacity=".09"/></svg>`;
+    ${CASE}${inside}${GLASS}</svg>`;
 
 // A weighted pointer hangs straight down while the ship, and the scale on her wall, lean around it.
 function lean() {

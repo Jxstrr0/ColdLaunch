@@ -16,7 +16,8 @@ const deck = (
   more = 0,
 ) => `<svg class="deck" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
   <path d="M0 3H${128 + more}C${160 + more * 0.6} 5 ${186 + more * 0.2} 26 199 50C${186 + more * 0.2} 74 ${160 + more * 0.6} 95 ${128 + more} 97H0Z" fill="#26302f"/><path d="M0 7H${127 + more}C${157 + more * 0.6} 9 ${181 + more * 0.2} 28 193 50C${181 + more * 0.2} 72 ${157 + more * 0.6} 91 ${127 + more} 93H0Z" fill="var(--deck, #7c3f2e)"/>
-  <path d="M0 13H${124 + more}M0 87H${124 + more}" stroke="#0003" stroke-width="1.5" fill="none"/><ellipse cx="${166 + more * 0.45}" cy="50" rx="${more ? 6 : 9}" ry="9" fill="#93a1a0" stroke="#26302f" stroke-width="2"/><path d="M${171 + more * 0.35} 47H188M${171 + more * 0.35} 53H188" stroke="#26302f" stroke-width="2.5"/></svg>`;
+  <linearGradient id="deck-sheen" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".2"/><stop offset=".45" stop-opacity="0"/><stop offset="1" stop-opacity=".38"/></linearGradient><path d="M0 7.6H${127 + more}C${157 + more * 0.6} 9.6 ${181 + more * 0.2} 28.6 192.4 50C${181 + more * 0.2} 71.4 ${157 + more * 0.6} 90.4 ${127 + more} 92.4H0Z" fill="url(#deck-sheen)" stroke="#ffffff30" stroke-width=".7"/>
+  <path d="M0 13H${124 + more}M0 87H${124 + more}" stroke="#0003" stroke-width="1.5" fill="none"/><ellipse cx="${166 + more * 0.45}" cy="50" rx="${more ? 6 : 9}" ry="9" fill="#93a1a0" stroke="#26302f" stroke-width="2"/><ellipse cx="${165.3 + more * 0.45}" cy="48.6" rx="${more ? 4 : 6}" ry="6" fill="#fff" opacity=".28"/><path d="M${171 + more * 0.35} 47H188M${171 + more * 0.35} 53H188" stroke="#26302f" stroke-width="2.5"/></svg>`;
 
 // The hatches as keys, each where it really is on the deck. look(h) says how one stands: { on, off, kind, word }.
 export function hatchBoard(hatches, look) {
