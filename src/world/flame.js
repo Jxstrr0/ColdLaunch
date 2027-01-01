@@ -65,27 +65,48 @@ const KINDS = {
     { c: '#cfdcff', end: '#ffb07a', power: 3.6, wide: 0.44, long: 8, lash: 0.2, core: 1.7, beads: 7 },
   ],
 };
-/** size: 1 fits a small missile. Put group at the nozzle, flame streaming along -x. engine: booster, rocket, jet or ram. */
+const made = { booster: 1, rocket: 1, jet: 0.3, ram: 1 }; // how much light each throws
+/**
+ * size: 1 fits a small missile. Put group at the nozzle, flame streaming along -x. engine: booster, rocket, jet or ram.
+ * Or leave it where it is and fit() it to an engine's own nozzles.
+ */
 export function makeFlame(size = 1, engine = 'rocket') {
   const group = new T.Group(),
-    dim = engine === 'jet' ? 0.3 : 1, // how much light it throws
-    U = { k: { value: 0 }, seed: { value: Math.random() } };
-  for (const { c, end, power, wide, long, lash, soft = 0, core = 0, beads = 1 } of KINDS[engine] || KINDS.rocket) {
-    const m = new T.Mesh(
-      shape,
-      new T.ShaderMaterial({
+    U = { k: { value: 0 }, seed: { value: Math.random() } },
+    free = () => {
+      new Set(group.children.map(m => m.material)).forEach(m => m.dispose());
+      group.clear();
+    };
+  let dim = 1;
+  /** A flame for each nozzle, { x, y, z, r } in the same terms as group's place, r being the inside of it. */
+  const fit = (nozzles, kind, place = true) => {
+    free();
+    dim = made[kind] ?? 1;
+    const mid = k => nozzles.reduce((a, q) => a + q[k], 0) / nozzles.length,
+      [x, y, z] = ['x', 'y', 'z'].map(mid);
+    size = Math.max(...nozzles.map(q => q.r)) * 2;
+    if (place) group.position.set(x + 0.12, y, z);
+    for (const { c, end, power, wide, long, lash, soft = 0, core = 0, beads = 1 } of KINDS[kind] || KINDS.rocket) {
+      const paint = new T.ShaderMaterial({
         ...parts,
-        uniforms: { ...U, time: clock, noise: { value: noise }, col: { value: new T.Color(c).multiplyScalar(power) }, end: { value: new T.Color(end).multiplyScalar(power) }, wide: { value: wide * size }, tall: { value: long * size }, lash: { value: lash }, soft: { value: soft }, core: { value: core }, beads: { value: beads } },
-      }),
-    );
-    m.frustumCulled = false;
-    m.renderOrder = 3;
-    m.userData.shared = true;
-    group.add(m);
-  }
+        uniforms: { ...U, time: clock, noise: { value: noise }, col: { value: new T.Color(c).multiplyScalar(power) }, end: { value: new T.Color(end).multiplyScalar(power) }, wide: { value: wide }, tall: { value: long }, lash: { value: lash }, soft: { value: soft }, core: { value: core }, beads: { value: beads } },
+      });
+      for (const q of nozzles) {
+        const m = new T.Mesh(shape, paint);
+        m.position.set(q.x - x, q.y - y, q.z - z);
+        m.scale.setScalar(q.r * 2);
+        m.frustumCulled = false;
+        m.renderOrder = 3;
+        m.userData.shared = true;
+        group.add(m);
+      }
+    }
+  };
+  fit([{ x: 0, y: 0, z: 0, r: size / 2 }], engine, false);
   group.visible = false;
   return {
     group,
+    fit,
     // How hard it burns: 0 is out, 1 is cruising, 2 and more is a booster.
     set(k) {
       group.visible = k > 0;
@@ -102,8 +123,6 @@ export function makeFlame(size = 1, engine = 'rocket') {
       }
       lamp(V.x, V.y, V.z, 2.4 * j, 11 + 7 * Math.min(2, k) * size);
     },
-    free() {
-      group.children.forEach(m => m.material.dispose());
-    },
+    free,
   };
 }

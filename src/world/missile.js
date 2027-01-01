@@ -3,6 +3,7 @@ import * as T from 'three';
 import { scene, mesh, box, cyl, std, dark, red, pale } from './kit.js';
 import { dress, loadMissile } from './missile-model.js';
 import { makeFlame } from './flame.js';
+import { cast } from './shed.js';
 import { PARTS, kit, sideOf } from '../data/weapons.js';
 const white = std('#e4e3d6', { flatShading: false, roughness: 0.45 }),
   steel = std('#8a9691'),
@@ -21,22 +22,43 @@ const plain = b => {
   return K === PARTS ? b : Object.fromEntries(Object.keys(b).map(s => [s, PARTS[s]?.[K[s].findIndex(p => p.id === b[s])]?.id]));
 };
 
-// Makes one missile: { group, tail, shape(build), fold(k), burn(k), glare(), point(flight, roll), remove() }.
+/** Seconds into its flight that the booster is spent and drops off. Until then the long wings and the intake stay shut. */
+export const DROP = 0.9;
+const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2), // swings out a little too far, then settles
+  soft = (v, to, rate, dt) => v + (to - v) * (1 - Math.exp(-rate * dt)),
+  hold = (v, k) => Math.max(-k, Math.min(k, v));
+
+// Makes one missile. In its own metres, nose along +x:
+//   group       move and turn this
+//   nose, foot  its two ends
+//   tail        the back end of whatever burns now. It moves forward when the booster drops, so read it every frame
+//   engine      what burns now: 'booster', 'rocket', 'jet' or 'ram'
+//   nozzles     where: [{ x, y, z, r }]. A new list when the booster drops. kicks: the same for the Kick extra's bottles
+// What it does: shape(build), fold(k), fly(flight, dt, roll), shed(piece), burn(k), glare(), point(flight, roll), remove().
 // It wears the Blender model. The plain shapes below stand in until that has loaded, or for good if it can't.
 export function makeMissile(build) {
   const group = new T.Group(),
     body = new T.Group(),
-    m = { group, tail: 0, shape },
+    m = { group, tail: 0, nose: 0, foot: 0, engine: 'rocket', nozzles: [], kicks: [], shape },
     // Throw away the plain shapes and the flames. The Blender ones are shared, so they stay.
     strip = () => {
       body.traverse(q => q.userData.shared || q.geometry?.dispose());
       body.clear();
       flame?.free();
+      shove?.free();
+      shove = null;
     };
   let flame,
+    shove, // the Kick extra's own fire
     worn,
     fins = [],
-    folded = 0,
+    model = null,
+    gone = new Set(), // pieces it has dropped
+    packed = false, // it came out of a hatch, so its nose was covered
+    kicked = false,
+    out = { fins: 1, wings: 1, intake: 1 }, // how far each has opened
+    helm = { up: 0, side: 0, roll: 0 }, // how hard it is steering
+    was = null, // where it pointed a frame ago
     lit = 0;
   group.rotation.order = 'YZX';
   scene.add(group);
@@ -44,15 +66,18 @@ export function makeMissile(build) {
   function shape(b) {
     strip();
     worn = b;
-    fins = [];
-    const model = dress(b);
+    model = dress(b);
+    fins = model?.fins || [];
     if (model) {
       for (const o of model.parts) o.traverse(q => (q.userData.shared = true)), body.add(o);
-      fins = model.fins;
+      for (const k of gone) model.loose[k]?.removeFromParent();
       const k = b.frame === 'kochan' ? 1.35 : 0.8;
-      fire(-2 * (model.tail + 0.75), k);
-      m.tail = model.tail;
-      return m.fold(folded);
+      fire(0, k);
+      m.nose = model.nose;
+      m.kicks = model.kicks;
+      if (m.kicks.length) (shove = makeFlame()), shove.fit(m.kicks, 'booster'), body.add(shove.group);
+      engine();
+      return pose();
     }
     loadMissile(b.frame).then(ok => ok && worn === b && (shape(b), m.burn(lit)));
     b = plain(b);
@@ -107,12 +132,22 @@ export function makeMissile(build) {
       h.scale.set(1.6, 0.7, 1);
     }
     fire(L, 1);
-  };
+  }
+  // What burns now: the booster while it has one, then its own motor.
+  function engine() {
+    const { kind, tail, nozzles } = (!gone.has('booster') && model.boost) || model.engine;
+    m.engine = model.boost && !gone.has('booster') ? 'booster' : kind;
+    m.tail = m.foot = tail;
+    m.nozzles = nozzles;
+    flame.fit(nozzles, m.engine);
+  }
   function fire(L, k) {
     flame = makeFlame(k);
     flame.group.position.x = -L / 2 - 0.6;
     body.add(flame.group);
-    m.tail = -L / 2 - 1;
+    m.tail = m.foot = -L / 2 - 1;
+    m.nose = L / 2 + 2;
+    m.nozzles = [{ x: m.tail, y: 0, z: 0, r: 0.5 * k }];
   }
   // The two later missiles. Topolka is long and slim with folding wings. Kochan is as big as a small aircraft, with an air
   // intake in its nose and swept wings. Only the shape hints at anything: the parts are game parts.
@@ -169,18 +204,59 @@ export function makeMissile(build) {
     if (b.brain === 'pack') box(body, amber, 1.2, 0.12, 0.35, 2.6, R, 0); // the small light the others look for
     fire(L, kochan ? 1.7 : 1.1);
   }
-  // Lay the fins and wings flat to fit the hatch: 1 is folded, 0 is out. They start out.
-  m.fold = k => {
-    folded = k;
-    for (const { o, axis, angle } of fins) {
+  // Put everything that moves where it should be.
+  function pose() {
+    for (const { o, axis, angle, when, turns } of fins) {
+      const k = 1 - out[when];
       o.rotation[axis] = angle * k;
-      if (axis === 'x') o.scale.y = 1 - 0.45 * k; // tucks the tips in, so big fins fit too
+      if (axis === 'x') o.scale.y = 1 - 0.45 * Math.max(0, k); // tucks the tips in, so big fins fit too
+      if (turns) o.rotation.y = hold(helm.up * turns.up + helm.side * turns.side + helm.roll, 0.42) * out.fins;
     }
+    if (model?.loose.cover) model.loose.cover.visible = packed;
+  }
+  /** Packed for its hatch: 1 is folded up, 0 has its fins out. The wings stay in until the booster has gone. */
+  m.fold = k => {
+    packed = true;
+    out.fins = 1 - k;
+    out.wings = out.intake = model?.boost && !gone.has('booster') ? 0 : 1 - k;
+    pose();
+  };
+  /** In the air: f.t seconds into its flight. Drops what is spent, opens the wings and the intake, and works the fins. */
+  m.fly = (f, dt, roll = 0) => {
+    const since = f.t - DROP,
+      c = Math.cos(f.pitch) * f.v,
+      speed = [Math.cos(f.yaw) * c, Math.sin(f.pitch) * f.v, Math.sin(f.yaw) * c],
+      late = !(dt > 0) || since > 0.4; // joined it halfway, in a replay, so what has gone has gone
+    m.shed('cover', late, speed);
+    if (since > 0) m.shed('booster', late, speed);
+    if (f.kick > 0) kicked = true;
+    else if (kicked || f.spent) m.shed('kick', !kicked, speed);
+    out.fins = 1;
+    if (!model?.boost) out.wings = out.intake = 1;
+    else (out.wings = ease((since - 0.1) / 0.45)), (out.intake = ease((since - 0.4) / 0.35));
+    if (was && dt > 0) {
+      const turn = Math.atan2(Math.sin(f.yaw - was.yaw), Math.cos(f.yaw - was.yaw)) / dt;
+      helm.up = soft(helm.up, hold((was.pitch - f.pitch) / dt, 1) * 0.55, 14, dt);
+      helm.side = soft(helm.side, hold(turn, 1) * 0.5, 14, dt);
+      helm.roll = soft(helm.roll, hold((roll - was.roll) / dt, 2) * 0.14, 14, dt);
+    }
+    was = { yaw: f.yaw, pitch: f.pitch, roll };
+    pose();
+  };
+  /** Let go of a piece: 'booster', 'cover' or 'kick'. It tumbles away behind, or is simply gone if quiet. speed: how fast the missile goes, [x, y, z]. */
+  m.shed = (name, quiet = false, speed = [0, 0, 0]) => {
+    const o = model?.loose[name];
+    if (!o || gone.has(name)) return;
+    gone.add(name);
+    if (!quiet && group.visible && o.visible) cast(name, o, group, speed, name === 'booster' ? model.boost : null);
+    o.removeFromParent();
+    if (name === 'booster') engine();
   };
   // How hard the motor burns: 0 is out.
   m.burn = k => {
     lit = k;
-    flame.set(k);
+    flame.set(shove && k > 2 ? 1 : k); // the bottles do the rest
+    shove?.set(k > 2 && !gone.has('kick') ? 1.8 : 0);
   };
   // Its light on everything around, once it has been put in place. Call it every frame.
   m.glare = () => (group.updateMatrixWorld(), flame.glare(lit, group.visible));

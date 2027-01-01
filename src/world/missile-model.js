@@ -26,25 +26,47 @@ export const loadMissile = (frame = BASIC.frame) =>
     })
     .catch(e => (console.warn(`The ${FILES[frame]} model did not load, so the plain one stays.`, e), false)));
 
-// The parts a build uses, or null until its model has loaded: { parts, tail, fins }. Shapes and paint are shared, so
-// never dispose of them. fins are the pieces that fold: { o, axis, angle }.
+// The parts a build uses, or null until its model has loaded. Shapes and paint are shared, so never dispose of them.
+//   parts    everything it wears
+//   loose    the pieces that come off: booster, cover (over the nose) and kick (the two bottles), where it has them
+//   fins     what folds or steers: { o, axis, angle, when, turns }. when says which of its moves opens it, see missile.js
+//   engine   what its own motor is: { kind, tail, nozzles }, and boost, the same for the booster. nozzles: [{ x, y, z, r }]
+//   nose     the x of its tip
 export function dress(build) {
   const side = sideOf(build),
     b = { ...basic(side), ...build },
     model = models[b.frame];
   if (!model) return null;
   const motor = (model['motor.' + b.motor] || model['motor.' + kit(side).motor[0].id]).userData,
-    parts = [],
-    fins = [];
-  for (const name of ['base', ...Object.keys(b).map(slot => slot + '.' + b[slot])]) {
+    got = { parts: [], loose: {}, fins: [], nose: -Infinity, engine: fire(motor, 0), boost: null, kicks: [] };
+  for (const name of ['base', ...Object.keys(b).map(slot => slot + '.' + b[slot]), 'booster', 'cover']) {
     if (!model[name]) continue; // nothing to see, such as an empty gadget slot
-    const o = model[name].clone();
+    const o = model[name].clone(),
+      note = o.userData;
     o.traverse(q => {
       if (q.userData.rear) q.position.x += motor.aft;
       for (const axis of ['x', 'z'])
-        if (q.userData['fold_' + axis]) fins.push({ o: q, axis, angle: q.userData['fold_' + axis] });
+        if (q.userData['fold_' + axis]) got.fins.push({ o: q, axis, angle: q.userData['fold_' + axis], when: q.userData.when || 'fins', turns: way(q) });
     });
-    parts.push(o);
+    got.parts.push(o);
+    if (name === 'booster') (got.loose.booster = o), (got.boost = fire(note, motor.aft));
+    if (name === 'cover') got.loose.cover = o;
+    if (note.jets && b.gadget === 'kick' && name === 'gadget.kick') (got.loose.kick = o), (got.kicks = fire(note, motor.aft).nozzles);
+    if (note.tip) got.nose = Math.max(got.nose, note.tip);
   }
-  return { parts, tail: motor.tail, fins };
+  if (got.nose < 0) got.nose = new T.Box3().setFromObject(got.parts.reduce((g, o) => (g.add(o.clone()), g), new T.Group())).max.x;
+  return got;
+}
+// A motor's notes, moved back by aft. jets is a plain list of numbers: x, y, z and radius for each nozzle.
+function fire({ kind = 'rocket', tail, jets = [tail, 0, 0, 0.42] }, aft) {
+  const nozzles = [];
+  for (let i = 0; i < jets.length; i += 4) nozzles.push({ x: jets[i] + aft, y: jets[i + 1], z: jets[i + 2], r: jets[i + 3] });
+  return { kind, tail: tail + aft, nozzles };
+}
+// How a fin answers the helm: { up, side, roll }, from where it stands round the body. Ones up front push the other way.
+function way(o) {
+  if (!o.userData.fold_x || o.userData.when) return null; // only tail fins and canards steer
+  const a = o.parent.rotation.x,
+    k = o.position.x > 0 ? -1 : 1;
+  return { up: Math.sin(a) * k, side: Math.cos(a) * k, roll: 1 };
 }
