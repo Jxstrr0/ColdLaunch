@@ -6,12 +6,9 @@ import { heard } from '../sim/mission.js';
 import { reach } from '../sim/flight.js';
 import { WAYS, PACE, planFor } from '../sim/guidance.js';
 import { part, stageOf } from '../data/weapons.js';
-import { paintLand, squares, nameSpot, mark } from '../ui/glass.js';
+import { paintLand, squares, nameSpot, mark, labels } from '../ui/glass.js';
+import { INK, called, inkOf } from '../ui/ink.js';
 
-// Amber glass, like the other consoles: amber for what is there, red for what can hurt you, pale for your own pencil.
-const AMBER = '#ffb44d',
-  RED = '#f0583a',
-  MINE = '#fff1d0';
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // A heading as an angle on the page, where the coast (+x) is up.
 const turned = h => Math.atan2(-Math.cos(h), Math.sin(h));
@@ -100,26 +97,26 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       g.stroke();
       g.setLineDash([]);
     };
-    g.font = '600 14px Oswald, "Arial Narrow", sans-serif';
+    const NAMES = (g.font = '600 14px Oswald, "Arial Narrow", sans-serif');
     const taken = [mark(X(plan.dest), Y(plan.dest), 10), ...shown.map(m => mark(X(told(m)), Y(told(m)), 5))];
     for (const m of [...shown].sort((a, b) => (b === site) - (a === site))) {
       const p = told(m);
-      g.strokeStyle = RED;
+      g.strokeStyle = INK.danger;
       g.lineWidth = 1.2;
       if (m.radar && heard(run, m)) ring(p, m.radar.r, [7, 5]);
       if (m.jams) {
         g.beginPath();
         for (let a = 0; a < 6.3; a += 0.1) g.lineTo(X({ z: p.z + Math.sin(a) * jamReach(m, a) }), Y({ x: p.x + Math.cos(a) * jamReach(m, a) }));
         g.setLineDash([2, 4]);
-        g.fillStyle = '#f0583a26';
+        g.fillStyle = INK.danger + '26';
         g.fill();
         g.stroke();
         g.setLineDash([]);
       }
-      g.strokeStyle = AMBER;
-      if (m.off) ring(p, m.off, [3, 3], '#ffb44d26');
+      g.strokeStyle = INK.lit;
+      if (m.off) ring(p, m.off, [3, 3], INK.lit + '26');
       // one you were ordered to sink looks like all the others
-      g.fillStyle = m.friendly && !m.ordered ? '#9fd6c4' : AMBER;
+      g.fillStyle = called(m) ? inkOf(m) : m.friendly && !m.ordered ? INK.friend : INK.lit;
       g.beginPath();
       if (m.kind === 'ship') g.ellipse(X(p), Y(p), 8, 3.5, turned(m.heading), 0, 7);
       else g.rect(X(p) - 5, Y(p) - 5, 10, 10);
@@ -143,14 +140,16 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       // its name, wherever there is room for it
       const at = nameSpot(taken, X(p), Y(p), g.measureText(m.name || '').width, W, H, [-13, 24, -29, 40, 56]);
       if (!at) continue;
-      g.strokeStyle = '#190f07';
+      g.strokeStyle = INK.glass;
       g.lineWidth = 4;
       g.strokeText(m.name || '', at.x, at.y);
       g.fillText(m.name || '', at.x, at.y);
+      if (m === site) labels(g, taken, [[m, X(p), Y(p)]], W, H), (g.font = NAMES);
     }
+    labels(g, taken, shown.filter(m => m !== site).map(m => [m, X(told(m)), Y(told(m))]), W, H);
     // your route
     const pts = [ship, ...plan.points, plan.dest];
-    g.strokeStyle = MINE;
+    g.strokeStyle = INK.mine;
     g.lineWidth = 3;
     g.lineJoin = 'round';
     g.beginPath();
@@ -159,7 +158,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
     g.lineWidth = 1.5;
     ring(plan.dest, plan.wake, [1, 5]);
     for (const p of plan.points) {
-      g.fillStyle = '#41260e';
+      g.fillStyle = INK.tube;
       g.beginPath();
       g.arc(X(p), Y(p), 8, 0, 7);
       g.fill();
@@ -174,7 +173,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
     g.moveTo(dx + 9, dy - 9);
     g.lineTo(dx - 9, dy + 9);
     g.stroke();
-    g.fillStyle = MINE;
+    g.fillStyle = INK.mine;
     g.beginPath();
     g.moveTo(X(ship), Y(ship) - 11);
     g.lineTo(X(ship) + 6, Y(ship) + 8);
@@ -201,15 +200,15 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       });
     let seen = 0;
     g.setTransform(R, 0, 0, R, 0, 0);
-    g.fillStyle = '#190f07';
+    g.fillStyle = INK.glass;
     g.fillRect(0, 0, w, h);
-    g.fillStyle = '#7a2413';
+    g.fillStyle = INK.seen;
     for (let i = 0; i < rows.length; i++) {
       const a = Math.floor(x(rows[i].p)),
         b = i + 1 < rows.length ? Math.floor(x(rows[i + 1].p)) : w;
       if (rows[i].S < 9999) g.fillRect(a, 0, b - a, y(rows[i].S));
     }
-    g.fillStyle = '#8a5a24';
+    g.fillStyle = INK.hill;
     g.beginPath();
     g.moveTo(0, h);
     for (const r of rows) g.lineTo(x(r.p), y(r.G));
@@ -219,7 +218,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
     for (let i = 1; i < rows.length; i++) {
       const bad = rows[i].fly > rows[i].S;
       if (bad) seen += rows[i].p.d - rows[i - 1].p.d;
-      g.strokeStyle = bad ? '#ff8a6b' : MINE;
+      g.strokeStyle = bad ? '#ff8a6b' : INK.mine;
       g.beginPath();
       g.moveTo(x(rows[i - 1].p), y(rows[i - 1].fly));
       g.lineTo(x(rows[i].p), y(rows[i].fly));

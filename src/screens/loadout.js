@@ -1,7 +1,7 @@
 // The workshop: what goes in each hatch. Before sailing you fill all of them. At sea you can still refit any missile
 // that hasn't been fired, with the clock stopped.
 import * as T from 'three';
-import { SLOTS, basic, kit, limit, faults, part, stageOf, weight } from '../data/weapons.js';
+import { isBig, SLOTS, basic, kit, limit, faults, part, stageOf, weight } from '../data/weapons.js';
 import { canLearn, learn } from '../sim/research.js';
 import { reach } from '../sim/flight.js';
 import { startDefence } from '../sim/defence.js';
@@ -89,7 +89,7 @@ function draw() {
   const was = $('#sheet .body')?.scrollTop || 0;
   const WORD = { opening: 'Away', empty: 'Gone', loading: 'Loading' };
   sheet(
-    `<div class="bench">${hatchBoard(run.hatches, q => ({ on: q === h, off: q.state !== 'ready', kind: q.state !== 'ready' ? q.state : q.long ? 'long' : '', word: WORD[q.state] || km(reach(q.b)) }))}<div class="weight"></div></div>
+    `<div class="bench">${hatchBoard(run.hatches, q => ({ on: q === h, off: q.state !== 'ready', kind: q.state !== 'ready' ? q.state : q.big ? 'long big' : q.long ? 'long' : '', word: WORD[q.state] || km(reach(q.b)) }))}<div class="weight"></div></div>
     <div class="row slots">${S.map(s => `<button class="con-key${s === slot ? ' on' : ''}" data-s="${s}">${SLOTS[s]}<small>${part(s, b[s]).name}</small></button>`).join('')}</div>
     <div class="parts">${choices(slot, h)
       .map(p => {
@@ -98,8 +98,8 @@ function draw() {
         return `<button class="con-key part${part(slot, b[slot]).id === p.id ? ' on' : ''}" data-p="${p.id}" ${own || c.ok ? '' : 'disabled'}><b>${p.name}</b><small>${p.say}</small><em>${own ? (slot === 'frame' ? `Lifts ${p.limit} kg` : p.kg + ' kg') : c.cost + ' data'}</em></button>`;
       })
       .join('')}</div>
-    <div class="con-screen strip"><span>${h.long ? 'Long' : 'Short'} hatch ${h.i + 1}</span>${wrong.length ? `<b class="bad">${wrong[0]}</b>` : bad ? `<b class="bad">Hatch ${bad.i + 1}: ${faults(bad.b, bad)[0]}</b>` : `<b>Flies about ${km(reach(b))}</b>`}</div>`,
-    `<button class="con-key" id="same">Copy to all<small>${h.long ? 'long' : 'short'} hatches</small></button><button class="con-key" id="research">Research<small>${save.lab.data} data</small></button>
+    <div class="con-screen strip"><span>${h.big ? 'Big' : h.long ? 'Long' : 'Short'} hatch ${h.i + 1}</span>${wrong.length ? `<b class="bad">${wrong[0]}</b>` : bad ? `<b class="bad">Hatch ${bad.i + 1}: ${faults(bad.b, bad)[0]}</b>` : `<b>Flies about ${km(reach(b))}</b>`}</div>`,
+    `<button class="con-key" id="same">Copy to all<small>${isBig(b) && h.big ? 'big' : h.long ? 'long' : 'short'} hatches</small></button><button class="con-key" id="research">Research<small>${save.lab.data} data</small></button>
     <button class="con-key red" id="next" ${bad ? 'disabled' : ''}>${sailing ? 'Back' : 'Sail'}</button>`,
   );
   $('#sheet .body').scrollTop = was;
@@ -133,7 +133,7 @@ function draw() {
     draw();
   });
   on('#same', () => {
-    for (const q of run.hatches) if (q.long === h.long && q.state === 'ready') q.b = { ...b };
+    for (const q of run.hatches) if (q.long === h.long && q.state === 'ready' && goes('frame', part('frame', b.frame), q)) q.b = { ...b };
     remember();
     A.good();
     draw();

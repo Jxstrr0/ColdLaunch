@@ -3,8 +3,7 @@ import { land, river, seenAbove, spot } from './sim/land.js';
 import { paintLand, nameSpot, mark } from './ui/glass.js';
 import { WHY as MORE } from './sim/research.js';
 import { known } from './sim/mission.js';
-const PALE = '#fff1d0',
-  RED = '#ff6a45';
+import { INK, called, inkOf } from './ui/ink.js';
 function paper(c) {
   const w = c.clientWidth,
     h = c.clientHeight,
@@ -37,7 +36,7 @@ export function map(c, run) {
     z: z0 + ((i * S) / w) * (z1 - z0),
   }));
   g.drawImage(sea, 0, 0, w, h);
-  g.strokeStyle = PALE;
+  g.strokeStyle = INK.mine;
   g.lineWidth = 2;
   g.setLineDash([6, 5]);
   g.beginPath();
@@ -45,7 +44,7 @@ export function map(c, run) {
   g.stroke();
   g.setLineDash([]);
   const [ax, az] = R[0];
-  g.fillStyle = PALE;
+  g.fillStyle = INK.mine;
   g.beginPath();
   g.arc(X(az), Y(ax), 5, 0, 7);
   g.fill();
@@ -56,13 +55,13 @@ export function map(c, run) {
     }),
     taken = at.map(([, x, y]) => mark(x, y, 7));
   for (const [m, px, py] of at) {
-    g.strokeStyle = m.must ? RED : '#ffb44d';
+    g.strokeStyle = called(m) ? inkOf(m) : m.must ? INK.foe : INK.lit;
     g.lineWidth = 3;
     g.strokeRect(px - 6, py - 6, 12, 12);
     const n = nameSpot(taken, px, py, g.measureText(m.name).width, w, h, [22, 38, -12, 54, 70, 86]);
     if (!n) continue;
-    g.fillStyle = m.must ? '#ffc2ae' : '#ffd9a0';
-    g.strokeStyle = '#190f07';
+    g.fillStyle = called(m) ? inkOf(m) : m.must ? INK.orders : INK.words;
+    g.strokeStyle = INK.glass;
     g.lineWidth = 4;
     g.strokeText(m.name, n.x, n.y);
     g.fillText(m.name, n.x, n.y);
@@ -83,26 +82,26 @@ export function side(c, f) {
     steps = fn => {
       for (let i = 0; i <= w; i += 3) fn(i, x0 + (i / w) * (x1 - x0));
     };
-  g.fillStyle = '#190f07';
+  g.fillStyle = INK.glass;
   g.fillRect(0, 0, w, h);
   const eyes = f.eyes || [];
   let shown = false;
-  g.fillStyle = '#7a2413';
+  g.fillStyle = INK.seen;
   steps((i, x) => {
     const s = Math.min(...eyes.map(r => seenAbove(r, x, at(x))));
     if (s > 9999 || Y(s) < 0) return;
     g.fillRect(i, 0, 3, Y(s));
     shown = true;
   });
-  g.fillStyle = '#2f1c0b';
+  g.fillStyle = INK.deep;
   g.fillRect(0, Y(0), w, h);
-  g.fillStyle = '#8a5a24';
+  g.fillStyle = INK.hill;
   g.beginPath();
   g.moveTo(0, h);
   steps((i, x) => g.lineTo(i, Y(Math.max(-9, land(m, x, at(x))))));
   g.lineTo(w, h);
   g.fill();
-  g.fillStyle = PALE;
+  g.fillStyle = INK.mine;
   g.fillRect(X(m.L) - 5, Y(20), 10, Y(6) - Y(20));
   const line = (colour, width, use) => {
     g.strokeStyle = colour;
@@ -116,18 +115,18 @@ export function side(c, f) {
     }
     g.stroke();
   };
-  line(PALE, 2.5, () => true);
-  line(RED, 4, p => p.y > p.s);
+  line(INK.mine, 2.5, () => true);
+  line(INK.foe, 4, p => p.y > p.s);
   const ex = Math.min(w - 9, X(P.at(-1).x)),
     ey = Math.max(9, Y(P.at(-1).y));
-  g.strokeStyle = RED;
+  g.strokeStyle = INK.foe;
   g.lineWidth = 3.5;
   g.beginPath();
   if (f.end === 'hit') g.arc(ex, ey, 7, 0, 7);
   else for (const s of [-1, 1]) (g.moveTo(ex - 6, ey - 6 * s), g.lineTo(ex + 6, ey + 6 * s));
   g.stroke();
   g.font = '13px "PT Sans",Arial';
-  g.fillStyle = '#ffb9a3';
+  g.fillStyle = INK.caution;
   if (shown) g.fillText('Radar sees you up here', Math.max(6, X(m.L) - 150 - w * 0.1), 14);
 }
 // How each ending reads: [title, what to try].

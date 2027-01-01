@@ -14,6 +14,7 @@ import { counter, dial } from '../ui/console.js';
 import { cover, covers } from '../sim/cover.js';
 import { radarOut } from '../sim/damage.js';
 import { feel } from '../camera.js';
+import { INK } from '../ui/ink.js';
 import { gunAt, sway, nearest, leadOn, swing, inbound } from '../sim/defence.js';
 const P = new T.Vector3(),
   calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
@@ -257,22 +258,22 @@ export function makeGunStation(el, { view }) {
     c.clearRect(-r, -r, w, w);
     const up = -Math.PI / 2,
       { face, arc } = G.mounts[G.mount];
-    c.fillStyle = '#ffb44d1c'; // where this mount can turn, out to where shells burn out
+    c.fillStyle = INK.lit + '1c'; // where this mount can turn, out to where shells burn out
     c.beginPath();
     c.moveTo(0, 0);
     c.arc(0, 0, ((G.kind.speed * G.kind.life) / FAR) * r, up + face - arc, up + face + arc);
     c.fill();
-    c.strokeStyle = '#ffb44d55';
+    c.strokeStyle = INK.lit + '55';
     c.lineWidth = 1;
     for (const m of [500, 1000, 1500]) c.beginPath(), c.arc(0, 0, (m / FAR) * r, 0, 7), c.stroke();
     const a = up + G.yaw - run.ship.heading;
-    c.strokeStyle = '#ffd89a';
+    c.strokeStyle = INK.pale;
     c.lineWidth = 2;
     c.beginPath();
     c.moveTo(0, 0);
     c.lineTo(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62);
     c.stroke();
-    c.fillStyle = '#ffd89a'; // the ship
+    c.fillStyle = INK.pale; // the ship
     c.beginPath();
     c.moveTo(0, -8);
     c.lineTo(3, 6);
@@ -280,10 +281,10 @@ export function makeGunStation(el, { view }) {
     c.fill();
     const era = +el.closest('[data-era]')?.dataset.era || 1,
       dot = (x, y, col, big = 4) => ((c.fillStyle = col), c.beginPath(), c.arc(x, y, big, 0, 7), c.fill()),
-      hot = t => (t.k.hurt ? '#ff5a3a' : '#ffd89a'),
+      hot = t => (t.k.hurt ? INK.hot : INK.pale),
       snow = (n, bright, big) => {
         for (let i = 0; i < n; i++) {
-          c.fillStyle = `rgba(255,190,100,${Math.random() * bright})`;
+          c.fillStyle = `rgba(${INK.spark},${Math.random() * bright})`;
           const a = Math.random() * 6.3,
             d = Math.sqrt(Math.random()) * r;
           c.fillRect(Math.cos(a) * d, Math.sin(a) * d, big, big);
@@ -295,7 +296,7 @@ export function makeGunStation(el, { view }) {
       const was = beam;
       beam = (beam + 0.28) % (Math.PI * 2);
       for (let i = 0; i < 14; i++) {
-        c.fillStyle = `rgba(255,180,77,${(0.02 * (14 - i)) / 2})`;
+        c.fillStyle = `rgba(${INK.sweep},${(0.02 * (14 - i)) / 2})`;
         c.beginPath();
         c.moveTo(0, 0);
         c.arc(0, 0, r, up + beam - (i + 1) * 0.07, up + beam);
@@ -324,7 +325,7 @@ export function makeGunStation(el, { view }) {
         dot(x, y, hot(t));
         if (era < 3) continue;
         // The newest set works out how long you have.
-        c.fillStyle = '#ffe9c4';
+        c.fillStyle = INK.bright;
         c.font = '600 13px Oswald, Arial Narrow, Arial';
         c.textAlign = x > 0 ? 'right' : 'left';
         const speed = Math.hypot(t.vx || 0, t.vy || 0, t.vz || 0);

@@ -7,6 +7,7 @@
 //   guide.hear(e)       for every event in run.ev
 import { tell, take } from '../sim/guidance.js';
 import { spot } from '../sim/land.js';
+import { called } from '../ui/ink.js';
 
 // One or two words on what a missile is doing.
 export function doing(f) {
@@ -36,7 +37,7 @@ export function makeGuide(el, { run, watch, screen }) {
     ask.hidden = !open;
     if (!open) return (pack = null);
     const seen = [...pack.seen].filter(([m]) => !m.dead),
-      html = `<b>They see ${seen.length === 1 ? 'one contact' : seen.length + ' contacts'}</b><small>Pick one, or let them decide.</small>${seen.map(([m], i) => `<button class="con-key" data-i="${i}">${m.name || 'Contact ' + (i + 1)}<span><i></i></span></button>`).join('')}`;
+      html = `<b>They see ${seen.length === 1 ? 'one contact' : seen.length + ' contacts'}</b><small>Pick one, or let them decide.</small>${seen.map(([m], i) => `<button class="con-key" data-i="${i}">${m.name || 'Contact ' + (i + 1)}${called(m) && `<i class="net" data-says="${called(m)}">${called(m)}</i>`}<span><i></i></span></button>`).join('')}`;
     if (html !== asked) {
       ask.innerHTML = asked = html;
       for (const b of ask.querySelectorAll('button')) b.onclick = () => pack && tell(pack, seen[b.dataset.i][0]);

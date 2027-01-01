@@ -94,8 +94,12 @@ const close = async () => (await b.close(), srv.close());
 const draw = () => p.evaluate(async () => {
   GAME.blind = false;
   GAME.frame(0.001);
-  const c = document.querySelector('#c');
-  document.querySelector('#window').style.background = `url(${c.toDataURL()}) 0 0 / 100% 100%`;
+  const c = document.querySelector('#c'),
+    copy = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height }),
+    g = copy.getContext('2d');
+  g.filter = c.style.filter || 'none'; // what a missile's camera does to the picture
+  g.drawImage(c, 0, 0);
+  document.querySelector('#window').style.background = `url(${copy.toDataURL()}) 0 0 / 100% 100%`;
   c.style.visibility = 'hidden';
   await new Promise(r => setTimeout(r, 60));
 });

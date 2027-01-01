@@ -1,0 +1,101 @@
+/* The Western desks. Same keys, same places, another navy's taste: white glass, black keys with white letters, and blue for us.
+   frame.side in src/ui/frame.js picks them, and frame.era which of the three. Colours drawn on screens are in src/ui/ink.js.
+   One: hammered blue-grey steel, knocked about. Two: beige and brown, like an office computer. Three: dark slate, flat and quiet. */
+#frame[data-side='blue'] {
+  --paint: #65737e;
+  --paint-hi: #95a3ad;
+  --paint-lo: #3b4751;
+  --on-paint: #f2f3ee;
+  --bakelite: #1b1d1f;
+  --ivory: #f0eee4;
+  --cap: #2b2e31;
+  --cap-side: #101214;
+  --legend: #f4f1e6;
+  --amber: #f0ecdf; /* still called amber, because that is what the rest of the CSS asks for */
+  --glass: #0e0f0e;
+  --tube: #30302b;
+  --wire: #ece8dc;
+  --lit-hi: #ffffff;
+  --lamp-hi: #ffffff;
+  --lamp-lo: #8f8b7e;
+  --near: #57a8f2;
+  --glow: 240 236 220;
+  --halo: 240 236 220;
+  --press: 60 58 50;
+  --strong: #ffffff;
+  --say: #ece8dc;
+  --say-hi: #ffffff;
+  --say-back: #0e0f0ee0;
+  --talk: #ffffff;
+  --cue: #ffffff;
+  --cross: #f4f3eccc;
+  --sight: #f4f3ec;
+  --needle: #f4f1e6;
+  --off: #4c555c; /* a dead key */
+  --deck: #4d5860;
+  --lid-long: #3d6d9a;
+  --key-round: 3px;
+}
+body:has(> #frame[data-side='blue']) { background: #3b4751; }
+/* White letters on black keys. A lit key is white all through, so its letters turn black. */
+[data-side='blue'] .con-key:not(.on, .red, :disabled) { color: var(--legend); background: linear-gradient(#ffffff2b, #0000 30% 84%, #0005), var(--cap); }
+[data-side='blue'] .con-key:disabled, [data-side='blue'] #station .con-key:disabled { color: #ffffffb0; background: var(--off); box-shadow: inset 0 1px 0 #fff2, 0 2px 0 #30373c, 0 0 0 2px #14181a, 0 2px 0 2px #14181a; }
+[data-side='blue'] .con-key:not(.on).warn, [data-side='blue'] .rs-part:not(.on) i, [data-side='blue'] .con-key.short:not(.on) em { color: #ff9f8c; }
+[data-side='blue'] .con-key.locked:not(.on) { color: #ffffffd0; background: var(--off); }
+/* A page full of parts you own would glare, so those are only warm. */
+[data-side='blue'] .rs-part.on { background: #cdcabd; box-shadow: inset 0 2px 3px #0006, 0 1px 0 var(--cap-side), 0 0 0 2px #14181a; }
+/* The extra large hatches. */
+[data-side='blue'] .ms-hatches .big:not(.on) { --lid: #1f3f5f; }
+/* Notes come off a printer, on striped paper. */
+[data-side='blue'] .slip { color: #1b1f22; background: repeating-linear-gradient(#0000 0 27px, #8fa6b53d 27px 54px), linear-gradient(100deg, #f3f3ec, #e6e7df); }
+[data-side='blue'] .gauges p { color: #16191b; background: var(--hole) 6px 50%/12px 12px no-repeat, var(--hole) calc(100% - 6px) 50%/12px 12px no-repeat, linear-gradient(#fff7, #0000 45%, #0003), #aab2b6; box-shadow: inset 0 0 0 1.5px #69737a, 0 2px 3px #0008; --hole: radial-gradient(circle, #3b4146 0 2.5px, #0000 3px); }
+/* The gate round the target is square here, open at the corners' middles. */
+[data-side='blue'] #box { border-radius: 0; border-color: #f7f6ef; --c: conic-gradient(#000 0 0); --n: 30% 30% no-repeat; -webkit-mask: var(--c) 0 0/var(--n), var(--c) 100% 0/var(--n), var(--c) 0 100%/var(--n), var(--c) 100% 100%/var(--n); }
+/* The cross has a gap in the middle with a dot in it. */
+[data-side='blue'] #cross { background: var(--l) 50% 0/2px 34px no-repeat, var(--l) 50% 100%/2px 34px no-repeat, var(--l) 0 50%/34px 2px no-repeat, var(--l) 100% 50%/34px 2px no-repeat, var(--l) 50% 50%/3px 3px no-repeat; }
+
+#frame[data-side='blue'][data-era='2'] {
+  --paint: #bdb5a1;
+  --paint-hi: #e2dccb;
+  --paint-lo: #7f7765;
+  --on-paint: #23211c;
+  --cap: #4a433a;
+  --cap-side: #28231d;
+  --bakelite: #2a2621;
+  --off: #857c6b;
+  --deck: #6a7177;
+  --glass: #10110f;
+  --key-round: 2px;
+}
+#frame[data-side='blue'][data-era='3'] {
+  --paint: #36424d;
+  --paint-hi: #5d6c79;
+  --paint-lo: #1d252c;
+  --on-paint: #eef1f2;
+  --cap: #1a2026;
+  --cap-side: #0b0e11;
+  --bakelite: #101417;
+  --deck: #39434c;
+  --glass: #0a0b0b;
+  --key-round: 2px;
+}
+[data-side='blue'][data-era='2'] .con-screen { background: radial-gradient(ellipse at 50% 35%, #2c2c28, var(--glass) 85%); }
+[data-side='blue'][data-era='3'] .con-screen { background: #0d0f0f; box-shadow: inset 0 0 0 1px #f0ecdf40, 0 0 0 4px #0e1214, 0 0 0 5px #ffffff24; }
+[data-side='blue'][data-era='3'] .con-key:not(.on, .red, :disabled) { background: var(--cap); box-shadow: inset 0 0 0 1px #c9d6df66, 0 var(--tall) 0 var(--cap-side), 0 0 0 2px #0c1013, 0 var(--tall) 0 2px #0c1013; }
+[data-side='blue'][data-era='3'] .con-count i { color: #fffdf4; background: #17191a; }
+
+/* What the ship's network calls a contact, on its key. */
+.net { display: inline-block; margin: 1px 0 2px; padding: 0 5px 1px; font: 600 12px/1.25 Oswald, 'Arial Narrow', Arial, sans-serif; letter-spacing: 0.03em; color: #16181a; background: #ece8dc; border-radius: 1px; }
+.net[hidden] { display: none; }
+.net[data-says='HOSTILE'] { color: #fff; background: #b8321f; }
+.net[data-says='FRIENDLY'] { color: #fff; background: #2b679f; }
+/* The labels need a line of their own on a phone's desk. */
+#frame:has(#station > .ms:not([hidden]) .net:not([hidden])):not(:has(#ask > :not([hidden]))) { --ask: 20px; }
+/* Four targets on a phone: the distance stays on one line, or the keys push the hatches off the desk. */
+.ms-targets:has(.net:not([hidden])):has(:nth-child(4)) small { font-size: 12px; white-space: nowrap; letter-spacing: -0.02em; }
+.ms-targets:has(.net:not([hidden])):has(:nth-child(4)) small::before { margin-right: 3px; }
+.gd-ask .con-key .net { margin-left: 7px; }
+@media (max-height: 480px) {
+  .ms-targets:has(.net:not([hidden])) b { white-space: nowrap; font-size: 14px; }
+  .ms-targets:has(.net:not([hidden])) small { font-size: 12px; white-space: nowrap; letter-spacing: -0.02em; }
+}

@@ -10,6 +10,7 @@
 // Three things take turns in the space beside the window, so nothing ever covers the view: the desk, a card (the briefing,
 // the workshop, the debrief), and paper laid over either (the route chart, research).
 import { paint } from './console.js';
+import { useInk } from './ink.js';
 
 export function makeFrame(host = document.body) {
   const el = document.createElement('div');
@@ -131,14 +132,17 @@ export function makeFrame(host = document.body) {
     set era(n) {
       if (+el.dataset.era === n) return;
       el.dataset.era = n;
-      paint(n);
+      paint(n, this.side);
     },
     // Whose desk it is: 'red' or 'blue'. The Western colours are in css/west.css.
     get side() {
       return el.dataset.side || 'red';
     },
     set side(s) {
-      if (this.side !== s) el.dataset.side = s;
+      if (this.side === s) return;
+      el.dataset.side = s;
+      useInk(s);
+      paint(this.era, s);
     },
     // Somebody talks. With no line, they are done.
     say(who, line) {
