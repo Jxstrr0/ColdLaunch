@@ -23,8 +23,7 @@ export function build(place) {
     const s = { m, g: new T.Group(), sit: { y: 0, pitch: 0, roll: 0 }, radars: [], guns: [], sheets: [], smoke: [], fire: [], down: 0, lean: m.seed % 2 ? 1 : -1, puff: 0, boats: null };
     s.g.rotation.order = 'YXZ';
     scene.add(s.g);
-    const file = m.hull.like || m.model;
-    (models[file] ||= loadModel(file)).then(model => dress(s, model)).catch(e => {
+    (models[m.model] ||= loadModel(m.model)).then(model => dress(s, model)).catch(e => {
       console.warn(`The ${m.model} did not load, so she is a plain hull.`, e);
       const { long, wide } = m.hull;
       mesh(new T.BoxGeometry(long * 0.9, 9, wide), std('#8d999b'), s.g, 0, 2, 0);
