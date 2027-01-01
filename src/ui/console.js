@@ -42,7 +42,9 @@ export function dial(host, { label, unit = '', max, big = max / 4, red, quick = 
     <g class="what" fill="#ebe3cb" text-anchor="middle" font-family="PT Sans,Arial"><text x="60" y="109" font-size="10.5" font-weight="700">${label}</text></g>
     <text class="read" x="60" y="98" font-size="18" fill="var(--wire)" text-anchor="middle" font-family="Oswald,Arial Narrow,Arial" font-weight="600"></text>
     <g class="needle"><path d="M58.6 72L60 19L62.4 72Z" fill="#000" opacity=".45" transform="translate(1.6 2.2)"/><path d="M57.8 70L59 17L61 17L62.2 70Z" fill="var(--needle)"/><circle cx="60" cy="60" r="7" fill="#2d2c29" stroke="#55534c"/></g>
-    ${GLASS}</svg>`;
+    ${GLASS}
+    <g class="crack" fill="none" stroke="#f4f0e2" stroke-width=".9" opacity=".75"><path d="M84 30L72 36L66 48L48 57L39 73M84 30L90 43L87 59L97 74M84 30L101 38M84 30L74 17M84 30L93 19M72 36L60 33L44 38M87 59L78 68L77 82"/><path d="M84 30L72.6 37L66.8 49" stroke="#000" opacity=".5"/><circle cx="84" cy="30" r="2.2" fill="#f4f0e2"/></g>
+    <circle class="alarm" cx="60" cy="60" r="51" fill="none" stroke="#ff4a2c" stroke-width="5"/></svg>`;
   const svg = host.firstChild,
     needle = svg.querySelector('.needle'),
     read = svg.querySelector('.read');
@@ -87,6 +89,9 @@ export function dial(host, { label, unit = '', max, big = max / 4, red, quick = 
     const d = from === undefined || from >= max ? '' : arc([from, Math.min(to, max)]);
     if (d !== shown) svg.querySelector('.zone').setAttribute('d', (shown = d));
   };
+  // A red ring when this dial is the one to look at, and a crack in its glass once the ship has been knocked about.
+  set.hot = on => svg.classList.toggle('hot', !!on);
+  set.crack = on => svg.classList.toggle('cracked', !!on);
   return set;
 }
 
