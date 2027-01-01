@@ -198,8 +198,8 @@ const PLACES = {
     route: passage(27000),
     ours2: { L: 420, z: -400, heading: -1.57, tough: 1 },
     ours1: { L: 240, z: 500, heading: -1.57, tough: 1 },
-    fast1: { L: 180, z: 1900, heading: -1.57, radar: { r: 1800 }, most: 3, guns: 0.9, tough: 1 },
-    fast2: { L: 380, z: 2900, heading: -1.57, radar: { r: 1800 }, most: 3, guns: 0.9, tough: 1 },
+    fast1: { L: 180, z: 2700, heading: -1.57, radar: { r: 1800 }, most: 3, guns: 0.9, tough: 1 },
+    fast2: { L: 380, z: 3800, heading: -1.57, radar: { r: 1800 }, most: 3, guns: 0.9, tough: 1 },
   },
   w11: {
     route: passage(27000),

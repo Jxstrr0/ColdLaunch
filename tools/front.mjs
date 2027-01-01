@@ -89,6 +89,25 @@ assert.deepEqual([s.view, s.h1], ['port', 'New Paint']);
 await p.evaluate(() => GAME.go(GAME.screens.port));
 assert.equal((await now()).h1, 'New Paint', 'the years went by twice');
 
+// The other side has its own story, parts and hatches, and leaves this one exactly as it was.
+const mine = () => p.evaluate(() => JSON.stringify([GAME.save.story, GAME.save.lab, GAME.save.load])),
+  east = await mine();
+await p.evaluate(() => GAME.go(GAME.screens.title)), await go(0.5);
+await tap('[data-side="blue"]'), await shot('west-ask');
+await tap('#t-stay');
+assert.equal(await mine(), east, 'looking west changed the East');
+await tap('[data-side="blue"]'), await tap('#next'), await p.waitForTimeout(2500), await go(3), await shot('west');
+assert.deepEqual(await p.evaluate(() => [GAME.view, GAME.save.story.side, GAME.save.lab.side, GAME.save.story.at, document.querySelector('#desk').closest('[data-side]')?.dataset.side || document.querySelector('[data-side="blue"].on')?.dataset.side]), ['title', 'blue', 'blue', 0, 'blue']);
+await tap('#next'), await p.waitForTimeout(1500), await shot('west-port');
+assert.deepEqual([(await now()).view, (await now()).h1], ['port', 'Return Call']);
+await p.evaluate(() => { GAME.save.story.at = 2; GAME.go(GAME.screens.title); });
+const west = await mine();
+await tap('[data-side="red"]');
+assert.equal(await mine(), east, 'the East came back changed');
+await tap('[data-side="blue"]'); // no warning the second time
+assert.equal(await mine(), west, 'the West came back changed');
+await tap('[data-side="red"]');
+
 // An act's ending waits for you if the game was closed before you saw it, even the last one of all. Then it is over.
 for (const n of [10, 14]) {
   await sailed(n);

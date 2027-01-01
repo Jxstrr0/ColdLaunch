@@ -1,19 +1,23 @@
 // Sails missions through the real screens, one after another, with a decent player's builds. Finds what breaks between
 // them: briefings, refits, the debrief, the act's end. patrol.mjs is the one for balance.
-// node tools/voyage.mjs [from] [to]
+// node tools/voyage.mjs [from] [to]      add w for the Western side: voyage.mjs w1 w4
 import { openGame } from './page.mjs';
-const [, , from = 1, to = 5] = process.argv,
+const [, , a = '1', b = '5'] = process.argv,
+  side = a[0] === 'w' ? 'blue' : 'red',
+  [from, to] = [a, b].map(n => +n.replace('w', '')),
   tab = await openGame(),
   { p } = tab;
 // Start with everything the story has handed over by then.
-await p.evaluate(async at => {
+await p.evaluate(async ([at, side]) => {
   const { open, fresh } = await import('/campaign/campaign.js'),
-    { grant } = await import('/src/sim/research.js');
-  for (let i = 0; i < at - 1; i++) for (const g of open({ ...fresh(), at: i }).grants || []) grant(GAME.save.lab, g);
+    { grant } = await import('/src/sim/research.js'),
+    { play } = await import('/src/game.js');
+  play(side);
+  for (let i = 0; i < at - 1; i++) for (const g of open({ ...fresh(side), at: i }).grants || []) grant(GAME.save.lab, g);
   GAME.save.story.at = at - 1;
   GAME.go(GAME.screens.port);
-}, +from);
-for (let n = +from; n <= +to; n++) {
+}, [from, side]);
+for (let n = from; n <= to; n++) {
   const told = await p.evaluate(async () => {
     const { reach, lineTo } = await import('/src/sim/flight.js'),
       { stageOf } = await import('/src/data/weapons.js'),
@@ -32,16 +36,18 @@ for (let n = +from; n <= +to; n++) {
     };
     const title = $('h1').textContent;
     // the short hatches carry light ones with the kick, the long ones heavy ones
-    const S = G.save;
-    S.lab.own.push('heavy', 'kick');
-    S.load = [0, 1, 2, 3, 4, 5].map(i => ({ ...S.load[i], head: i < 4 ? 'light' : 'heavy', gadget: i < 4 ? 'kick' : 'none', motor: i < 4 ? 'std' : 'long' }));
+    const S = G.save,
+      west = S.story.side === 'blue',
+      [light, heavy, deepest, kick, none, short, long] = west ? ['plain', 'hard', 'double', 'jink', 'bare', 'rocket', 'jet'] : ['light', 'heavy', 'deep', 'kick', 'none', 'std', 'long'];
+    S.lab.own.push(heavy, kick);
+    S.load = [0, 1, 2, 3, 4, 5].map(i => ({ ...S.load[i], head: i < 4 ? light : heavy, gadget: i < 4 ? kick : none, motor: i < 4 ? short : long }));
     step(0.5);
     // through the cards and out to sea. A brand new player skips most of them
     for (let i = 0; i < 9 && G.view !== 'deck'; i++) seen.add(G.view), tap('#next'), step(0.3);
     const run = G.game.run;
     // on the small boat, use the builds above. Later ships keep what the crew loaded, with the warhead the job needs
     const deep = run.sites.some(m => m.must && m.armour > 1);
-    run.hatches.forEach((h, i) => (h.b = run.hatches.length > 6 ? { ...h.b, head: h.long ? (deep ? 'deep' : 'heavy') : 'light' } : { ...h.b, ...S.load[i] }));
+    run.hatches.forEach((h, i) => (h.b = run.hatches.length > 6 ? { ...h.b, head: h.long ? (deep ? deepest : heavy) : light } : { ...h.b, ...S.load[i] }));
     let t = 0,
       stuck = 0;
     while (G.view !== 'debrief' && t < 1500) {
@@ -63,8 +69,8 @@ for (let n = +from; n <= +to; n++) {
       if (G.view === 'deck' && !run.flights.length && !run.launches.length && run.home === null && (stuck += 1 / 30) > 1) {
         stuck = 0;
         const far = m => run.hatches.find(h => h.state === 'ready' && stageOf(h.b) > 2 && reach(h.b) * 0.95 > range(run, m));
-        for (const m of known(run).filter(m => !m.dead && (far(m) ? m.must : Math.abs(m.z - run.ship.z) < 350))) {
-          const h = far(m) || run.hatches.find(h => h.state === 'ready' && !m.armour === (h.b.head !== 'heavy') && reach(h.b) * 0.97 > range(run, m))
+        for (const m of known(run).filter(m => !m.dead && !m.friendly && !m.unarmed && (far(m) ? m.must : Math.abs(m.z - run.ship.z) < 350))) {
+          const h = far(m) || run.hatches.find(h => h.state === 'ready' && !m.armour === (h.b.head !== heavy) && reach(h.b) * 0.97 > range(run, m))
             || run.hatches.find(h => h.state === 'ready' && !m.armour && reach(h.b) * 0.97 > range(run, m));
           if (!h) continue;
           tap(`[data-t="${m.id}"]`);

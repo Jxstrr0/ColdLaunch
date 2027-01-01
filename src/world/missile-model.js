@@ -10,7 +10,7 @@ const FILES = { rubanok: 'kolun', topolka: 'verstak', kochan: 'zhernov' },
 
 // Load one missile's model, once. Resolves to true when it's in, or false if it couldn't load.
 export const loadMissile = (frame = BASIC.frame) =>
-  (asked[frame] ??= loader
+  (asked[frame] ??= !FILES[frame] ? Promise.resolve(false) : loader // no model made yet, so the plain one stays
     .loadAsync(new URL(`../../assets/models/${FILES[frame]}.glb`, import.meta.url).href)
     .then(({ scene }) => {
       const root = scene.children[0];
