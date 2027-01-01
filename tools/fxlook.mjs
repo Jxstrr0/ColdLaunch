@@ -1,5 +1,5 @@
 // Pictures of the effects, in the real game's sea and light, as strips of frames.
-// node tools/fxlook.mjs <folder> [scene,scene] [light] [ship]     scenes: launch side hit miss splash flak fly, and late on (ship: cruiser) tube salvo rails cold stop raid sail. sight is along the gun, on either      needs Playwright
+// node tools/fxlook.mjs <folder> [scene,scene] [light] [ship]     scenes: launch side hit miss splash flak fly bow, and late on (ship: cruiser) tube salvo rails cold stop raid sail. sight is along the gun, on either      needs Playwright
 // W, H, DPR: screen. TIMES=1,2: only these moments. WIDE: widest a frame may be.
 import fs from 'fs';
 import { openGame } from './page.mjs';
@@ -118,6 +118,11 @@ const SCENES = {
   sail: () => {
     const run = FX.late(); FX.sun = null;
     return FX.film({ run, at: () => run.ship, times: [2, 2.6, 3.2, 3.8, 4.4, 5, 5.6, 6.2], each: dt => FX.step(run, dt), look: t => C.offTheBow(t) });
+  },
+  // The bow, from the side, for the spray.
+  bow: () => {
+    const run = FX.late({ sea: 'heavy' }); FX.sun = null;
+    return FX.film({ run, at: () => run.ship, times: [...Array(12)].map((_, i) => 2 + i * 0.45), each: dt => FX.step(run, dt), look: () => { W.from(30, 9, 58, C.cam.position); C.cam.fov = 50; C.cam.updateProjectionMatrix(); C.cam.lookAt(W.from(24, 5, 0)); } });
   },
   // Along the barrels.
   sight: async () => {

@@ -52,7 +52,7 @@ def screw(x, y, r, m, slot=.5):
     s.data.from_pydata([(x + p * c - q * d, y + p * d + q * c, 2.35) for p, q in ((-a, -b), (a, -b), (a, b), (-a, b))], [], [(0, 1, 2, 3)]); s.data.materials.append(mat(.01, 1)); bpy.context.scene.collection.objects.link(s)
 def shot(name):
     sc = bpy.context.scene; sc.render.filepath = TMP + name + '.png'; bpy.ops.render.render(write_still=True); return np.asarray(Image.open(TMP + name + '.png').convert('RGBA')).astype(float) / 255
-def save(name, a, q=80, aq=85): im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); im.save(OUT + name + '.webp', quality=q, method=6, exact=True, alpha_quality=aq); print(name, im.size, round(os.path.getsize(OUT + name + '.webp') / 1024, 1), 'KB')
+def save(name, a, q=75, aq=70): im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); im.save(OUT + name + '.webp', quality=q, method=6, alpha_quality=aq); print(name, im.size, round(os.path.getsize(OUT + name + '.webp') / 1024, 1), 'KB')
 def shade(a, flat=None, gain=1.):
     """Turn a picture of a grey thing into light and dark to lay over any colour."""
     l = a[..., :3] @ [.3, .59, .11]; al = a[..., 3]; l = np.where(al > .01, l / np.maximum(al, .01), 0) if False else l; h, w = l.shape

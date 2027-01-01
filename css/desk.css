@@ -4,12 +4,13 @@
    "0 fill / 0 / 3px" means: the whole picture, once, reaching 3px outside the piece. */
 :root {
   --finish: url(../assets/desk/hammered.webp);
-  --wear: url(../assets/desk/wear-red.webp);
+  --wear: none;
   --cap-shape: url(../assets/desk/key.webp) 36 fill / 18px;
 }
+.worn { --wear: url(../assets/desk/wear-red.webp); } /* set by main.js once the game is up, as it is the biggest of them */
 [data-era='2'] { --finish: url(../assets/desk/enamel.webp); --wear: none; }
 [data-era='3'] { --finish: url(../assets/desk/wrinkle.webp); --wear: none; --cap-shape: url(../assets/desk/flat.webp) 24 fill / 12px; }
-#frame[data-side='blue'][data-era='1'] { --wear: url(../assets/desk/wear-blue.webp); }
+.worn #frame[data-side='blue'][data-era='1'] { --wear: url(../assets/desk/wear-blue.webp); }
 
 /* Painted steel under a lamp, with a folded rim and a screw in each corner. */
 .con-panel {

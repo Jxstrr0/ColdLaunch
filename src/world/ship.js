@@ -82,16 +82,22 @@ export function place({ x, z, heading }, moved, clock) {
     any = Math.random;
   // How far out her side is at x. Mist is born clear of it by its own size, or her plates would cut it off along a hard edge.
   const skin = x => Math.min(wide / 2, 1 + ((bow - x) / bow) * wide * 0.75);
-  // A sheet of water peeling off the hull at x, on side k: up, outwards, and left behind.
-  const sheet = (x, k, r, life, cover) => {
+  // A sheet of water peeling off the hull at x, on side k: up, outwards, and left behind. No two lean or start alike.
+  // sunk: how much of it stays under, for a wide low one.
+  const sheet = (x, k, r, life, cover, wait = 0, sunk = 0.25) => {
     from(x, 0, k * (skin(x) + r * 0.3), V);
     const out = 3 + r * 1.6;
-    emit({ film: 'spray', up: true, x: V.x, y: heightAt(V.x, V.z, clock) - 0.5, z: V.z, r, life, c: '#f1f4f2', to: '#dfe6e6', v: [-Math.sin(heading) * out * k + Math.cos(heading) * 4, 0, Math.cos(heading) * out * k + Math.sin(heading) * 4], grow: 0.35, cover, drag: 0.7, from: 2 + any() * 7, till: 17 + any() * 3, floor: heightAt(V.x, V.z, clock) - 0.5 });
+    emit({ film: 'spray', up: true, lean: (any() - 0.5) * 0.9, x: V.x, y: heightAt(V.x, V.z, clock) - 0.5 - r * sunk, z: V.z, r, life, c: '#f1f4f2', to: '#dfe6e6', v: [-Math.sin(heading) * out * k + Math.cos(heading) * 4, 0, Math.cos(heading) * out * k + Math.sin(heading) * 4], grow: 0.3 + any() * 0.3, cover, drag: 0.7, from: 4 + any() * 9, till: 19 + any() * 7, floor: heightAt(V.x, V.z, clock) - 0.5, wait });
     // and the mist it breaks into
-    if (r > 1.4) wash(x - any() * 3, r * 0.5, k * (skin(x) + r * 1.1 + any() * 2), r * 0.45, life * 1.3, 2 + r * 1.5, k * out, 1.8, 0.4);
+    if (sunk < 0.5)
+      for (let i = 0; i < 2; i++) wash(x - any() * 4, r * (0.2 + any() * 0.5), k * (skin(x) + r * (0.5 + any() * 0.9) + 1), r * (0.4 + any() * 0.3), life * (1 + any() * 0.6), 2 + r * (0.6 + any()), k * out, 1.6, 0.48);
   };
   for (const k of [-1, 1]) {
-    if (any() < moved * 0.85) sheet(bow - any() * 9 * big, k, (0.8 + any() * 1.3) * Math.sqrt(big), 0.7 + any() * 0.4, 0.8);
+    // the white water she always pushes aside, thickest at the stem: wide, low and unbroken
+    for (let i = 0; i < 3; i++) {
+      const aft = any() ** 1.6 * 15 * big;
+      if (any() < moved * 0.9) sheet(bow - 1 - aft, k, (1.5 + any() * 1.1) * Math.sqrt(big), 0.7 + any() * 0.5, 0.6, 0, 0.75 + any() * 0.35);
+    }
     const aft = any() * 9 * big;
     if (any() < moved * 0.5) wash(bow - aft, 0.6, k * (skin(bow - aft) + 1.6 + any() * 2), 0.5 + any() * 0.4, 0.9 + any() * 0.5, 2 + any() * 3 * big, k * (6 + any() * 3), 2, 0.26);
   }
@@ -101,7 +107,12 @@ export function place({ x, z, heading }, moved, clock) {
   if (dip > 1.1 && dipped <= 1.1 && moved > 0 && hurt.down < 0.4) {
     // the harder she falls into it, the higher it goes
     const hard = Math.min(1.5, 0.75 + (dip - dipped) / Math.max(0.02, moved) / 5) * Math.sqrt(big);
-    for (let i = 0; i < 8; i++) sheet(bow + 1 - (i >> 1) * 3.2 * big, i % 2 ? 1 : -1, (4.4 - (i >> 1) * 0.6) * hard, 1.2 + any() * 0.5, 0.95);
+    // it starts at the stem and runs aft, lower as it goes, and each side breaks in its own way
+    for (const k of [-1, 1])
+      for (let i = 0; i < 7; i++) {
+        const back = (i + any() * 0.9) * 2.3 * big;
+        sheet(bow + 1.5 - back, k, (4.3 - i * 0.42) * (0.65 + any() * 0.55) * hard, 1.1 + any() * 0.7, 0.85, i * 0.045 + any() * 0.06);
+      }
     // and the wind carries the finest of it back over the deck
     for (let i = 0; i < 12; i++) wash(bow - 1 - any() * 8 * big, 2 + any() * 4 * hard, (any() - 0.5) * 5, 0.8 + any() * 0.8, 1.5 + any() * 1.2, 7 + any() * 8, (any() - 0.5) * 12, 2.6, 0.32);
   }

@@ -62,26 +62,43 @@ export function blast(x, y, z, k = 1, cols = ['#8a887a', '#66704f', '#b8321f']) 
   flash(x, y, z, 34 * k, 0.16, '#ffd9a0', 5);
   flash(x, y, z, 15 * k, 0.5, '#ff9a4a', 2.5);
   lamp(x, y + 3 * k, z, 9, 60 * k, 1.1);
-  // The fireball: one big one, and smaller ones that catch just after it.
-  emit({ ...FIRE, x, y: y + 2.5 * k, z, r: 8.5 * k, grow: 0.75, life: 1.7 + 0.35 * k, heat: 1.2, rise: 3.5 * k, turn: rv(0.7), floor: low ? g : -999 });
-  for (let i = 0; i < n(3.2 * Math.min(1.3, k)); i++) {
-    const a = R() * 6.28,
-      d = up(4, 7.5) * k;
-    emit({ ...FIRE, x: x + Math.cos(a) * d, y: y + up(-1, 4) * k, z: z + Math.sin(a) * d, v: [Math.cos(a) * 16 * k, up(2, 14) * k, Math.sin(a) * 16 * k], r: up(3.4, 5.4) * k, grow: 0.8, life: up(1.3, 2.1), heat: 1, rise: 3 * k, drag: 2.4, wait: R() * 0.13, turn: rv(1.6), floor: low ? g : -999 });
+  // The fireball: a big one, another that boils up out of it to one side, and smaller ones of every size that catch after.
+  const way = R() * 6.28,
+    floor = low ? g : -999;
+  emit({ ...FIRE, x, y: y + 2.5 * k, z, r: 8.5 * k, grow: 0.75, life: 1.7 + 0.35 * k, heat: 1.2, rise: 3.5 * k, turn: rv(0.7), floor });
+  emit({ ...FIRE, x: x + Math.cos(way) * 3 * k, y: y + 6 * k, z: z + Math.sin(way) * 3 * k, v: [Math.cos(way) * 7 * k, 9 * k, Math.sin(way) * 7 * k], r: 6.6 * k, grow: 0.95, life: 1.8 + 0.3 * k, heat: 1.15, rise: 5 * k, drag: 1.5, wait: 0.07, turn: rv(1), floor });
+  for (let i = 0; i < n(5.5 * Math.min(1.3, k)); i++) {
+    const a = way + 1 + i * 2.4 + rv(0.9),
+      q = R(),
+      d = (2.5 + q * 7) * k;
+    emit({ ...FIRE, x: x + Math.cos(a) * d, y: y + up(-1, 5) * k, z: z + Math.sin(a) * d, v: [Math.cos(a) * (7 + q * 9) * k, up(2, 14) * k, Math.sin(a) * (7 + q * 9) * k], r: (5.6 - q * 3.2) * k * up(0.85, 1.15), grow: up(0.6, 1), life: up(1, 2.2), heat: up(0.9, 1.1), rise: up(2, 5) * k, drag: 2.2, wait: q * 0.16 + R() * 0.14, turn: rv(3), floor });
   }
-  // The cloud it leaves.
-  for (let i = 0; i < n(5 * k); i++) {
-    const h = i / (5 * k);
-    emit({ x: x + rv(6 * k), y: y + (2 + h * 8) * k, z: z + rv(6 * k), v: [rv(7 * k), (6 + h * 10) * k, rv(7 * k)], r: up(3.2, 4.6) * k, grow: 1.5, life: up(3.6, 6), c: '#25211e', to: '#6a655e', cover: 0.8, rise: 2.2 * k, drag: 1.1, wait: 0.7 + h * 0.5 + R() * 0.4, floor: low ? g : -999 });
+  // The cloud it leaves: a stem that is drawn up, and a head that rolls out on top of it.
+  for (let i = 0; i < n(6 * k); i++) {
+    const h = i / (6 * k),
+      out = h > 0.6 ? 9 : 5;
+    emit({ x: x + rv(out * k), y: y + (2 + h * 12) * k, z: z + rv(out * k), v: [rv(out * 1.3 * k), (6 + h * 13) * k, rv(out * 1.3 * k)], r: up(3, 4.2) * (1 + h * 0.45) * k, grow: 1.5, life: up(3.8, 6.4), c: '#25211e', to: '#6a655e', cover: 0.8, rise: 2.6 * k, drag: 1, wait: 0.6 + h * 0.5 + R() * 0.4, floor });
   }
   if (low && sea) splash(x, z, 0.8 + k * 0.5, true);
-  else if (low)
-    // Dust thrown out along the ground.
-    for (let i = 0; i < n(7 * k); i++) {
-      const a = (i / n(7 * k)) * 6.28 + rv(0.5),
-        s = up(24, 38) * Math.sqrt(k);
-      emit({ x: x + Math.cos(a) * 3 * k, y: g + 1.5 * k, z: z + Math.sin(a) * 3 * k, v: [Math.cos(a) * s, up(1, 6), Math.sin(a) * s], r: up(1.8, 2.8) * k, grow: 2.2, life: up(1.8, 3.2), c: '#a3957a', to: '#b9b09c', cover: 0.62, drag: 2.6, floor: g });
+  else if (low) {
+    // Earth thrown up in spouts, higher on one side than the other.
+    for (let i = 0; i < n(5 * k); i++) {
+      const a = R() * 6.28,
+        d = up(2, 8) * k;
+      emit({ film: 'spray', up: true, lean: rv(0.5), x: x + Math.cos(a) * d, y: g - 0.5, z: z + Math.sin(a) * d, v: [Math.cos(a) * 5, 0, Math.sin(a) * 5], r: up(3, 5.2) * k * (1 + 0.35 * Math.cos(a - way)), grow: 0.3, life: up(1.3, 2.2), c: '#4b4132', to: '#85795f', cover: 0.9, drag: 1, from: up(1, 4), wait: 0.02 + R() * 0.1, floor: g });
     }
+    // The shock running out along the ground, lifting a thin skirt of dust, and the thick dust rolling after it.
+    for (let i = 0; i < n(13 * k); i++) {
+      const a = (i / n(13 * k)) * 6.28 + rv(0.3),
+        s = up(66, 84) * Math.sqrt(k);
+      emit({ x: x + Math.cos(a) * 5 * k, y: g + 0.8 * k, z: z + Math.sin(a) * 5 * k, v: [Math.cos(a) * s, 0, Math.sin(a) * s], r: up(0.9, 1.5) * k, grow: 2.4, life: up(0.9, 1.5), c: '#b5a88c', to: '#c4bba6', cover: 0.4, drag: 2.5, floor: g });
+    }
+    for (let i = 0; i < n(8 * k); i++) {
+      const a = (i / n(8 * k)) * 6.28 + rv(0.6),
+        s = up(16, 42) * Math.sqrt(k);
+      emit({ x: x + Math.cos(a) * 3 * k, y: g + 1.5 * k, z: z + Math.sin(a) * 3 * k, v: [Math.cos(a) * s, up(1, 9), Math.sin(a) * s], r: up(1.7, 3.3) * k, grow: 2.3, life: up(2, 4), c: '#a3957a', to: '#b9b09c', cover: 0.62, drag: 2.4, floor: g });
+    }
+  }
   for (let i = 0; i < 26 * Math.min(1.7, k); i++) {
     const a = R() * 6.28,
       e = up(-0.1, 1.4),
@@ -90,6 +107,12 @@ export function blast(x, y, z, k = 1, cols = ['#8a887a', '#66704f', '#b8321f']) 
   }
   for (let i = 0; i < 18 * Math.min(1.6, k); i++)
     chunk(x + rv(3 * k), y + R() * 2 * k, z + rv(3 * k), up(0.35, 1.7) * Math.min(k, 1.5), cols[i % cols.length], [rv(66 * Math.sqrt(k)), up(9, 46) * Math.sqrt(k), rv(66 * Math.sqrt(k))], R() < 0.5 ? up(0.6, 1.6) : 0);
+  // A few big burning pieces go high, each drawing its own arc of smoke.
+  for (let i = 0; i < n(3 * k); i++) {
+    const a = way + i * 2.1 + rv(0.8),
+      s = up(16, 38) * Math.sqrt(k);
+    chunk(x, y + 2 * k, z, up(1.3, 1.9) * Math.min(k, 1.4), cols[cols.length - 1], [Math.cos(a) * s, up(26, 46) * Math.sqrt(k), Math.sin(a) * s], up(2, 3));
+  }
 }
 /**
  * A ship is hit in the side. yaw: the way the missile was going. Fire comes back out of the hole it made, a wall of water
