@@ -9,6 +9,11 @@ export const installed = !!navigator.standalone || matchMedia('(display-mode: st
 /** An iPhone or iPad looking at the game's own page in its browser, where it could be put on the home screen. */
 export const addable = !installed && window.top === window && /iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 
+// Typing (a save code) can leave an iPhone's page pushed up, with every key a little off from where it is drawn. Put it back.
+const settle = () => scrollY && !document.activeElement?.matches('textarea') && scrollTo(0, 0);
+addEventListener('scroll', settle);
+addEventListener('focusout', () => setTimeout(settle, 50));
+
 // Full screen. iPhones have none, and an app on the home screen doesn't need it.
 export const canFill = !!document.fullscreenEnabled && !installed;
 export const filled = () => !!document.fullscreenElement;
