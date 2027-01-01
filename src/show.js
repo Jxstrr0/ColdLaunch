@@ -4,7 +4,7 @@ import * as W from './world/index.js';
 import * as A from './audio.js';
 import { gunners, land, spot } from './sim/land.js';
 import { LAUNCH } from './sim/mission.js';
-import { part, stageOf } from './data/weapons.js';
+import { stageOf } from './data/weapons.js';
 import { award } from './sim/research.js';
 import { reasonFor } from './sim/why.js';
 import { game, save, keep } from './game.js';
@@ -171,7 +171,7 @@ export function handOver(l, f) {
     way = [c * Math.cos(f.yaw), Math.sin(f.pitch) * f.v, c * Math.sin(f.yaw)],
     late = left && { t: 0, by: p.map((a, i) => a - [f.x, f.y, f.z][i] + way[i] * f.t), v: v.map((a, i) => a - way[i]) };
   drop(f);
-  seenBy.set(f, { m, roll: 0, gun: 0, tx: go?.tx, ty: go?.ty, tz: go?.tz, late });
+  seenBy.set(f, { m, roll: 0, gun: 0, smoke: go?.smoke, late });
   seenBy.delete(l);
 }
 const LATE = 2; // seconds to catch up
@@ -236,9 +236,9 @@ export function air(f, dt, run) {
   if (mine) A.air(fire * 0.5, Math.min(1, f.v / 150));
   s.m.glare();
   const c = Math.cos(f.pitch),
-    k = s.m.tail - 4;
-  // thick at first, while the booster is still burning out, then a thin line; an air breather leaves next to nothing
-  if (fire && dt > 0) W.exhaust(s, f.x + lx + k * c * cy, f.y + ly + k * Math.sin(f.pitch), f.z + lz + k * c * sy, f.kick > 0 || f.t < 0.9 ? 2 : part('motor', f.b.motor).trail ?? 1);
+    k = s.m.tail - 0.8;
+  // thick at first, while the booster is still burning out, then each engine's own; an air breather leaves next to nothing
+  if (fire && dt > 0) W.cruise(s, f.b.motor, f.t, f.kick > 0, f.x + lx + k * c * cy, f.y + ly + k * Math.sin(f.pitch), f.z + lz + k * c * sy, [-c * cy * 12, -Math.sin(f.pitch) * 12, -c * sy * 12]);
   if (f.y < 20 && land(f.m, f.x, f.z) < 0) W.skim((s.low ||= {}), f.x, f.z, f.yaw, f.v, f.y);
   // hit and hurting: it burns and trails black
   if (f.hp < 0.6) {

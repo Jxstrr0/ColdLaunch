@@ -7,8 +7,8 @@ import { now as sky } from './sky.js';
 import { loader } from './models.js';
 import { look, onLook } from '../quality.js';
 
+export const LAMPS = 3;
 const MAX = 1100,
-  LAMPS = 3,
   SIZE = 16,
   data = new Float32Array(MAX * SIZE),
   buf = new T.InstancedInterleavedBuffer(data, SIZE).setUsage(T.DynamicDrawUsage),
@@ -33,6 +33,8 @@ const U = {
   lampAt: { value: [...Array(LAMPS)].map(() => new T.Vector4()) }, // where, and how far its light carries
   lampCol: { value: [...Array(LAMPS)].map(() => new T.Color(0, 0, 0)) },
 };
+/** The light that smoke is in: trail.js takes the very same. */
+export const air = { sunAt: U.sunAt, sunCol: U.sunCol, over: U.over, under: U.under, lampAt: U.lampAt, lampCol: U.lampCol };
 const material = new T.ShaderMaterial({
   uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...U },
   fog: true,
@@ -163,6 +165,7 @@ const C = new T.Color(),
  * v: speed. grow: how many radii it gains by the end. c, to: colour, and what it fades to. cover: 0 to 1, how solid.
  * film, from, till: which film, and the frames it starts and ends on. heat: how hard it burns. rise: how fast it climbs. drag: how soon the
  * wind has it. floor: height of the ground or water under it. up: stands upright on its foot, like a column of water.
+ * lie: (x, z) => the height of what is under it there, for heavy gas that rolls along a deck and off the edge. It replaces floor.
  * lean: tips such a column over, in radians. wait: seconds before it shows. keep: never left out, for a trail that would show a gap.
  */
 export function emit(o) {
@@ -201,7 +204,8 @@ export function emit(o) {
     heat: o.heat || 0,
     rise: o.rise || 0,
     drag: o.drag ?? 1.7,
-    floor: o.floor ?? -999,
+    floor: o.floor ?? o.lie?.(o.x, o.z) ?? -999,
+    lie: o.lie,
     up: o.up ? 1 : 0,
     flip: Math.random() < 0.5 ? -1 : 1,
     turn: o.up ? o.lean || 0 : o.turn ?? Math.random() * 6.283,
@@ -252,6 +256,7 @@ export function tick(dt, cam) {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.z += p.vz * dt;
+      if (p.lie) p.floor += (p.lie(p.x, p.z) - p.floor) * Math.min(1, dt * 4);
       if (p.y < p.floor + p.r * 0.3 && !p.up) p.y = p.floor + p.r * 0.3;
       p.turn += p.spin * dt;
     }

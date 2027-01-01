@@ -28,6 +28,9 @@ const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k -
   soft = (v, to, rate, dt) => v + (to - v) * (1 - Math.exp(-rate * dt)),
   hold = (v, k) => Math.max(-k, Math.min(k, v));
 
+// The motors that breathe air, and the kind of fire they make.
+const BREATHES = { ram: 'ram', jet: 'jet', cool: 'jet' };
+
 // Makes one missile. In its own metres, nose along +x:
 //   group       move and turn this
 //   nose, foot  its two ends
@@ -45,8 +48,11 @@ export function makeMissile(build) {
       body.traverse(q => q.userData.shared || q.geometry?.dispose());
       body.clear();
       flame?.free();
+      shove?.free();
+      shove = null;
     };
   let flame,
+    shove, // the Kick extra's own fire
     worn,
     fins = [],
     model = null,
@@ -72,6 +78,7 @@ export function makeMissile(build) {
       fire(0, k);
       m.nose = model.nose;
       m.kicks = model.kicks;
+      if (m.kicks.length) (shove = makeFlame()), shove.fit(m.kicks, 'booster'), body.add(shove.group);
       engine();
       return pose();
     }
@@ -132,13 +139,13 @@ export function makeMissile(build) {
   // What burns now: the booster while it has one, then its own motor.
   function engine() {
     const { kind, tail, nozzles } = (!gone.has('booster') && model.boost) || model.engine;
-    m.engine = model.boost && !gone.has('booster') ? 'booster' : kind;
+    m.engine = model.boost && !gone.has('booster') ? 'booster' : kind === 'rocket' ? BREATHES[worn.motor] || kind : kind;
     m.tail = m.foot = tail;
     m.nozzles = nozzles;
-    flame.group.position.x = tail + 0.15;
+    flame.fit(nozzles, m.engine);
   }
   function fire(L, k) {
-    flame = makeFlame(k);
+    flame = makeFlame(k, BREATHES[worn.motor]);
     flame.group.position.x = -L / 2 - 0.6;
     body.add(flame.group);
     m.tail = m.foot = -L / 2 - 1;
@@ -251,7 +258,8 @@ export function makeMissile(build) {
   // How hard the motor burns: 0 is out.
   m.burn = k => {
     lit = k;
-    flame.set(k);
+    flame.set(shove && k > 2 ? 1 : k); // the bottles do the rest
+    shove?.set(k > 2 && !gone.has('kick') ? 1.8 : 0);
   };
   // Its light on everything around, once it has been put in place. Call it every frame.
   m.glare = () => (group.updateMatrixWorld(), flame.glare(lit, group.visible));

@@ -1,5 +1,5 @@
 // Pictures of the effects, in the real game's sea and light, as strips of frames.
-// node tools/fxlook.mjs <folder> [scene,scene] [light] [ship]     scenes: launch side hit miss splash flak fly bow hills, and late on (ship: cruiser) tube salvo rails cold stop raid sail. sight is along the gun, on either      needs Playwright
+// node tools/fxlook.mjs <folder> [scene,scene] [light] [ship]     scenes: launch side hit miss splash flak fly bow hills trails beside, and late on (ship: cruiser) tube salvo rails cold stop raid sail. sight is along the gun, on either      needs Playwright
 // W, H, DPR: screen. TIMES=1,2: only these moments. WIDE: widest a frame may be.
 import fs from 'fs';
 import { openGame } from './page.mjs';
@@ -8,7 +8,7 @@ fs.mkdirSync(out, { recursive: true });
 const { p, close } = await openGame(+process.env.W || 390, +process.env.H || 760);
 await p.evaluate(async ([light, ship, dpr, wide]) => {
   const [W, C, M, D, P, S] = await Promise.all(['world/index.js', 'camera.js', 'sim/mission.js', 'data/ships.js', 'data/places.js', 'show.js'].map(f => import('/src/' + f)));
-  const { load } = await import('/src/world/fx.js'), { spot, floorAt } = await import('/src/sim/land.js'), { BASIC } = await import('/src/data/weapons.js'), { commission } = await import('/src/sim/ships.js'), story = await import('/campaign/campaign.js'), { heightAt } = W;
+  const fx = await import('/src/world/fx.js'), trails = await import('/src/world/trail.js'), load = c => ({ ...fx.load(c), ...trails.load() }), { spot, floorAt } = await import('/src/sim/land.js'), { BASIC } = await import('/src/data/weapons.js'), { commission } = await import('/src/sim/ships.js'), story = await import('/campaign/campaign.js'), { heightAt } = W;
   const { shoot } = await import('/src/film.js');
   Object.assign(window, { W, C, M, load });
   GAME.hold = true;
@@ -72,6 +72,16 @@ const SCENES = {
   side: () => {
     const run = FX.start(); M.fire(run, 1, run.sites[0]);
     return FX.film({ run, at: () => run.ship, times: [0.85, 1.05, 1.5, 2, 2.4, 2.6, 3, 3.5, 4.2], cols: 3, each: dt => { M.stepRun(run, dt); FX.S.frame(run, dt); }, look: () => { W.from(20, 14, 75, C.cam.position); C.cam.lookAt(W.from(18, 20, 0)); }, flights: run.flights });
+  },
+  // Every kind of trail at once, one above the other, from beside them. TIMES picks how old.
+  trails: () => {
+    const run = FX.start(), s = run.ship, all = Object.keys(W.LIKE).map(k => [k, {}]); FX.sun = null;
+    return FX.film({ run, at: () => s, times: [0.6, 1.5, 4, 8], cols: 2, each: (dt, t) => { if (t < 2) all.forEach(([k, o], i) => W.plume(o, k, s.x - 130 + t * 130, 16 + i * 9, s.z + 150, [-12, 0, 0])); }, look: () => { C.cam.fov = 50; C.cam.updateProjectionMatrix(); C.cam.position.set(s.x + 20, 30, s.z + 20); C.cam.lookAt(s.x + 20, 55, s.z + 150); } });
+  },
+  // Close beside one in flight, as the replay sees it. BUILD='{"frame":"kochan","motor":"ram"}' and HATCH pick which.
+  beside: () => {
+    const run = FX.late({ build: FX.build }); FX.sun = null; M.fire(run, FX.hatch, run.sites[0]); const f = () => run.flights[0]; let was;
+    return FX.film({ run, at: () => run.ship, flights: run.flights, times: [3.9, 4.4, 5.5, 8], cols: 3, each: dt => FX.step(run, dt), look: () => { const q = f() || was; if (!q) return; was = q; FX.sun = [q.x, q.y, q.z]; const c = Math.cos(q.yaw), s = Math.sin(q.yaw); C.cam.fov = 48; C.cam.updateProjectionMatrix(); C.cam.position.set(q.x - c * 12 - s * 22, q.y + 3, q.z - s * 12 + c * 22); C.cam.lookAt(q.x - c * 9, q.y, q.z - s * 9); } });
   },
   hit: () => {
     const run = FX.start(), m = run.sites[0], [x, , z] = FX.spot(m); let y = 6, on = false; FX.sun = [x, 6, z];
@@ -152,6 +162,7 @@ await p.evaluate(() => {
   };
 });
 if (TIMES) await p.evaluate(t => (FX.only = t), TIMES);
+await p.evaluate(([b, h]) => ((FX.build = b), (FX.hatch = h)), [JSON.parse(process.env.BUILD || '{}'), +process.env.HATCH || 1]);
 await p.evaluate(ship => (window.kitOf = () => ship), ship);
 for (const n of which.split(',')) await save(n, SCENES[n]);
 await close();
