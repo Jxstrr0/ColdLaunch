@@ -1,7 +1,7 @@
 // What the player has set for themselves, kept apart from the story. screens/settings.js draws the controls.
 //
 //   set.all                0 to 1: everything you can hear
-//   set.voices, set.sound, set.sea   0 to 1: the crew; weapons, keys and bangs; waves, wind and the ship's engine
+//   set.voices, set.sound, set.music, set.sea   0 to 1: the crew; weapons, keys and bangs; the music; waves, wind and the ship
 //   set.steer, set.aim     0.5 (slow) to 2 (quick): how far a missile, or the gun, turns for the same drag of your thumb
 //   set.flip               pull back to climb, like an aircraft
 //   set.shake              0 to 1: how much a bang shakes the picture and the desk
@@ -15,7 +15,7 @@
 const KEY = 'cold-launch-settings';
 export const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
 export const set = {
-  all: 1, voices: 1, sound: 1, sea: 1,
+  all: 1, voices: 1, sound: 1, music: 1, sea: 1,
   steer: 1, aim: 1, flip: false,
   shake: calm ? 0 : 1, tilt: !calm, bright: 1, look: 'auto', fps: false,
   words: true, big: false, awake: true,

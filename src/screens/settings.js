@@ -20,7 +20,7 @@ const fader = (key, label, [to, from] = tenth) => ({ key, label, to, from });
 // A switch: what it says when it is on, and when it is off.
 const flick = (key, label, on, off) => ({ key, label, on, off });
 const TABS = {
-  sound: ['Sound', [fader('all', 'Everything'), fader('voices', 'Voices'), fader('sound', 'Weapons'), fader('sea', 'Sea and wind')]],
+  sound: ['Sound', [fader('all', 'Everything'), fader('voices', 'Voices'), fader('sound', 'Weapons'), fader('music', 'Music'), fader('sea', 'Sea and ship')]],
   controls: [
     'Controls',
     [
