@@ -80,8 +80,9 @@ totalEmissiveRadiance += shipGlow;`;
 
 /** Dress a ship's paint. own: the ship you are aboard, whose paint also shows damage. rust: 0 to 1. plates: 0 where the
  *  model's own picture has them already. pane: the corner of her picture that is window glass. lamps: { x, y, z, power },
- *  from her middle. hull: false for the moving parts of a target, which don't know where on her they sit. */
-export function shipPaint(material, { own = false, rust = 0.5, plates = 1, pane, lamps = [], hull = true }) {
+ *  from her middle. hull: false for the moving parts of a target, which don't know where on her they sit. more: changes to the
+ *  shader after these, for silo.js. */
+export function shipPaint(material, { own = false, rust = 0.5, plates = 1, pane = [0, 0, 2, 2], lamps = [], hull = true, more }) {
   const mine = {
     ...shared,
     uRust: { value: rust },
@@ -96,14 +97,15 @@ export function shipPaint(material, { own = false, rust = 0.5, plates = 1, pane,
       'varying vec3 vAt, vFace;\n' +
       s.vertexShader
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvFace = objectNormal;')
-        .replace('#include <project_vertex>', `#include <project_vertex>\nvAt = ${own ? '(uShip * modelMatrix * vec4(transformed, 1.)).xyz' : 'transformed'};`);
+        .replace('#include <project_vertex>', `#include <project_vertex>\nvAt = ${own ? `(uShip * modelMatrix * ${more ? 'instanceMatrix * ' : ''}vec4(transformed, 1.)).xyz` : 'transformed'};`);
     const swap = (at, code) => (s.fragmentShader = s.fragmentShader.replace(at, at + code));
     swap('#include <map_fragment>', PAINT.replace('HULL_WET', hull ? '1.' : '0.'));
     swap('#include <roughnessmap_fragment>', ROUGH);
     swap('#include <normal_fragment_maps>', LEAN);
     swap('#include <emissivemap_fragment>', LIGHT);
     s.fragmentShader = HEAD + '\n' + s.fragmentShader;
+    more?.(s);
   };
-  material.customProgramCacheKey = () => `ship ${own} ${hull}`;
+  material.customProgramCacheKey = () => `ship ${own} ${hull} ${!!more}`;
   return material;
 }

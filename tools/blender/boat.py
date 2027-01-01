@@ -1,13 +1,15 @@
 """The player's warship: a missile boat in the shape of its time. No real ship, only the family look."""
 import math, numpy as np
 from shapes import *
-# The hatches must sit exactly where the test had them: the launch is approved.
+# The hatches must sit exactly where the test had them: the launch is approved. These are where their hinges were: a mouth's middle is 1.1 m ahead.
+# The real lids, rams and shafts are silos.py's. The ones here are only for when she is seen from afar.
 HATCH = [(10.4 + (i >> 1) * 3.2, 5.75, 1.4 if i % 2 else -1.4) for i in range(6)]
 PIVOT = {'hull': (0, 0, 0), 'radar': (-4, 21.7, 0), 'gun_bow': (25, 5.6, 0), 'gun_bow_barrels': (25, 6.65, 0), 'gun_stern': (-26, 5.9, 0), 'gun_stern_barrels': (-26, 6.95, 0)}
-PIVOT.update({f'hatch_{i}': p for i, p in enumerate(HATCH)})
+PIVOT['lids'] = (0, 0, 0)
 PARENT = {'gun_bow_barrels': 'gun_bow', 'gun_stern_barrels': 'gun_stern'}
 EMPTY = {'gun_bow_muzzle': ((28.8, 6.65, 0), 'gun_bow_barrels'), 'gun_stern_muzzle': ((-22.2, 6.95, 0), 'gun_stern_barrels')}
 # Where her flags and lamps go. src/world/rig.js draws them.
+EMPTY.update({f'hatch_{i}': ((x + 1.1, 5.62, z), 'hull') for i, (x, _, z) in enumerate(HATCH)})
 EMPTY.update({n: (p, 'hull') for n, p in dict(flag_e=(-7.45, 18.5, 0), flag_p=(-4.6, 20.5, 1.0), lamp_p=(5.0, 10.7, -4.4), lamp_g=(5.0, 10.7, 4.4), lamp_m=(-2.9, 20.6, 0), lamp_r=(-5, 21.4, 0), lamp_s=(-32.0, 5.3, 0),
     lamp_d0=(2.6, 7.2, 3.3), lamp_d1=(2.6, 7.2, -3.3), lamp_d2=(-17.6, 7.2, 3.3), lamp_d3=(-17.6, 7.2, -3.3), lamp_d4=(8.4, 7.9, 0), lamp_d5=(-20.6, 7.6, 0)).items()})
 
@@ -62,29 +64,21 @@ def hull():
         cyl('black', .5, .42, (32.6, 4.6, s * 2.0), (32.8, 4.5, s * 2.62), 10); box('black', .3, 1.7, .22, 32.7, 3.9, s * 2.45, s * .32); box('black', 1.5, .4, .28, 32.7, 3.15, s * 2.2, s * .32)
 
 def launcher():
-    # A raised armoured block. Each cell is a real shaft, so an open hatch shows a hole.
+    # A raised armoured block with a hole for each cell.
     x0, x1, y0, y1, w = 9.5, 19.9, 4.6, 5.62, 2.95
-    X = [x0] + [v for i in (0, 2, 4) for v in (HATCH[i][0] + .1, HATCH[i][0] + 2.1)] + [x1]; Z = [-w, -2.4, -.4, .4, 2.4, w]
+    X = [x0] + [v for i in (0, 2, 4) for v in (HATCH[i][0] - .04, HATCH[i][0] + 2.24)] + [x1]; Z = [-w, -2.54, -.26, .26, 2.54, w]
     for i in range(len(X) - 1):
         for j in range(5):
             a, b, c, d = X[i], X[i + 1], Z[j], Z[j + 1]
-            if i % 2 and j in (1, 3):
-                top = [(a, y1, c), (b, y1, c), (b, y1, d), (a, y1, d)]; low = [(x, 1.6, z) for x, _, z in top]
-                loft(top, low, 'dark', (False, True), -1)
-                for q in range(4):  # yellow rim
-                    p, r = top[q], top[(q + 1) % 4]; m = ((a + b) / 2, 0, (c + d) / 2); inn = lambda v: (v[0] + (m[0] - v[0]) * .1, y1 + .02, v[2] + (m[2] - v[2]) * .1); up = lambda v: (v[0], y1 + .02, v[2])
-                    add([up(p), up(r), inn(r), inn(p)], [(3, 2, 1, 0)], 'yellow', None)
-                for z in (c + .25, d - .25): box('gunmetal', .12, 3.6, .12, a + .15, 3.6, z)
-            else: add([(a, y1, c), (b, y1, c), (b, y1, d), (a, y1, d)], [(3, 2, 1, 0)], 'upper', None)
+            if not (i % 2 and j in (1, 3)): add([(a, y1, c), (b, y1, c), (b, y1, d), (a, y1, d)], [(3, 2, 1, 0)], 'upper', None)
     loft([(x0, y1, -w), (x1, y1, -w), (x1, y1, w), (x0, y1, w)], [(x0 - .35, y0, -w - .3), (x1 + .35, y0, -w - .3), (x1 + .35, y0, w + .3), (x0 - .35, y0, w + .3)], 'upper', (False, False))
     for i, (hx, hy, hz) in enumerate(HATCH):
-        with part(f'hatch_{i}'):
+        with part('lids'):
             c = 'red' if i > 3 else 'hatch'; o = lambda a, z: (hx + a, 0, hz + z)
             plan = lambda y, g: [(hx + a, y, hz + z) for a, z in [(-.02 + g, -.85), (.28 + g, -1.14 + g), (1.92 - g, -1.14 + g), (2.22 - g, -.85), (2.22 - g, .85), (1.92 - g, 1.14 - g), (.28 + g, 1.14 - g), (-.02 + g, .85)]]
             loft(plan(hy - .09, 0), plan(hy + .09, 0), c, (True, False)); loft(plan(hy + .09, 0), plan(hy + .17, .12), c, (False, True))
             for z in (-.55, .55): box(c, 1.7, .1, .12, hx + 1.1, hy + .21, hz + z)
             for z in (-.75, .75): cyl('gunmetal', .13, .13, (hx, hy, hz + z - .22), (hx, hy, hz + z + .22), 6)
-            box('dark', 1.75, .16, 1.75, hx + 1.1, hy - .15, hz)  # blast pad on the underside, drops inside the shaft
             with thin(): cyl('gunmetal', .04, .04, (hx + 1.95, hy + .28, hz - .3), (hx + 1.95, hy + .28, hz + .3), 4)
 
 def plan(x0, x1, w, c0=.0, c1=.0):

@@ -2,6 +2,7 @@
 import fs from 'fs';
 import path from 'path';
 import { SHIPS } from '../src/data/ships.js';
+import { kindOf } from '../src/data/silos.js';
 import { HULLS, modelOf } from '../src/data/targets.js';
 import { BASIC } from '../src/data/weapons.js';
 import { makePlace, land, spot } from '../src/sim/land.js';
@@ -28,9 +29,12 @@ function parts(name) {
 }
 const close = (a, b, by) => a && Math.abs(a - b) <= by;
 
-for (const [name, S] of Object.entries(SHIPS).filter(([n]) => n !== 'boat')) { // the boat's parts are fitted by hand in ship.js
-  const at = parts(name);
-  ok(`every ${name} hatch is where her model has it`, S.hatches.every((h, i) => { const p = at[`hatch_${i}`]; return p && Math.abs(p[0] - h.x) < 2 && Math.abs(p[2] - h.z) < 0.6; }));
+for (const [name, S] of Object.entries(SHIPS)) {
+  const at = parts(name),
+    cells = parts(`silos_${S.side || 'red'}`);
+  ok(`every ${name} hatch is where her model has it`, S.hatches.every((h, i) => { const p = at[`hatch_${i}`]; return p && Math.abs(p[0] - h.x) < (h.tube ? 2 : 0.1) && Math.abs(p[2] - h.z) < 0.1; }));
+  ok(`${name}: plain lids for when she is far off, and her own cells for when she isn't`, at.lids && S.hatches.every(h => ['cell', 'lid'].every(k => cells[kindOf(h, S.side)[k]])));
+  if (name === 'boat') continue; // her guns are fitted by hand in ship.js
   ok(`${name}: long-range lids match`, (S.longsams || []).every(m => close(at[m.node]?.[0], m.x, 2) && Math.sign(at[m.node][2]) === Math.sign(m.z)));
   ok(`${name}: guns and launchers match`, [...S.mounts, ...(S.sams || [])].every(m => { const tip = at[m.node + (/gun/.test(m.node) ? '_barrels' : '_arms')]; return close(at[m.node]?.[0], m.x, 0.3) && tip && close(tip[1], m.y, 0.3); }));
 }

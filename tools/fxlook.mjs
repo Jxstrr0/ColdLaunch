@@ -1,5 +1,5 @@
 // Pictures of the effects, in the real game's sea and light, as strips of frames.
-// node tools/fxlook.mjs <folder> [scene,scene] [light] [ship]     scenes: launch side hit miss splash flak fly bow hills trails beside, and late on (ship: cruiser) tube salvo rails cold stop raid sail. sight is along the gun, on either      needs Playwright
+// node tools/fxlook.mjs <folder> [scene,scene] [light] [ship]     scenes: launch side hit miss splash flak fly bow hills trails beside, and late on (ship: cruiser) tube salvo rails cell cold stop raid sail. sight is along the gun, on either      needs Playwright
 // W, H, DPR: screen. TIMES=1,2: only these moments. WIDE: widest a frame may be.
 import fs from 'fs';
 import { openGame } from './page.mjs';
@@ -10,7 +10,7 @@ await p.evaluate(async ([light, ship, dpr, wide]) => {
   const [W, C, M, D, P, S] = await Promise.all(['world/index.js', 'camera.js', 'sim/mission.js', 'data/ships.js', 'data/places.js', 'show.js'].map(f => import('/src/' + f)));
   const fx = await import('/src/world/fx.js'), trails = await import('/src/world/trail.js'), load = c => ({ ...fx.load(c), ...trails.load() }), { spot, floorAt } = await import('/src/sim/land.js'), { BASIC } = await import('/src/data/weapons.js'), { commission } = await import('/src/sim/ships.js'), story = await import('/campaign/campaign.js'), { heightAt } = W;
   const { shoot } = await import('/src/film.js');
-  Object.assign(window, { W, C, M, load });
+  Object.assign(window, { W, C, M, D, load });
   GAME.hold = true;
   await W.setShip(ship);
   C.R.setPixelRatio(dpr); window.dispatchEvent(new Event('resize'));
@@ -53,7 +53,7 @@ await p.evaluate(async ([light, ship, dpr, wide]) => {
       return run;
     },
     step(run, dt) { M.stepRun(run, dt); FX.S.frame(run, dt); },
-    S, heightAt, spot, floorAt,
+    S, heightAt, spot, floorAt, BASIC,
   };
   FX.wide = wide;
 }, [light, ship, +process.env.DPR || 1, +process.env.WIDE || 520]);
@@ -77,6 +77,12 @@ const SCENES = {
   trails: () => {
     const run = FX.start(), s = run.ship, all = Object.keys(W.LIKE).map(k => [k, {}]); FX.sun = null;
     return FX.film({ run, at: () => s, times: [0.6, 1.5, 4, 8], cols: 2, each: (dt, t) => { if (t < 2) all.forEach(([k, o], i) => W.plume(o, k, s.x - 130 + t * 130, 16 + i * 9, s.z + 150, [-12, 0, 0])); }, look: () => { C.cam.fov = 50; C.cam.updateProjectionMatrix(); C.cam.position.set(s.x + 20, 30, s.z + 20); C.cam.lookAt(s.x + 20, 55, s.z + 150); } });
+  },
+  // Looking down at one launch cell from just ahead of it, as its missile goes. BUILD and HATCH as for beside.
+  cell: () => {
+    const run = FX.late({ build: FX.build }); FX.sun = null; M.fire(run, FX.hatch, run.sites[0]);
+    const h = D.SHIPS[GAME.game.mission.ship].hatches[FX.hatch];
+    return FX.film({ run, at: () => run.ship, flights: run.flights, times: [0.3, 0.6, 0.8, 0.9, 1, 1.1, 1.3, 2.5, 6], cols: 3, each: dt => FX.step(run, dt), look: () => { const q = W.hatchAt(FX.hatch); C.cam.fov = 50; C.cam.updateProjectionMatrix(); C.cam.position.set(q.x, q.y, q.z); const o = W.from(h.x + 11, 0, h.z + 6).sub(W.from(h.x, 0, h.z)); C.cam.position.x += o.x; C.cam.position.y += h.tube ? 3.5 : 8; C.cam.position.z += o.z; C.cam.lookAt(q.x, q.y + 0.5, q.z); } });
   },
   // Close beside one in flight, as the replay sees it. BUILD='{"frame":"kochan","motor":"ram"}' and HATCH pick which.
   beside: () => {
@@ -162,7 +168,9 @@ await p.evaluate(() => {
   };
 });
 if (TIMES) await p.evaluate(t => (FX.only = t), TIMES);
-await p.evaluate(([b, h]) => ((FX.build = b), (FX.hatch = h)), [JSON.parse(process.env.BUILD || '{}'), +process.env.HATCH || 1]);
+await p.evaluate(([b, h]) => ((FX.build = b), (FX.hatch = h), void (b.frame && W.makeMissile({ ...FX.BASIC, ...b }))), [JSON.parse(process.env.BUILD || '{}'), +process.env.HATCH || 1]);
+await p.waitForFunction(() => !W.ship.getObjectByName('lids'), null, { timeout: 20000, polling: 200 }); // the launch cells come a moment after the ship
+if (process.env.BUILD) await p.waitForTimeout(3000); // and so does a missile nobody has used yet
 await p.evaluate(ship => (window.kitOf = () => ship), ship);
 for (const n of which.split(',')) await save(n, SCENES[n]);
 await close();
