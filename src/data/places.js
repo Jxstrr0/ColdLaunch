@@ -3,11 +3,12 @@
 // The coast runs along z, with the sea on the low-x side. Each target sits L metres up its own inlet, and the inlets sit
 // about 1300 m apart along z. seed changes the shape of an inlet.
 // radar.r: how far it sees. most: how many missiles it sends at one of yours. guns: how fierce they are.
-// armour: only a heavy warhead from above gets through. shells: chance that each shell hits the ship close in.
+// armour: only a heavy warhead from above gets through. shells: chance that each shell hits the ship
+// close in, once they have found the range (see shore() in sim/mission.js).
 const KINDS = {
   radar: { radar: { r: 1700 } },
-  bunker: { guns: 1, armour: true, shells: 0.32 },
-  nest: { radar: { r: 2100 }, most: 3, guns: 0.95, shells: 0.26 },
+  bunker: { guns: 1, armour: true, shells: 0.24 },
+  nest: { radar: { r: 2100 }, most: 3, guns: 0.95, shells: 0.22 },
   hut: {},
   ship: { radar: { r: 2400 }, most: 3, guns: 1.4, tough: 2 },
 };
@@ -54,7 +55,7 @@ const PLACES = {
   m5: {
     route: pass(2500, -50), // close in: the ridge guns are a long way up their inlet
     corran: { z: 0, L: 1900, seed: 0.4 },
-    corranguns: { z: 1250, L: 2350, seed: 4.4, ridge: { ...RIDGE, x: 1600 } },
+    corranguns: { z: 1250, L: 2350, seed: 4.4, shells: 0.18, ridge: { ...RIDGE, x: 1600 } },
     cabin: { z: 2500, L: 1900, seed: 1.9 },
   },
   // An island. The battery sits in the mouth of the inlet, right under the straight line in: it stops one missile, not two
@@ -139,16 +140,16 @@ const PLACES = {
   // Three ships at anchor off the mud, a good way apart.
   w3: {
     route: pass(1300, -1600),
-    guardn: { L: 330, z: 0, heading: 1.5, radar: { r: 1500 }, most: 2, guns: 0.45, tough: 1, shells: 0.14 },
+    guardn: { L: 330, z: 0, heading: 1.5, radar: { r: 1500 }, most: 2, guns: 0.45, tough: 1, shells: 0.11 },
     tender: { L: 430, z: 650, heading: 1.8, tough: 1 },
-    guards: { L: 360, z: 1300, heading: 1.62, radar: { r: 1500 }, most: 2, guns: 0.45, tough: 1, shells: 0.14 },
+    guards: { L: 360, z: 1300, heading: 1.62, radar: { r: 1500 }, most: 2, guns: 0.45, tough: 1, shells: 0.11 },
   },
   w4: {
     // Well out while there are ships inshore, then close in for the guns, which are a long way up behind their ridge.
     route: [[-2100, -1300], [-1300, -500], [-1150, 500], [-50, 1250], [-50, 1950], [-700, 2600], [-1600, 3300]],
-    spotter: { L: 240, z: 0, heading: 1.5, radar: { r: 1700 }, most: 2, guns: 0.45, tough: 1, shells: 0.12 },
+    spotter: { L: 240, z: 0, heading: 1.5, radar: { r: 1700 }, most: 2, guns: 0.45, tough: 1, shells: 0.1 },
     ryabina: { L: 120, z: 700, heading: 1.3, tough: 1 },
-    ridgeguns: { z: 1450, L: 2350, seed: 4.4, guns: 0.48, shells: 0.2, ridge: { ...RIDGE, x: 1600 } },
+    ridgeguns: { z: 1450, L: 2350, seed: 4.4, guns: 0.48, shells: 0.15, ridge: { ...RIDGE, x: 1600 } },
     owncabin: { z: 2650, L: 1900, seed: 1.9 },
   },
   // Two barges under way close to the shore. Aim ahead of them.
