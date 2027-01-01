@@ -120,7 +120,7 @@ export function ignition(x, y, z, back, k = 1) {
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * 6.28 + rv(0.5), s = up(15, 24) * q,
       sx = (hx / l) * Math.cos(a) - by * (bx / l) * Math.sin(a), sy = l * Math.sin(a), sz = (hz / l) * Math.cos(a) - by * (bz / l) * Math.sin(a);
-    emit({ c: '#efe9df', to: '#c6c0b6', ...at(1.5 * k), v: [sx * s + bx * 9, sy * s + by * 9, sz * s + bz * 9], r: up(0.7, 1.1) * k, grow: 3, life: up(1.6, 2.8), cover: 0.5, drag: 3.2, floor });
+    emit({ c: '#efe9df', to: '#c6c0b6', ...at(1.5 * k), v: [sx * s + bx * 9, sy * s + by * 9, sz * s + bz * 9], r: up(0.9, 1.5) * k, grow: 3.6, life: up(1.2, 2.2), cover: 0.28, drag: 3.6, floor });
   }
   for (let i = 0; i < 16; i++) spark(x, y, z, [bx * up(40, 110) + rv(36), by * 70 + rv(36), bz * up(40, 110) + rv(36)], up(0.3, 0.9), 0.1);
 }

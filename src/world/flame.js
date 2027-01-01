@@ -51,8 +51,8 @@ const KINDS = {
     { c: '#fff1d2', end: '#ffc070', power: 7, wide: 0.42, long: 3.9, lash: 0.5, core: 0.7, beads: 5 },
   ],
   rocket: [
-    { c: '#ff8a3c', end: '#ff5418', power: 1.1, wide: 0.9, long: 7, lash: 1.1, soft: 0.8 },
-    { c: '#ffd59a', end: '#ff9a48', power: 5, wide: 0.42, long: 5.2, lash: 0.5, core: 1, beads: 6 },
+    { c: '#ff8a3c', end: '#ff5418', power: 1.1, wide: 0.9, long: 5.2, lash: 1.1, soft: 0.8 },
+    { c: '#ffd59a', end: '#ff9a48', power: 5, wide: 0.42, long: 3.9, lash: 0.5, core: 1, beads: 6 },
   ],
   // a small turbine: mostly heat, with a dull lick of fire just inside
   jet: [
@@ -61,8 +61,8 @@ const KINDS = {
   ],
   // a ram engine: hard, straight and blue at the root, in clear steps
   ram: [
-    { c: '#7f9cff', end: '#ff6a3c', power: 0.8, wide: 0.8, long: 9, lash: 0.35, soft: 0.8 },
-    { c: '#cfdcff', end: '#ffb07a', power: 3.6, wide: 0.44, long: 8, lash: 0.2, core: 1.7, beads: 7 },
+    { c: '#7f9cff', end: '#ff6a3c', power: 0.55, wide: 0.75, long: 9, lash: 0.35, soft: 0.8 },
+    { c: '#cfdcff', end: '#ffb07a', power: 1.9, wide: 0.36, long: 8, lash: 0.2, core: 1.7, beads: 7 },
   ],
 };
 const made = { booster: 1, rocket: 1, jet: 0.3, ram: 1 }; // how much light each throws

@@ -17,13 +17,13 @@ const MAX = 1000, // beads
 
 // Billows, as a small repeating block of noise: how thick the smoke is in alpha, and which way it thins out in red, green and
 // blue, which is what the light goes by.
-const N = 40;
+const N = 32;
 const billows = (() => {
   let seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
     v = new Float32Array(N * N * N).fill(0);
   // Round lumps of three sizes, each the distance to the nearest of a scatter of points
-  for (const [cells, part] of [[3, 0.55], [7, 0.3], [13, 0.15]]) {
+  for (const [cells, part] of [[3, 0.55], [6, 0.3], [11, 0.15]]) {
     const pts = new Float32Array(cells ** 3 * 3).map(rnd),
       w = N / cells;
     for (let z = 0, j = 0; z < N; z++)
@@ -47,7 +47,7 @@ const billows = (() => {
   for (let i = 0; i < v.length; i++) v[i] = Math.min(1, ((v[i] - low) / (high - low)) * 1.25);
   const out = new Uint8Array(v.length * 4),
     at = (x, y, z) => v[((z + N) % N) * N * N + ((y + N) % N) * N + ((x + N) % N)],
-    half = q => Math.max(0, Math.min(255, 127.5 - q * 420));
+    half = q => Math.max(0, Math.min(255, 127.5 - q * 340));
   for (let z = 0, j = 0; z < N; z++)
     for (let y = 0; y < N; y++)
       for (let x = 0; x < N; x++, j += 4) {
@@ -143,7 +143,7 @@ void main(){
   if (t1 <= t0) discard;
   float through = 1.; vec3 sum = vec3(0.), axw = turn * ax; float heat = 0.;
   vec3 side = sunAt - axw * dot(sunAt, axw); float facing = length(side); side /= max(facing, 1e-3);
-  float glowing = .55 + .45 * pow(.5 + .5 * dot(turn * ray, sunAt), 4.) * 2.2; // smoke lights up round the edges with the sun behind it
+  float glowing = .7 + .6 * pow(.5 + .5 * dot(turn * ray, sunAt), 4.); // smoke lights up round the edges with the sun behind it
   for (int i = 0; i < STEPS; i++) {
     // The whole pipe is cut into slices, as if it had no ends, and this length only takes its share of each. Its neighbour takes the
     // rest and looks at the same spot, so no line shows where they meet.
@@ -163,7 +163,7 @@ void main(){
     vec3 lump = z.rgb * 2. - 1.;
     // How much smoke the sun has come through to get here, and which side of its lump this is.
     float s = dot(off, side), deep = sqrt(max(0., 1. - r2 + s * s)) - s, sun = exp(-deep * min(3., f.x * R * .55) * facing) * (.55 + .9 * clamp(dot(lump, sunAt) * .8 + .5, 0., 1.)) + .12;
-    vec3 light = sunCol * sun * 1.5 * glowing + mix(under, over, clamp(.5 + .42 * off.y + .4 * lump.y, 0., 1.)) * (.62 + .45 * z.a) + mix(flA, flB, k) * (.45 + .5 * z.a);
+    vec3 light = sunCol * sun * 1.15 * glowing + mix(under, over, clamp(.5 + .42 * off.y + .4 * lump.y, 0., 1.)) * (.5 + .4 * z.a) + mix(flA, flB, k) * (.45 + .5 * z.a);
     sum += through * a * mix(fcA, fcB, k) * light; heat += through * a * f.z * (.2 + .8 * z.a) * (1. - .6 * r2);
     through *= 1. - a;
   }
@@ -329,7 +329,7 @@ export function tick(dt, cam, clock, high) {
   n = 0;
   for (const t of trails) {
     const list = t.live ? [...t.beads, t.tip] : t.beads;
-    t.live = false;
+    if (dt > 0.0035) t.live = false; // the same moment drawn again, as when the game stands still, keeps its end
     if (list.length < 2) continue;
     if (t.flip) list.reverse();
     list.forEach((b, i) => {
@@ -342,7 +342,9 @@ export function tick(dt, cam, clock, high) {
     data[n * SIZE + 8] = -1;
     n++;
   }
-  quad.instanceCount = Math.max(0, n - 1);
+  // Always at least one, if only an empty one: then the chip has made ready before the first missile goes, not as it does.
+  if (!n) data[8] = -1;
+  quad.instanceCount = Math.max(1, n - 1);
   buf.clearUpdateRanges();
   buf.addUpdateRange(0, n * SIZE);
   buf.needsUpdate = true;
