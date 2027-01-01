@@ -86,8 +86,8 @@ const SCENES = {
   },
   // Close beside one in flight, as the replay sees it. BUILD='{"frame":"kochan","motor":"ram"}' and HATCH pick which.
   beside: () => {
-    const run = FX.late({ build: FX.build }); FX.sun = null; M.fire(run, FX.hatch, run.sites[0]); const f = () => run.flights[0]; let was;
-    return FX.film({ run, at: () => run.ship, flights: run.flights, times: [3.9, 4.4, 5.5, 8], cols: 3, each: dt => FX.step(run, dt), look: () => { const q = f() || was; if (!q) return; was = q; FX.sun = [q.x, q.y, q.z]; const c = Math.cos(q.yaw), s = Math.sin(q.yaw); C.cam.fov = 48; C.cam.updateProjectionMatrix(); C.cam.position.set(q.x - c * 12 - s * 22, q.y + 3, q.z - s * 12 + c * 22); C.cam.lookAt(q.x - c * 9, q.y, q.z - s * 9); } });
+    const run = FX.late({ build: FX.build }); FX.sun = null; M.fire(run, FX.hatch, run.sites[0]); let was;
+    return FX.film({ run, at: () => run.ship, flights: run.flights, times: [3.9, 4.4, 5.5, 8], cols: 3, each: dt => FX.step(run, dt), look: () => { const l = run.launches[0], f = run.flights[0] || l && { yaw: l.bear || 0 }, d = FX.S.thrown()[0]?.p; if (f) was = d ? { yaw: f.yaw, x: d.x, y: d.y, z: d.z } : f; if (!was) return; const q = was; FX.sun = [q.x, q.y, q.z]; const c = Math.cos(q.yaw), s = Math.sin(q.yaw); C.cam.fov = 48; C.cam.updateProjectionMatrix(); C.cam.position.set(q.x - c * 12 - s * 22, q.y + 3, q.z - s * 12 + c * 22); C.cam.lookAt(q.x - c * 9, q.y, q.z - s * 9); } });
   },
   hit: () => {
     const run = FX.start(), m = run.sites[0], [x, , z] = FX.spot(m); let y = 6, on = false; FX.sun = [x, 6, z];
