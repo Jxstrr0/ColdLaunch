@@ -16,8 +16,8 @@ export const WEST = {
   ],
   motor: [
     { id: 'rocket', name: 'Rocket', kg: 16, burn: 20, cost: 0, say: 'Short legs, and you carry plenty' },
-    { id: 'jet', name: 'Small jet', kg: 28, burn: 38, push: 0.9, trail: 0.35, cost: 0, say: 'Slower, and flies nearly twice as far, but you carry few' },
-    { id: 'cool', name: 'Cool jet', kg: 40, burn: 42, push: 0.8, sly: 1.8, trail: 0.1, cost: 22, needs: ['kingbolt'], fits: ['kingbolt'], beats: 'Radar, far out', say: 'Hidden until it is nearly there. Slow, so guns get a long look' },
+    { id: 'jet', name: 'Small jet', kg: 28, burn: 38, push: 0.9, cost: 0, say: 'Slower, and flies nearly twice as far, but you carry few' },
+    { id: 'cool', name: 'Cool jet', kg: 40, burn: 42, push: 0.8, sly: 1.8, cost: 22, needs: ['kingbolt'], fits: ['kingbolt'], beats: 'Radar, far out', say: 'Hidden until it is nearly there. Slow, so guns get a long look' },
   ],
   head: [
     { id: 'plain', name: 'Standard', kg: 12, punch: 1, cost: 0, say: 'Fine for dishes and guns' },

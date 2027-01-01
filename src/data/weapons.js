@@ -6,7 +6,6 @@
 //
 //   cost   data to research it (0 = you start with it)      needs  part ids you must know first
 //   fits   which missiles can carry it (none = all)         beats  the defence it answers, shown on the tree
-//   trail  how much smoke its motor leaves once it is on its way (none given = 1)
 //   story  the campaign hands it over when its time comes, so it is never for sale
 //
 // These are the Eastern parts. The Western ones are in weapons-west.js, and kit(side) gives you either.
@@ -22,7 +21,7 @@ export const PARTS = {
   motor: [
     { id: 'std', name: 'Standard', kg: 20, burn: 19, cost: 0, say: 'Short legs, and you carry plenty' },
     { id: 'long', name: 'Long burn', kg: 34, burn: 32, cost: 0, say: 'Flies half again as far, but you carry few' },
-    { id: 'ram', name: 'Ram engine', kg: 58, burn: 17, push: 3.6, floor: 120, trail: 0.25, cost: 22, needs: ['kochan'], fits: ['kochan'], beats: 'Everything slow', say: 'Too fast to catch, but it cannot fly low or turn tight' },
+    { id: 'ram', name: 'Ram engine', kg: 58, burn: 17, push: 3.6, floor: 120, cost: 22, needs: ['kochan'], fits: ['kochan'], beats: 'Everything slow', say: 'Too fast to catch, but it cannot fly low or turn tight' },
   ],
   head: [
     { id: 'light', name: 'Light', kg: 15, punch: 1, cost: 0, say: 'Fine for dishes and guns' },
