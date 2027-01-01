@@ -146,7 +146,7 @@ function act(from, dt) {
       continue;
     }
     const launched = l && R.ghosts.get(l),
-      g = ghost(log, () => ({ b: q.b, m: q.m, is: q.is, ev: [], sent: new Map(), lock: 1, notes: log.notes.filter(n => n.t > t) }));
+      g = ghost(log, () => ({ b: q.b, m: q.m, is: q.is, ev: [], sent: new Map(), lock: 1, notes: log.notes.filter(n => n.t > t), spent: log.notes.some(n => n.e === 'kick' && n.t <= t) }));
     if (launched) (R.ghosts.delete(l), show.handOver(launched, g));
     if (q === f) show.stand(g);
     pose(g, log, t);
