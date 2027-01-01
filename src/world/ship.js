@@ -258,6 +258,17 @@ function pivot(o) {
   g.add(...o.children);
   mesh(o.geometry, o.material, g);
 }
+const loadBoat = () =>
+  (KITS.boat.loaded ??= loadModel('boat', true)
+    .then(dressBoat)
+    .catch(e => (console.warn('The ship model did not load, so the plain one stays.', e), false)));
+/** The boat as scenery, while you serve on something bigger (alongside.js). Hatches shut. */
+export function lendBoat() {
+  if (aboard === KITS.boat) return null;
+  loadBoat();
+  for (const lid of lids) lid.rotation.z = 0;
+  return KITS.boat.group;
+}
 /** Go aboard another ship from data/ships.js. Resolves to true once she is in, or false if you are still on the last one. */
 export async function setShip(name) {
   wanted = name;
@@ -267,9 +278,7 @@ export async function setShip(name) {
   if (name === 'boat') {
     // she is there already, in plain shapes until her model comes
     board(name);
-    return (KITS.boat.loaded ??= loadModel(name, true)
-      .then(dressBoat)
-      .catch(e => (console.warn('The ship model did not load, so the plain one stays.', e), false)));
+    return loadBoat();
   }
   if (!KITS[name]) {
     KITS[name] = { group: null, lids: [], radars: [] };

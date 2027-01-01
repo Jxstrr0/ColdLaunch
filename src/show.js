@@ -26,7 +26,7 @@ const drop = q => {
 // A new mission: draw its coast and clear the last one's missiles.
 export function open(run) {
   for (const q of [...seenBy.keys()]) drop(q);
-  W.build(run.sites);
+  W.build(run.sites, run.mission.moored);
   radio.hush();
   A.weather(run.mission.sea, run.mission.light);
 }
