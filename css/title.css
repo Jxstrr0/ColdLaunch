@@ -57,7 +57,7 @@
 .set-tabs, .set-pick { display: flex; gap: 7px; padding: 2px 3px; }
 .set-tabs .con-key, .set-pick .con-key { flex: 1 1 auto; padding-inline: 4px; font-size: 16px; min-height: 46px; }
 /* The card keeps its size from tab to tab, so nothing jumps about under your thumb. */
-:is(#sheet, #menu):has(.set-page) .body { flex: 1 1 auto; margin-bottom: 0; }
+:is(#sheet, #menu):has(.set-page) .body { margin-bottom: 0; }
 @media (max-aspect-ratio: 999/1000) { #frame:is(.carded, .stopped):has(.set-page) { grid-template-rows: minmax(0, 1fr) min(72%, 520px); } }
 .set-page { display: grid; gap: 11px; align-content: start; }
 .set-page .con-screen, .set-page .row { margin: 4px 6px; }

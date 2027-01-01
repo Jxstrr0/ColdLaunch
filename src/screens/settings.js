@@ -4,6 +4,7 @@
 //   settings(box, done)   fills box and calls done() when you are finished. At sea there is no Save tab.
 import { set, change, reset } from '../settings.js';
 import { counter } from '../ui/console.js';
+import { makeGauges } from '../ui/gauges.js';
 import { save, keep } from '../game.js';
 import { acts } from '../story.js';
 import { grand } from '../quality.js';
@@ -55,6 +56,7 @@ const LOOKS = {
   grand: 'With glow and soft shadows. Needs a strong computer.',
 };
 let tab = 'sound'; // the one you were last at
+const gauges = makeGauges();
 
 export function settings(box, done, ashore = false) {
   if (tab === 'save' && !ashore) tab = 'sound';
@@ -65,6 +67,7 @@ export function settings(box, done, ashore = false) {
         .join('')}</div>
       <div class="set-page" role="tabpanel"></div></div>
     <div class="keys"><button class="con-key red" id="set-done">Done</button></div>`;
+  box.querySelector('.body').after(gauges);
   const page = box.querySelector('.set-page'),
     tabs = box.querySelectorAll('[data-set]');
   const show = id => {

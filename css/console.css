@@ -211,13 +211,15 @@
   .con-key, .con-count u, .con-bat::after, .con-fire > span, .con-fire::after { transition: none; }
 }
 
-/* Ship's instruments on the bare steel of a tall card. They only show where there is room for them. */
-.gauges { flex: 1 1 0; min-height: 0; margin-top: -10px; container-type: size; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; align-content: center; justify-items: center; gap: 16px 0; padding: 0 20px; }
-.gauges > * { display: none; }
-.gauges > div { width: min(100% - 14px, 100cqh - 24px, 170px); }
+/* Ship's instruments on the bare steel of a card. They only show where there is room for them: her plate between two small
+   dials in a low gap, as on a phone, and under two big ones in a tall one. */
+.gauges { flex: 1 1 0; min-height: 0; margin-top: -10px; container-type: size; overflow: hidden; display: grid; grid-template-columns: repeat(6, 1fr); align-content: center; place-items: center; gap: 16px 0; padding: 0 20px; }
+.gauges > * { display: none; grid-column: span 2; }
 .gauges svg { display: block; filter: drop-shadow(0 3px 4px #0008); }
 /* Her builder's plate: cast brass, four screws. */
-.gauges p { grid-column: 1/3; padding: 5px 34px 7px; font: 600 19px/1.2 Oswald, 'Arial Narrow', Arial, sans-serif; color: #2c2008; text-shadow: 0 1px 0 #fff6; border-radius: 3px;
+.gauges p { order: 1; padding: 5px 26px 7px; font: 600 17px/1.2 Oswald, 'Arial Narrow', Arial, sans-serif; color: #2c2008; text-shadow: 0 1px 0 #fff6; border-radius: 3px;
   background: #b3924c; box-shadow: 0 2px 3px #0008; }
-@container (min-height: 130px) { .gauges > div { display: block; } }
-@container (min-height: 225px) { .gauges > p { display: block; } .gauges > div { width: min(100% - 14px, 100cqh - 90px, 190px); } }
+.gauges > div + div { order: 2; }
+@container (min-height: 80px) { .gauges > * { display: block; } .gauges > div { width: min(100%, 100cqh - 10px, 112px); } }
+@container (min-height: 150px) { .gauges > div { grid-column: span 3; width: min(100% - 14px, 100cqh - 24px, 170px); } .gauges > p { display: none; } }
+@container (min-height: 225px) { .gauges > div { width: min(100% - 14px, 100cqh - 90px, 190px); } .gauges > p { display: block; order: 3; grid-column: 1/-1; padding-inline: 34px; font-size: 19px; } }

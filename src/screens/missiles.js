@@ -1,7 +1,7 @@
 // The missile station: pick a target, pick a hatch, fire. It stays on the desk through the whole launch, so the next hatch
 // is one press away while the last missile is still climbing.
 import { dial, fireSwitch } from '../ui/console.js';
-import { range, known, armed } from '../sim/mission.js';
+import { range, known, armed, LAUNCH } from '../sim/mission.js';
 import { mend } from '../sim/damage.js';
 import { reach } from '../sim/flight.js';
 import { WAYS, planFor } from '../sim/guidance.js';
@@ -10,6 +10,8 @@ import { game } from '../game.js';
 import { on, km } from '../ui.js';
 import { called, sources } from '../ui/ink.js';
 
+// How far a launch has got, on the lamps beside the range dial: what each says, and when it comes on.
+const STEPS = [['Open', 0], ['Out', LAUNCH.pop], ['Lit', LAUNCH.light], ['Clear', LAUNCH.clear]];
 const WORD = { opening: 'Away', empty: 'Gone' };
 // The foredeck seen from above. more: how much further forward the bow is on a longer ship.
 const deck = (
@@ -45,12 +47,16 @@ export function missileStation(el, run, act) {
     <div class="ms-mid">
       ${hatchBoard(run.hatches, () => ({ kind: '', word: '' }))}
       <div class="range"></div>
+      <div class="ms-seq" aria-hidden="true"><b class="con-plate">Launch</b>${STEPS.map(([name]) => `<span class="con-lamp">${name}</span>`).join('')}</div>
+      <div class="ms-hull"></div>
     </div>
     <div class="ms-act"><button class="con-key" id="home">Head home<small>End the patrol</small></button><button class="con-key" id="way"><i class="con-bat"></i><b></b><small></small></button><button class="con-key" id="refit">Refit<small></small></button><button id="fire">Fire<small></small></button></div>`;
   const $ = q => el.querySelector(q),
     broken = i => run.damage.out.find(o => o.kind === 'hatch' && o.i === i);
   const hatches = [...$('.ms-hatches').children],
-    fire = $('#fire');
+    fire = $('#fire'),
+    steps = [...$('.ms-seq').querySelectorAll('.con-lamp')],
+    hull = dial($('.ms-hull'), { label: 'Hull', max: run.kit.hull, big: run.kit.hull / 2, red: [0, 2] });
   // Tap a broken hatch to send the repair crew there first. Any other gets picked.
   on('.ms-hatches [data-h]', d => (run.hatches[d.h].state === 'out' ? mend(run, broken(+d.h)) : (game.hatch = +d.h), draw()), el);
   on('#home', act.home, el);
@@ -135,6 +141,10 @@ export function missileStation(el, run, act) {
     if (max !== scale) needle = dial($('.range'), { label: 'Range', unit: 'km', max: (scale = max) });
     needle.red(far / 1000);
     needle(+(d / 1000).toFixed(2), km(d));
+    needle.crack(run.hull <= run.kit.hull / 2);
+    hull(Math.max(0, run.hull), `${Math.max(0, run.hull)}`);
+    hull.hot(run.hull < 3);
+    hull.crack(run.hull <= run.kit.hull / 2);
     const stage = stageOf(h.b);
     put(fire.querySelector('span').firstChild, 'data', stage > 2 ? 'Draw route' : 'Fire');
     const words =
@@ -170,6 +180,20 @@ export function missileStation(el, run, act) {
       run.home !== null ? 'On our way' : job ? 'Job done' : run.mission.hold ? 'Not yet' : 'Job not done',
     );
   }
+  // Once a frame: the lamps follow the newest launch, and every open hatch glows with its own missile's fire.
+  let clear = 0; // seconds the last lamp stays on
+  function launching(dt) {
+    const l = run.launches.findLast(l => l.t > 0);
+    clear = l ? 1.4 : clear - dt;
+    const at = l ? l.t : clear > 0 ? LAUNCH.clear : -1;
+    steps.forEach((e, i) => e.classList.toggle('lit', at >= STEPS[i][1] && at >= 0));
+    for (const { h, t } of run.launches) {
+      if (t <= 0) continue;
+      const out = t - LAUNCH.pop,
+        fire = out < 0 ? 0.15 : t < LAUNCH.light ? Math.max(0.1, 1 - out * 1.6) : Math.max(0, 0.9 - (t - LAUNCH.light)) * (0.75 + Math.random() * 0.25);
+      hatches[h.i].style.setProperty('--burn', fire.toFixed(2));
+    }
+  }
   draw();
-  return { draw };
+  return { draw, launching };
 }

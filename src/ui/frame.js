@@ -16,7 +16,7 @@ export function makeFrame(host = document.body) {
   el.id = 'frame';
   el.innerHTML = `
     <div id="window"><div id="over"></div><div id="status"></div><p id="radio" aria-live="polite"></p><div id="looks" role="group" aria-label="View"></div></div>
-    <div id="desk" class="con-panel"><div id="tabs" role="group" aria-label="Stations"></div><div id="ask"></div><div id="station"></div></div><div id="plan"></div><div id="menu" class="con-panel"></div>`;
+    <div id="desk" class="con-panel"><div id="tabs" role="group" aria-label="Stations"></div><div id="tell" aria-hidden="true"></div><div id="ask"></div><div id="station"></div><div id="spill" aria-hidden="true"><i hidden></i><i hidden></i><i hidden></i></div></div><div id="plan"></div><div id="menu" class="con-panel"></div>`;
   host.prepend(el);
   const card = document.getElementById('sheet') || document.createElement('main');
   card.id = 'sheet';
