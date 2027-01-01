@@ -12,6 +12,7 @@ import { faults, is, stageOf } from '../data/weapons.js';
 import { game, go } from '../game.js';
 import { frame, km, plates, sheet } from '../ui.js';
 import { makeMonitor } from '../ui/monitor.js';
+import * as alarms from '../ui/alarms.js';
 import * as A from '../audio.js';
 import * as hud from '../hud.js';
 import { cam, aroundShip, offTheBow, chase, nose, behind, follow } from '../camera.js';
@@ -136,6 +137,7 @@ export const bridge = {
     if (game.f) (hud.tick(game.f), pilot.tick(game.f));
     game.struck = Math.max(0, (game.struck || 0) - dt);
     monitor(dt);
+    missiles.launching(dt);
     if (frame.now === 'track') track.draw(watched);
     if ((wait -= dt) > 0) return;
     wait = 0.2;
@@ -229,6 +231,7 @@ function putAway() {
 }
 // Everything that happens in the mission, for the gun and for missiles that ask something.
 export function hear(e) {
+  alarms.hear(e);
   gun.on(e);
   guide?.hear(e);
 }

@@ -75,6 +75,19 @@ await p.evaluate(() => { const f = document.querySelector('#set-steer'); f.value
 assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('cold-launch-settings')).steer), 2);
 await tap('#set-flip');
 assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('cold-launch-settings')).flip), true);
+// The speed test: runs by itself, says how it went, and nothing in it counts as play.
+{
+  const was = await p.evaluate(() => JSON.stringify(GAME.save)),
+    key = name => p.evaluate(name => [...document.querySelectorAll('.set-page button')].find(b => b.textContent.startsWith(name)).click(), name);
+  await tap('[data-set=picture]'), await key('Speed report'), await shot('speed'), await key('Speed test');
+  await p.waitForTimeout(4000);
+  await go(34);
+  assert.equal(await p.evaluate(() => document.querySelector('#trial').textContent), 'Drawn once');
+  await p.waitForTimeout(2300), await go(0.1); // this part goes by the real clock
+  await tap('#stop');
+  assert.deepEqual([(await now()).view, await p.evaluate(() => JSON.stringify(GAME.save))], ['title', was]);
+  await tap('#t-set');
+}
 // Your progress as a code: it comes back the same, and something broken or made up changes nothing.
 await tap('[data-set=save]'), await shot('set-save');
 const coded = await p.evaluate(async () => {

@@ -6,6 +6,7 @@ import { game, save, screen, go } from './game.js';
 import { R, cam, feel, onTarget, settle } from './camera.js';
 import { watch } from './quality.js';
 import { counted } from './app.js';
+import * as speed from './speed.js';
 import { shoot } from './film.js';
 import { turnNeedles } from './ui/console.js';
 import { inp, thumb, dive, extra } from './input.js';
@@ -23,6 +24,7 @@ import { title } from './screens/title.js';
 import { leap } from './screens/leap.js';
 import './screens/menu.js';
 import { turnGauges } from './ui/gauges.js';
+import { turnAlarms } from './ui/alarms.js';
 import './keys.js';
 
 onSet(() => document.documentElement.classList.toggle('big', set.big));
@@ -64,6 +66,7 @@ export function tick(dt) {
   );
   screen.camera?.(dt, t);
   rattle(dt);
+  turnAlarms(run, dt);
   turnGauges(W.ship.rotation.x, -W.ship.rotation.y, run?.mission.ship || 'boat');
   if (!GAME.blind) draw();
 }
@@ -71,7 +74,7 @@ export function tick(dt) {
 let shaken = 0;
 function rattle(dt) {
   const k = Math.min(1, feel.quake) * set.shake;
-  turnNeedles(dt, k * 420);
+  turnNeedles(dt, (k + Math.min(1, feel.shake) * 0.3 * set.shake) * 420); // a missile being thrown about shakes its own dials too
   if (!k && !shaken) return;
   shaken = k;
   const by = () => ((Math.random() - 0.5) * 5 * k).toFixed(1);
@@ -79,7 +82,7 @@ function rattle(dt) {
 }
 function draw() {
   W.prepare(R);
-  shoot(R, W.scene, cam);
+  for (let i = screen.over || 1; i; i--) shoot(R, W.scene, cam); // the speed test draws it several times over
   tv.draw(R, W.scene, () => (W.around(tv.cam), () => W.around(cam)));
 }
 // A new size empties the picture, so fill it again before anyone sees.
@@ -87,12 +90,15 @@ frame.onsize(() => last && draw());
 function loop(n) {
   requestAnimationFrame(loop);
   if (document.hidden) return void (last = n);
-  if (set.look === 'save' && n - last < 30) return; // every other picture
+  if (set.look === 'save' && !screen.over && n - last < 30) return; // every other picture
   const raw = (n - last) / 1000;
   last = n;
   counted(n);
   watch(raw);
-  if (!GAME.hold) tick(Math.min(0.05, raw || 0.016));
+  if (GAME.hold) return;
+  const was = performance.now();
+  tick(Math.min(0.05, raw || 0.016));
+  speed.count(raw * 1000, performance.now() - was, game.held ? '' : screen.place === undefined ? screen.name : screen.place);
 }
 // For tools/play.mjs, which steps the clock by hand.
 const GAME = (window.GAME = {
@@ -117,6 +123,7 @@ go(title);
 const boot = document.querySelector('#boot');
 boot.className = 'up'; // it fades
 setTimeout(() => boot.remove(), 700);
+speed.up();
 requestAnimationFrame(n => {
   last = n;
   loop(n);
