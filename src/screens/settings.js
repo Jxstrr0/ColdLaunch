@@ -37,6 +37,7 @@ const TABS = {
       fader('bright', 'Brightness', [n => 1.67 ** (n / 5 - 1), v => (Math.log(v) / Math.log(1.67) + 1) * 5]),
       fader('shake', 'Shaking'),
       flick('tilt', 'Lean into turns', 'The picture tips with the missile', 'The picture stays level'),
+      flick('lens', 'Water on the lens', 'Rain and spray run down the picture', 'The picture stays dry'),
       flick('fps', 'Show the frame rate', 'At the bottom of the picture', 'How smoothly it is running'),
     ],
   ],

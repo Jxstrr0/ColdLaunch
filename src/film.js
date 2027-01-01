@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { onLook } from './quality.js';
 import { AIR } from './world/air.js';
+import { draw as wet } from './world/lens.js';
 
 let on = false;
 onLook(look => (on = !!look.film));
@@ -152,7 +153,7 @@ function build(w, h) {
 const V = new T.Vector3();
 /** Draw the world as this camera sees it, onto the screen. */
 export function shoot(R, scene, cam) {
-  if (!on) return R.render(scene, cam);
+  if (!on) return R.render(scene, cam), wet(R);
   const { width: w, height: h } = R.domElement;
   if (size !== w + 'x' + h) build(w, h);
   const draw = (p, to) => ((quad.material = p), R.setRenderTarget(to), R.render(room, flat)),
@@ -202,4 +203,5 @@ export function shoot(R, scene, cam) {
   texel(world)(finish);
   draw(finish, null);
   R.info.autoReset = info;
+  wet(R, world.texture);
 }

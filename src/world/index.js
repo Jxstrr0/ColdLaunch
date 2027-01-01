@@ -3,6 +3,7 @@ import * as sky from './sky.js';
 import * as sea from './sea.js';
 import * as coast from './coast.js';
 import * as fx from './fx.js';
+import * as lens from './lens.js';
 import * as harbour from './harbour.js';
 import * as plants from './plants.js';
 import { ready as groundReady } from './ground.js';
@@ -73,4 +74,6 @@ export function tick(dt, at, flights, cam, run, high) {
   sea.spindrift(dt, cam, emit);
   sea.lights(bright, fx.rings);
   sea.tick(dt, clock, cam, coast.coast);
+  const { rain, wind } = sky.now;
+  lens.tick(dt, cam, rain, wind, cam.position.y - sea.heightAt(cam.position.x, cam.position.z), fx.rings);
 }

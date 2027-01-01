@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { scene } from './kit.js';
 import { setSea } from './sea.js';
+import { tint } from './lens.js';
 import { AIR as S, GLSL, TILE, ready as cloudsIn } from './air.js';
 import { onLook } from '../quality.js';
 
@@ -237,7 +238,7 @@ const rain = (() => {
       transparent: true,
       depthWrite: false,
       uniforms: U,
-      vertexShader: `attribute float end; uniform vec3 fall, slide; varying float a; void main(){ vec3 p = (fract(position + slide) - .5) * ${BOX}.; a = 1. - smoothstep(6., ${BOX / 2}., length(p)); p -= fall * end * .032; gl_Position = projectionMatrix * viewMatrix * vec4(p + cameraPosition, 1.); }`,
+      vertexShader: `attribute float end; uniform vec3 fall, slide; uniform float time; varying float a; void main(){ vec3 p = (fract(position + slide) - .5) * ${BOX}., w = p + cameraPosition; float l = length(p); a = (1. - smoothstep(8., ${BOX / 2}., l)) * smoothstep(1., 7., l) * (.5 + .5 * position.x) * (.3 + 1.1 * smoothstep(-.5, .7, sin(w.x * .19 + time * 1.3) * sin(w.z * .16 + time * .8))); p -= fall * end * .032; gl_Position = projectionMatrix * viewMatrix * vec4(p + cameraPosition, 1.); }`,
       fragmentShader:
         'uniform vec3 col; uniform float amount; varying float a; void main(){ gl_FragColor = vec4(col, a * amount * .42);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
     }),
@@ -297,6 +298,7 @@ function apply() {
   rain.visible = now.rain > 0.02;
   U.amount.value = now.rain;
   U.col.value.copy(now.horizon).multiplyScalar(1.5);
+  tint(now.deep, now.lit);
   setSea({
     rough: now.rough,
     wind: now.wind,
@@ -418,6 +420,7 @@ export function tick(dt, clock, cam) {
   sun.intensity = now.sun * through;
   if (k < 1) blend(Math.min(1, k + dt / took));
   if (rain.visible && dt > 0) {
+    U.time.value = clock % 3600;
     move.subVectors(cam.position, last).divideScalar(dt);
     if (!seen || move.length() > 400) move.set(0, 0, 0);
     U.fall.value.set(-13, -30, -9).sub(move);
