@@ -2,10 +2,11 @@
 import { Vector3 } from 'three';
 import * as W from './world/index.js';
 import * as A from './audio.js';
-import { land, spot } from './sim/land.js';
+import { gunners, land, spot } from './sim/land.js';
 import { LAUNCH } from './sim/mission.js';
 import { part, stageOf } from './data/weapons.js';
 import { award } from './sim/research.js';
+import { reasonFor } from './sim/why.js';
 import { game, save, keep } from './game.js';
 import { cam, feel, mix } from './camera.js';
 import { thumb } from './input.js';
@@ -190,9 +191,10 @@ function happen(run, e) {
     const go = seenBy.get(l)?.go; // its smoke carries on from where the launch left it
     if (l) seenBy.set(e.f, { m: seenBy.get(l).m, roll: 0, gun: 0, tx: go?.tx, ty: go?.ty, tz: go?.tz }), seenBy.delete(l);
     e.f.eyes = run.sites.filter(m => m.radar && !m.dead); // for the side view afterwards
+    e.f.teeth = gunners(run.sites);
     if (!run.demo) save.flown++;
   }
-  if (e.on === 'target-hit' || e.on === 'miss' || e.on === 'hurt') ended(e.f);
+  if (e.on === 'target-hit' || e.on === 'miss' || e.on === 'hurt') ended(e.f, run);
   if (e.on === 'splash' || e.on === 'shiphit') {
     const s = run.ship;
     A.far(e.target && { x: e.target.L, z: spot(e.target)[2] });
@@ -224,7 +226,7 @@ function happen(run, e) {
 }
 
 // A missile's last moment, wherever you are looking.
-function ended(f) {
+function ended(f, run) {
   const s = seenBy.get(f),
     m = s.m,
     mine = f === game.f,
@@ -251,6 +253,8 @@ function ended(f) {
   }
   if (mine && navigator.vibrate) navigator.vibrate(f.end === 'hit' ? [60, 40, 160] : 80);
   if (!f.bounce || !mine) drop(f);
+  f.over = run.t;
+  f.why = reasonFor(f, run); // now, while everything is still where it was
   if (game.run.demo) return; // nothing counts
   f.taught = award(save.lab, f.m.id, f.end);
   keep();

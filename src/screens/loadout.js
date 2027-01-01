@@ -24,12 +24,14 @@ const SIZE = { rubanok: [1.1, 4], topolka: [0.85, 5.3], kochan: [0.68, 6.9], dro
   V = new T.Vector3();
 let slot = 'head',
   shown = null, // the missile floating over the deck
-  sailing = false;
+  sailing = false,
+  hint = null; // the part to point out
 export const loadout = {
   name: 'loadout',
-  // back: true when we came from the ship at sea
+  // back: true when we came from the ship at sea, or the part that would have helped the last shot: { slot, part, hatch }
   enter(back) {
     sailing = !!back;
+    hint = back?.part || null;
     // An autopilot nobody has fitted is worth more than the first look round.
     const idle = save.lab.own.includes(kit(save.lab.side).brain[1].id) && !game.run.hatches.some(h => stageOf(h.b) > 1);
     let l = idle && lesson('auto');
@@ -42,6 +44,7 @@ export const loadout = {
         0,
         game.run.hatches.findIndex(h => h.state === 'ready'),
       );
+    if (hint) ((slot = back.slot), (game.hatch = back.hatch));
     draw();
   },
   leave() {
@@ -95,7 +98,7 @@ function draw() {
       .map(p => {
         const own = save.lab.own.includes(p.id),
           c = canLearn(save.lab, p.id);
-        return `<button class="con-key part${part(slot, b[slot]).id === p.id ? ' on' : ''}" data-p="${p.id}" ${own || c.ok ? '' : 'disabled'}><b>${p.name}</b><small>${p.say}</small><em>${own ? (slot === 'frame' ? `Lifts ${p.limit} kg` : p.kg + ' kg') : c.cost + ' data'}</em></button>`;
+        return `<button class="con-key part${part(slot, b[slot]).id === p.id ? ' on' : p.id === hint ? ' teach' : ''}" data-p="${p.id}" ${own || c.ok ? '' : 'disabled'}><b>${p.name}</b><small>${p.say}</small><em>${own ? (slot === 'frame' ? `Lifts ${p.limit} kg` : p.kg + ' kg') : c.cost + ' data'}</em></button>`;
       })
       .join('')}</div>
     <div class="con-screen strip"><span>${h.big ? 'Big' : h.long ? 'Long' : 'Short'} hatch ${h.i + 1}</span>${wrong.length ? `<b class="bad">${wrong[0]}</b>` : bad ? `<b class="bad">Hatch ${bad.i + 1}: ${faults(bad.b, bad)[0]}</b>` : `<b>Flies about ${km(reach(b))}</b>`}</div>`,
