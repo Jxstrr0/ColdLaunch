@@ -18,6 +18,7 @@ if (what !== 'scenes') {
   await tab.p.waitForTimeout(6000);
   const sum = l => l.reduce((a, q) => a + q.size, 0),
     first = got.filter(q => q.at < ready);
+  if (process.env.ALL) console.log(first.map(f => JSON.stringify(f)).join("\n"));
   console.log(`playable after ${(ready / 1000).toFixed(1)} s: ${first.length} files, ${kb(sum(first))}. By 6 s later: ${got.length} files, ${kb(sum(got))}`);
   for (const q of got.sort((a, b) => b.size - a.size).slice(0, 12)) console.log(`  ${kb(q.size).padStart(8)}  at ${(q.at / 1000).toFixed(1)} s  ${q.url}`);
   await tab.close();

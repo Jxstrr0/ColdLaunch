@@ -13,8 +13,9 @@ const KINDS = 4, // turf, mossy crag, bare stone, gravel
   worn = { value: one([128, 128, 128, 255], T.DataTexture) },
   picture = n => loader.turn().then(() => new T.TextureLoader().loadAsync(new URL(`../../assets/models/${n}.webp`, import.meta.url).href));
 worn.value.format = T.RGBAFormat;
-export const ready = Promise.all([picture(look.film ? 'land-big' : 'land'), picture('worn')])
-  .then(([{ image }, hills]) => {
+export const ready = picture(look.film ? 'land-big' : 'land')
+  .then(async ({ image }) => {
+    const hills = await picture('worn'); // after, so it isn't in the way of what the title needs
     // Stacked in one picture so they travel as one file. A graphics chip wants them as separate layers, or they bleed at the edges.
     const c = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }),
       g = c.getContext('2d', { willReadFrequently: true });

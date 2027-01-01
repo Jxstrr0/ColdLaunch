@@ -107,6 +107,7 @@ const GAME = (window.GAME = {
   },
 });
 await W.setShip(open(save.story)?.ship || 'boat'); // or a plain one, if she can't load. The rest arrives while you read
+W.ready.then(() => document.documentElement.classList.add('worn')); // chips in the desk's paint: a big picture, so it comes last
 go(title);
 document.querySelector('#boot').remove();
 requestAnimationFrame(n => {

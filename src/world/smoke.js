@@ -143,7 +143,7 @@ const C = new T.Color(),
  * v: speed. grow: how many radii it gains by the end. c, to: colour, and what it fades to. cover: 0 to 1, how solid.
  * film, from, till: which film, and the frames it starts and ends on. heat: how hard it burns. rise: how fast it climbs. drag: how soon the
  * wind has it. floor: height of the ground or water under it. up: stands upright on its foot, like a column of water.
- * wait: seconds before it shows. keep: never left out, for a trail that would show a gap.
+ * lean: tips such a column over, in radians. wait: seconds before it shows. keep: never left out, for a trail that would show a gap.
  */
 export function emit(o) {
   // Already as much smoke in front of you as a phone can draw smoothly: let fewer go, so what is there stays.
@@ -184,7 +184,7 @@ export function emit(o) {
     floor: o.floor ?? -999,
     up: o.up ? 1 : 0,
     flip: Math.random() < 0.5 ? -1 : 1,
-    turn: o.up ? 0 : o.turn ?? Math.random() * 6.283,
+    turn: o.up ? o.lean || 0 : o.turn ?? Math.random() * 6.283,
     spin: o.up ? 0 : (Math.random() - 0.5) * (o.spin ?? 0.5),
     t: -(o.wait || 0),
     d: 0,
