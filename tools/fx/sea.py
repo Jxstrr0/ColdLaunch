@@ -3,7 +3,8 @@
     python tools/fx/sea.py          # needs numpy, scipy and pillow; about half a minute
 
 assets/fx/foam.webp  red: foam as a height map. Keep what is above a level and you get thick froth, then lace, then flecks,
-                     and the level is the share of water left bare. green: bubbles, for its light and dark.
+                     and the level is the share of water left bare. green: bubbles, for its light and dark. blue: old foam, in
+                     shreds.
 assets/fx/sky.webp   red: heaped cloud, again as a level. green: the same without its small detail, for light and shade.
                      blue: thin high cloud, combed by the wind."""
 import os
@@ -38,8 +39,6 @@ patch = cloud(n, 2, 2.4)
 lace = web(60, .16) * 1.1 + web(260, .2) * .9 + web(1100, .28) * .55 + web(4200, .4) * .25
 foam = level(gaussian_filter(lace + .3 * patch + .1 * cloud(n, 8, 2), .7, mode='wrap'))
 bubbles = level(gaussian_filter(.8 * web(2600, .4) + .5 * web(7000, .5) + .3 * cloud(n, 6, 2), .6, mode='wrap'))
-save('foam.webp', foam, bubbles, foam * 0, q=80)
-
 n = 1024
 heap = lambda count, w: 1 - np.minimum(cells(n, count, w)[..., 0], 1.3) / 1.3
 w = swirl(n, 3, 3.2, .014)
@@ -47,3 +46,10 @@ billow = heap(26, w) * 1.0 + heap(130, w) * .5 + heap(620, w) * .25 + heap(2900,
 v = billow / billow.std() * .75 + cloud(n, 2, 1.75) * .8 + cloud(n, 24, 1.5) * .12
 comb = move(cloud(n, 2, 1.9, stretch=(1, 4)) + .35 * cloud(n, 8, 1.4, stretch=(1, 9)), swirl(n, 2, 3.6, .045))
 save('sky.webp', level(v), level(gaussian_filter(v, 14, mode='wrap')), level(comb), q=82)
+
+# Last, so that the cloud comes out of the same throws of the dice as before.
+n = 512
+# Old foam: a little everywhere, with no spot standing out, or it would show as one fleck to each repeat.
+raw = gaussian_filter(web(150, .2) + web(700, .3) * .8 + web(3000, .4) * .5 + .3 * cloud(n, 10, 1.6), .7, mode='wrap'); blur = lambda v: gaussian_filter(v, 22, mode='wrap'); raw -= blur(raw)
+shreds = level(raw / blur(raw ** 2) ** .5 + .25 * cloud(n, 3, 1.5))
+save('foam.webp', foam, bubbles, shreds, q=80)
