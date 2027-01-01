@@ -29,6 +29,9 @@ export const on = (q, fn, root = $('#sheet')) =>
         fn(e.dataset);
       }),
   );
+/** For a key that needs a file first: do it once it is here, if the key is still there to be seen. On a slow phone you may have
+ *  gone somewhere else by then. */
+export const late = (key, file, fn) => file.then(q => key.getClientRects().length && fn(q));
 // The plates along the top of the picture, then any keys [id, label, action], then the menu.
 let menu = null;
 export const onMenu = fn => (menu = fn);

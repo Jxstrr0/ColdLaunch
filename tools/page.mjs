@@ -102,7 +102,7 @@ const draw = () => p.evaluate(async () => {
   const c = document.querySelector('#c'),
     copy = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height }),
     g = copy.getContext('2d');
-  g.filter = c.style.filter || 'none'; // what a missile's camera does to the picture
+  g.filter = getComputedStyle(c).filter; // what a missile's camera does to the picture
   g.drawImage(c, 0, 0);
   document.querySelector('#window').style.background = `url(${copy.toDataURL()}) 0 0 / 100% 100%`;
   c.style.visibility = 'hidden';

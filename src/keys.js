@@ -9,7 +9,7 @@ for (const [key, id] of Object.entries(STATIONS)) {
   const tab = frame.el.querySelector(`[data-tab="${id}"]`);
   if (tab) tab.dataset.key = key.toUpperCase();
 }
-const photo = { click: () => import('./photo.js').then(q => q.openPhoto()) };
+const photo = { click: () => import('./photo.js').then(q => game.held || q.openPhoto()) };
 function press(key) {
   if (game.held) return (key === 'Escape' && find('#menu .keys .back')) || (/^(Escape|Enter)$/.test(key) && find('#menu .keys .red'));
   if (key === 'p' && !/title|trial/.test(screen.name)) return photo;

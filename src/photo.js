@@ -6,13 +6,15 @@ import { Vector3 } from 'three';
 import * as W from './world/index.js';
 import * as A from './audio.js';
 import { stage } from './stage.js';
-import { game } from './game.js';
+import { game, screen } from './game.js';
 import { frame, on } from './ui.js';
+import { makeGauges } from './ui/gauges.js';
 import { cam, lens, snap } from './camera.js';
 import { meshOf } from './show.js';
 import { orbit } from './input.js';
 import { grand } from './quality.js';
 import { land } from './sim/land.js';
+import { crop } from './world/lens.js';
 import { coast } from './world/coast.js';
 
 const V = new Vector3(),
@@ -31,6 +33,7 @@ const FILMS = {
   old: ['Faded', [['sepia', 0.5], ['saturate', 1.15], ['contrast', 0.92], ['brightness', 1.1]]],
   cold: ['Cold', [['saturate', 0.55], ['contrast', 1.14]]],
 };
+const gauges = makeGauges(); // for the bare steel on a tall card
 const KINDS = { ship: 'Ship', missile: 'Missile', target: 'Target' };
 
 let P = null, // the camera while it is out
@@ -41,7 +44,7 @@ export function openPhoto(done) {
   if (P) return;
   const gun = game.run?.gun,
     held = game.held;
-  P = { done, held, orbit: orbit.a, sighting: gun?.sighting, filter: frame.canvas.style.filter, touches: new Map(), lens: 50, lean: 0, crop: 0 };
+  P = { done, held, from: screen, orbit: orbit.a, sighting: gun?.sighting, touches: new Map(), lens: 50, lean: 0, crop: 0 };
   if (gun) gun.sighting = false; // the roof you were looking out of is drawn again
   game.held = true;
   A.air(0, 0.1);
@@ -54,14 +57,13 @@ export function openPhoto(done) {
   develop();
 }
 function close() {
-  const { done, held, sighting, filter } = P;
-  if (game.run?.gun) game.run.gun.sighting = sighting;
+  const { done, held, sighting, from } = P;
+  if (sighting && screen === from) game.run.gun.sighting = true;
   orbit.a = P.orbit;
   P = null;
   stage.pace = 0;
   stage.eye = null;
   game.held = held;
-  frame.canvas.style.filter = filter;
   frame.el.classList.remove('photo');
   if (!stage.reel) frame.el.classList.remove('filming');
   box.hidden = true;
@@ -164,13 +166,14 @@ function develop() {
   if (!P) return;
   const [w, h] = cut();
   Object.assign(box.style, { width: w + 'px', height: h + 'px' });
-  cv.style.filter = FILMS[film][1].map(([n, v]) => `${n}(${v})`).join(' ');
+  frame.el.style.setProperty('--film', FILMS[film][1].map(([n, v]) => `${n}(${v})`).join(' ') || 'none'); // css/cine.css: over whatever a missile's own camera does to the window
 }
 frame.onsize(develop);
 
 const after = (all, k) => ((all = Object.keys(all)), all[(all.indexOf(k) + 1) % all.length]); // the next one round
 const keys = (list, lit, name) => `<div class="row ph-row">${list.map(([id, label]) => `<button class="con-key${id === lit ? ' on' : ''}" aria-pressed="${id === lit}" data-${name}="${id}">${label}</button>`).join('')}</div>`;
 function card() {
+  stage.pace = 0; // the key that was held down is about to go
   const menu = frame.menu(
     `<div class="body ph">${keys(subjects().map(k => [k, KINDS[k]]), P.what, 'what')}
       <div class="faders"><label for="ph-lens">Zoom</label><input class="con-fader" id="ph-lens" type="range" min="0" max="20" step="1">
@@ -179,6 +182,7 @@ function card() {
         <button class="con-key" id="ph-run">Hold: run<small>Time, slowly</small></button></div></div>
     <div class="keys"><button class="con-key back" id="ph-back">Back</button><button class="con-key red" id="ph-take">Take photo</button></div>`,
   );
+  menu.firstChild.after(gauges);
   on('[data-what]', d => (aim(d.what), card()), menu);
   on('#ph-shape', () => ((shape = after(SHAPES, shape)), develop(), card()), menu);
   on('#ph-film', () => ((film = after(FILMS, film)), develop(), card()), menu);
@@ -244,19 +248,23 @@ function dip(canvas) {
   g.putImageData(all, 0, 0);
 }
 async function take() {
-  const [w, h] = cut(),
+  const my = P,
+    [w, h] = cut(),
     k = LONG / Math.max(w, h),
     size = frame.size();
+  stage.pace = 0;
   // a picture cut out of the window sees less, up and down, than the window does
   P.crop = (Math.atan(Math.tan((P.lens * Math.PI) / 360) * (h / size.h)) * 360) / Math.PI;
+  crop(w / size.w, h / size.h); // and the same drops, as round as they were
   const c = snap(Math.round(w * k), Math.round(h * k), stage.draw);
   P.crop = 0;
+  crop();
   stage.draw();
   A.tick();
   flash();
   dip(c);
   const blob = await new Promise(f => c.toBlob(f, 'image/jpeg', 0.93));
-  if (P && blob) show(blob);
+  if (P && P === my && blob) show(blob);
 }
 function flash() {
   box.classList.remove('flash');

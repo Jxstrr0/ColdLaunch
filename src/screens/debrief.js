@@ -3,7 +3,7 @@ import { people, record } from '../story.js';
 import { result } from '../sim/mission.js';
 import { game, save, keep, go } from '../game.js';
 import * as voice from '../voice.js';
-import { $, sheet, on, ashore, talk } from '../ui.js';
+import { $, sheet, on, ashore, talk, late } from '../ui.js';
 import { side } from '../charts.js';
 import { whySlip } from '../ui/why.js';
 import { aroundShip } from '../camera.js';
@@ -41,7 +41,7 @@ export const debrief = {
   camera: (dt, t) => aroundShip(2.4 + Math.sin(t * 0.12) * 0.2 + orbit.a, 84, 20),
 };
 // If she was lost, some may still have been on their way.
-const watch = (f, title) => import('../reel.js').then(q => q.play(game.run, f, { title }));
+const watch = (key, f, title) => late($(`#sheet ${key}`), import('../reel.js'), q => q.play(game.run, f, { title }));
 const ended = run => run.shots.filter(f => f.end);
 function draw(run) {
   const S = ended(run),
@@ -72,8 +72,8 @@ function draw(run) {
     draw(run);
     $('#sheet .body').scrollTop = at;
   });
-  on('#watch', () => watch(star, 'Your best hit'));
-  on('#again', () => watch(pick, pick.why.title));
+  on('#watch', () => watch('#watch', star, 'Your best hit'));
+  on('#again', () => watch('#again', pick, pick.why.title));
   on('#research', () => visitLab(() => (ashore(), draw(run))));
   on('#next', () => go(game.replay ? title : port));
 }

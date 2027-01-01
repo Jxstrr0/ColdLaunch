@@ -32,15 +32,15 @@ const glass = new T.ShaderMaterial({
     depthTest: false,
     depthWrite: false,
     toneMapped: false,
-    uniforms: { horizon: AIR.horizon, zenith: AIR.zenith, sunCol: AIR.sunCol, sun: AIR.sun, water: { value: new T.Color() }, picture: { value: null }, real: { value: 0 }, wide: { value: 1 } },
-    vertexShader: `attribute vec4 at; attribute vec3 how; uniform float wide; varying vec2 p, mid; varying vec3 h;
-void main(){ p = position.xy * 1.25; h = how; mid = vec2(at.x / wide, at.y); vec2 q = vec2(at.x, at.y) + p * at.z * vec2(1., how.x); gl_Position = vec4(q.x / wide * 2. - 1., q.y * 2. - 1., 0., 1.); }`,
+    uniforms: { horizon: AIR.horizon, zenith: AIR.zenith, sunCol: AIR.sunCol, sun: AIR.sun, water: { value: new T.Color() }, picture: { value: null }, real: { value: 0 }, wide: { value: 1 }, cut: { value: new T.Vector2(1, 1) } },
+    vertexShader: `attribute vec4 at; attribute vec3 how; uniform float wide; uniform vec2 cut; varying vec2 p, mid; varying vec3 h;
+void main(){ p = position.xy * 1.25; h = how; mid = (vec2(at.x / wide, at.y) - .5) / cut + .5; vec2 q = vec2(at.x, at.y) + p * at.z * vec2(1., how.x); gl_Position = vec4((vec2(q.x / wide, q.y) * 2. - 1.) / cut, 0., 1.); }`,
     // A drop is a tiny fisheye lens: it shows the whole view upside down, with the sky at its foot.
-    fragmentShader: `uniform vec3 horizon, zenith, sunCol, water; uniform float sun, real, wide; uniform sampler2D picture; varying vec2 p, mid; varying vec3 h;
+    fragmentShader: `uniform vec3 horizon, zenith, sunCol, water; uniform float sun, real, wide; uniform vec2 cut; uniform sampler2D picture; varying vec2 p, mid; varying vec3 h;
 void main(){
   float a = atan(p.y, p.x), edge = 1. + .1 * sin(a * 2. + h.z * 40.) + .06 * sin(a * 3. + h.z * 90.), d = length(p) / edge; if (d > 1.) discard;
   float bend = d * d; vec2 look = -p * (.55 + .6 * bend); vec3 c;
-  if (real > .5) c = texture2D(picture, clamp(mid + look * vec2(.34 / wide, .34), .003, .997)).rgb;
+  if (real > .5) c = texture2D(picture, clamp(mid + look * vec2(.34 / wide, .34) / cut, .003, .997)).rgb;
   else c = mix(water, mix(horizon, zenith, clamp(look.y * .9, 0., .8)), smoothstep(-.3, .3, look.y));
   c *= 1. - .62 * smoothstep(.45, 1., d) * smoothstep(-.9, .5, p.y); // dark round the top
   c += (horizon * .22 + sunCol * sun * .05) * smoothstep(.35, .0, length(p - vec2(-.3, .42))) + horizon * .16 * smoothstep(.5, .95, d) * smoothstep(.1, -.9, p.y);
@@ -53,6 +53,8 @@ void main(){
   sheet = new T.Mesh(shape, glass);
 sheet.frustumCulled = false;
 room.add(sheet);
+/** Draw only the middle of the picture from now on: what share of its width and height. photo.js cuts its photos out of the window. */
+export const crop = (x = 1, y = 1) => glass.uniforms.cut.value.set(x, y);
 /** What the sea looks like in a drop. Weather sets it. */
 export const tint = (deep, lit) => glass.uniforms.water.value.lerpColors(deep, lit, 0.35);
 
