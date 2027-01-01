@@ -10,7 +10,7 @@
 // object fly as one pack.
 import { part } from '../data/weapons.js';
 import { spot, river, floorAt, jammed } from './land.js';
-import { away, guess, lineTo, finish } from './flight.js';
+import { away, guess, lineTo, finish, loud } from './flight.js';
 
 // The ways in. high is metres up, steep is how far down the target must be (radians) before it dives, near is metres.
 export const WAYS = {
@@ -66,7 +66,7 @@ export function brief(f, plan) {
   if (f.stage === 2) {
     // An autopilot is always a bit off to one side. Seeing that and correcting it is your job.
     const side = Math.random() < 0.5 ? -1 : 1,
-      miss = (45 + Math.random() * 65) * (f.b.eye === 'old' ? 1 : 0.75);
+      miss = (45 + Math.random() * 65) * (part('eye', f.b.eye).clear ? 0.75 : 1);
     f.off = [(Math.random() - 0.5) * 40, side * miss];
     f.lift = 0;
   }
@@ -87,7 +87,7 @@ function ahead(f) {
   return g;
 }
 function height(f, way) {
-  const low = ahead(f) + (f.b.gadget === 'hug' ? 13 : 36);
+  const low = ahead(f) + (f.is.gadget === 'hug' ? 13 : 36);
   return Math.max(part('motor', f.b.motor).floor || 0, way === 'low' ? low : Math.max(low + 18, WAYS[way].high)) + (f.lift || 0);
 }
 // Fast fins let it weave when something is close behind.
@@ -107,8 +107,9 @@ const goAt = (f, m) => {
   return goTo(f, x, z, 7, f.plan.way);
 };
 // Can this missile's eye see that site? Hills hide things from an eye as well as from a radar.
-export function sees(f, m, range = part('eye', f.b.eye).see, wide = 0.75) {
+export function sees(f, m, range = part('eye', f.b.eye).see, wide = part('eye', f.b.eye).wide || 0.75) {
   const [x, , z] = spot(m);
+  if (part('eye', f.b.eye).hears) return loud(m) && Math.hypot(x - f.x, z - f.z) < range * (m.jams ? 2 : 1); // through anything, from any side
   if (Math.hypot(x - f.x, z - f.z) > range || Math.abs(wrap(bearing(f, x, z) - f.yaw)) > wide) return false;
   for (let i = 1; i < 7; i++) {
     const t = i / 7;
@@ -117,13 +118,15 @@ export function sees(f, m, range = part('eye', f.b.eye).see, wide = 0.75) {
   return true;
 }
 // Which of the things it can see does this eye believe in? Cameras take whatever is nearest the place you gave them, a heat
-// eye takes the warmest, and a picture matcher is never fooled.
+// eye takes the warmest, an ear the loudest (a fake shouts louder than the real thing), and a picture matcher is never fooled. One that asks the ship what things are (the Western Talker)
+// goes by what the ship calls them, right or wrong: m.tag.says.
 export function choose(f, seen, dest) {
-  const eye = f.b.eye,
+  const eye = f.is.eye,
+    told = m => part('brain', f.b.brain).asks && m.tag?.says,
     far = m => gap({ x: m.L, z: spot(m)[2] }, dest),
     warm = m => m.hot ?? (m.dummy ? 0.6 : 1),
-    score = m => (eye === 'heat' ? warm(m) * 1000 - far(m) * 0.15 : -far(m));
-  return seen.filter(m => eye !== 'match' || !m.dummy).reduce((a, m) => (!a || score(m) > score(a) ? m : a), null);
+    score = m => (eye === 'heat' ? warm(m) * 1000 - far(m) * 0.15 : eye === 'ear' && m.dummy ? 1000 - far(m) : -far(m)) + (told(m) === 'hostile' ? 1e5 : 0);
+  return seen.filter(m => (told(m) ? told(m) !== 'friendly' : eye !== 'match' || !m.dummy)).reduce((a, m) => (!a || score(m) > score(a) ? m : a), null);
 }
 function lock(f, m, run) {
   f.mark = f.m = m; // from here on this is what it was fired at
@@ -144,7 +147,7 @@ function corrected(f, run, dt, inp) {
     f.off[1] += (s * along + c * inp.x) * g;
     if (!f.dive) f.lift = clamp(f.lift + inp.y * 70 * dt, -60, 160);
   }
-  if (/heat|match/.test(f.b.eye) && !f.mark) {
+  if (/heat|match|ear/.test(f.is.eye) && !f.mark) {
     const m = choose(f, live(run).filter(m => sees(f, m)), { x: f.m.L, z: spot(f.m)[2] });
     if (m) lock(f, m, run);
   }
@@ -161,12 +164,12 @@ function planned(f, run, dt) {
   if (f.mark) return goAt(f, f.mark);
   // Inside their jamming it wanders off its heading, further the longer it is in there, and most eyes see nothing. So come in
   // from where the jamming is thin, or carry a clean link. Something it has already picked out, it keeps.
-  const noise = f.b.gadget !== 'link' && jammed(f.m, f.x, f.z);
+  const noise = f.is.gadget !== 'link' && f.is.eye !== 'ear' && jammed(f.m, f.x, f.z);
   if (noise && !f.dive) {
     f.side ||= Math.random() < 0.5 ? -1 : 1;
     f.lost = Math.min(0.9, (f.lost || 0) + 0.06 * dt);
     f.strayed ||= f.lost > 0.1;
-    if (/heat|match/.test(f.b.eye) && gap(f, P.dest) < P.wake) {
+    if (/heat|match/.test(f.is.eye) && gap(f, P.dest) < P.wake) {
       const m = choose(f, live(run).filter(m => sees(f, m)), P.dest);
       if (m) return lock(f, m, run), goAt(f, m);
     }
@@ -198,7 +201,7 @@ function planned(f, run, dt) {
 
 // ---- Stage 4 ----
 // Seconds a lookout must watch something before it is sure what it is.
-const SURE = { old: 9, sharp: 6, heat: 5, match: 3 };
+const SURE = { old: 9, sharp: 6, zoom: 6, heat: 5, ear: 4, match: 3 };
 function think(P, run, dt) {
   const up = P.all.filter(f => !f.end);
   if (!up.length) return;
@@ -208,7 +211,7 @@ function think(P, run, dt) {
   if (P.known?.dead) P.known = P.pick = null;
   if (P.known || Math.min(...up.map(togo)) > 3600) return;
   if (!P.look || P.look.end) run.ev.push({ on: 'lookout', f: (P.look = up[0]) });
-  for (const m of live(run)) if (P.look.y > 150 && sees(P.look, m, 3400, 1.2)) P.seen.set(m, Math.min(1, (P.seen.get(m) || 0) + dt / SURE[P.look.b.eye]));
+  for (const m of live(run)) if (P.look.y > 150 && sees(P.look, m, 3400, 1.2)) P.seen.set(m, Math.min(1, (P.seen.get(m) || 0) + dt / SURE[P.look.is.eye]));
   if (P.seen.size && !P.asked) (P.asked = true), run.ev.push({ on: 'ask', f: P.look, pack: P });
   // You may overrule it with tell(). Left alone, it goes for the one it is sure of that lies nearest the place you gave it.
   // Sure is not the same as right: only a picture matcher can always tell a dummy.

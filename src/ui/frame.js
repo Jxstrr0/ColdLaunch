@@ -133,6 +133,13 @@ export function makeFrame(host = document.body) {
       el.dataset.era = n;
       paint(n);
     },
+    // Whose desk it is: 'red' or 'blue'. The Western colours are in css/west.css.
+    get side() {
+      return el.dataset.side || 'red';
+    },
+    set side(s) {
+      if (this.side !== s) el.dataset.side = s;
+    },
     // Somebody talks. With no line, they are done.
     say(who, line) {
       const p = at('radio');

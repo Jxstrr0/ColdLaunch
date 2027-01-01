@@ -3,7 +3,7 @@
 import { makePlace, spot } from './land.js';
 import { launch, reach, step } from './flight.js';
 import { sail as sailShip } from './ships.js';
-import { part } from '../data/weapons.js';
+import { part, isBig } from '../data/weapons.js';
 import { SHIPS } from '../data/ships.js';
 import { brief, report, settle, steer, thinkAll } from './guidance.js';
 import { startDefence, stepDefence, inbound } from './defence.js';
@@ -257,7 +257,7 @@ export function result(run) {
     hit: run.sunk ? [] : run.sites.filter(m => m.dead && !m.dummy).map(m => m.id),
     fooled: run.sunk ? [] : run.sites.filter(m => m.dead && m.dummy).map(m => m.id),
     sunk: run.sunk,
-    big: run.shots.some(f => f.b.frame === 'kochan'), // was the biggest missile fired at all
+    big: run.shots.some(f => isBig(f.b)), // was the biggest missile fired at all
     hull: Math.max(0, run.hull),
     fired: run.shots.length,
     routes: run.routes.map(({ way, points, dest }) => ({ way, points, dest })),

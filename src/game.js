@@ -1,5 +1,5 @@
 // What the game is doing right now, and what it remembers between visits.
-import { BASIC, PARTS, faults } from './data/weapons.js';
+import { basic, faults, kit, sideOf } from './data/weapons.js';
 import { SHIPS } from './data/ships.js';
 import { newLab } from './sim/research.js';
 import { reach } from './sim/flight.js';
@@ -47,14 +47,18 @@ export const keep = () => {
 // best eye you own that it can carry, because nobody steers it from that far off. The rest of the build is yours.
 export const loadFor = (ship, far = 0) => {
   const all = SHIPS[ship].hatches,
-    was = save.load.length === all.length ? save.load : [],
+    { side } = save.lab,
+    K = kit(side),
+    [, long, giant] = K.frame,
+    [, , route, pack] = K.brain,
+    was = save.load.length === all.length && save.load.every(b => sideOf(b) === (side || 'red')) ? save.load : [],
     own = save.lab.own,
-    best = own.includes('route') ? { frame: 'topolka', brain: 'route' } : {};
+    best = own.includes(route.id) ? { frame: long.id, brain: route.id } : {};
   return all.map((h, i) => {
-    const b = { ...BASIC, ...(h.long ? best : {}), ...was[i], motor: h.long ? was[i]?.motor || 'long' : 'std' };
-    if (!h.tube || !own.includes('pack') || reach(b) >= far) return b;
-    const big = { ...b, frame: 'kochan', brain: 'pack', motor: 'long' },
-      eyes = PARTS.eye.map(e => ({ ...big, eye: e.id })).filter(q => own.includes(q.eye) && !faults(q).length && reach(q) >= far);
+    const b = { ...basic(side), ...(h.long ? best : {}), ...was[i], motor: h.long ? was[i]?.motor || K.motor[1].id : K.motor[0].id };
+    if (!h[giant.hatch] || !own.includes(pack.id) || reach(b) >= far) return b;
+    const big = { ...b, frame: giant.id, brain: pack.id, motor: K.motor[1].id },
+      eyes = K.eye.map(e => ({ ...big, eye: e.id })).filter(q => own.includes(q.eye) && !faults(q).length && reach(q) >= far);
     return eyes.at(-1) || big;
   });
 };
