@@ -1,7 +1,7 @@
 // Act three opens, years later again. The big missile comes aboard: two of them, and they take their choice from the Picture.
 export default {
   id: 'w9', title: 'Weather Station', side: 'blue', ship: 'thornhaven', light: 'dawn', sea: 'moderate', stage: 4,
-  grants: ['stage4', 'deep', 'director'],   // the story hands these over, so nobody gets stuck without them
+  grants: ['stage4', 'double', 'director'],   // the story hands these over, so nobody gets stuck without them
   port: [
     { who: 'captain', say: 'Nine more years. They offered me a very nice office with a view of a car park. So here I am.' },
     { who: 'radar', say: 'They made me an officer, ma\'am. I\'ve still got the chair.' },

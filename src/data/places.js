@@ -134,21 +134,21 @@ const PLACES = {
 
   // ---- The Western side ----
   w1: { route: pass(1300), velnik: { z: 0, L: 1900, seed: 2.1 }, barn: { z: 1300, L: 1950, seed: 4.8 } },
-  // The mast stands next to the bunker and watches the sky above it. Shooting it makes the bunker easier, and ends what it says.
-  w2: { route: pass(1300), kosta: { z: 900, L: 2050, seed: 1.6 }, kostamast: { z: 1060, L: 2010, beside: 'kosta', radar: { r: 900 }, most: 1 } },
+  w2: { route: pass(1300), kosta: { z: 900, L: 2050, seed: 1.6 }, kostamast: { z: 450, L: 2000, seed: 3.1, radar: { r: 450 } } },
   // Three ships at anchor off the mud, a good way apart.
   w3: {
-    route: pass(1300, -1750),
-    guardn: { L: 330, z: 0, heading: 1.5, radar: { r: 1500 }, most: 2, guns: 0.8, tough: 1, shells: 0.2 },
+    route: pass(1300, -1600),
+    guardn: { L: 330, z: 0, heading: 1.5, radar: { r: 1500 }, most: 2, guns: 0.45, tough: 1, shells: 0.14 },
     tender: { L: 430, z: 650, heading: 1.8 },
-    guards: { L: 360, z: 1300, heading: 1.62, radar: { r: 1500 }, most: 2, guns: 0.8, tough: 1, shells: 0.2 },
+    guards: { L: 360, z: 1300, heading: 1.62, radar: { r: 1500 }, most: 2, guns: 0.45, tough: 1, shells: 0.14 },
   },
   w4: {
-    route: pass(2500, -450),
-    ridgeguns: { z: 0, L: 2050, seed: 4.4, ridge: { ...RIDGE, x: 1450 } },
-    spotter: { L: 430, z: 1250, heading: 1.5, radar: { r: 1700 }, most: 2, guns: 0.8, tough: 1, shells: 0.22 },
-    ryabina: { L: 380, z: 1950, heading: 1.3 },
-    owncabin: { z: 2600, L: 1900, seed: 1.9 },
+    // Well out while there are ships inshore, then close in for the guns, which are a long way up behind their ridge.
+    route: [[-2100, -1300], [-1300, -500], [-1150, 500], [-50, 1250], [-50, 1950], [-700, 2600], [-1600, 3300]],
+    spotter: { L: 240, z: 0, heading: 1.5, radar: { r: 1700 }, most: 2, guns: 0.45, tough: 1, shells: 0.12 },
+    ryabina: { L: 120, z: 700, heading: 1.3 },
+    ridgeguns: { z: 1450, L: 2350, seed: 4.4, guns: 0.48, shells: 0.2, ridge: { ...RIDGE, x: 1600 } },
+    owncabin: { z: 2650, L: 1900, seed: 1.9 },
   },
   // Two barges under way close to the shore. Aim ahead of them.
   w5: {
@@ -163,8 +163,8 @@ const PLACES = {
     open: true,
     route: [[-7000, 3600], [-5800, 1700], [-3700, -500], [-3500, -2300], [-5400, -4100]],
     answer: [reply('tarl1', 'skimmer', 5), reply('tarl2', 'diver', 4, 'target-hit', 'tarl1')],
-    tarl1: { course: [[1700, 900], [-1700, -1500], [700, -2900]], tough: 1 },
-    tarl2: { course: [[2300, -500], [-1100, -2500], [1000, -3800]], tough: 1 },
+    tarl1: { course: [[1700, 900], [-1700, -1500], [700, -2900]], tough: 1, guns: 5 },
+    tarl2: { course: [[2300, -500], [-1100, -2500], [1000, -3800]], tough: 1, guns: 5 },
     tug: { L: -300, z: 2700, heading: -0.7 },
   },
   // Our own jammer is in the middle, and its noise reaches the straight lines to both of theirs.
@@ -172,7 +172,7 @@ const PLACES = {
     route: standOff(9000, -600, 2000),
     answer: [reply('redship', 'skimmer', 7), reply('ostrapair', 'diver', 5, 'target-hit', 'ostra')],
     ostra: { z: -1150, L: 2000, seed: 1.1, radar: { r: 2200 }, most: 3, back: 1900 },
-    tarnours: { z: 250, L: 1700, seed: 3.3, jamr: 1600 },
+    tarnours: { z: 250, L: 1700, seed: 3.3, jamr: 1350 },
     ostrapair: { z: 1650, L: 1950, seed: 5.6, back: 1900 },
     redship: { course: [[-400, 3300], [-1000, 5600], [-1900, 4200]] },
   },
@@ -181,8 +181,8 @@ const PLACES = {
     open: true,
     route: [[-7600, -3200], [-6400, -1400], [-4300, 900], [-4100, 2700], [-6000, 4500]],
     answer: [reply('esc1', 'skimmer', 6), reply('esc2', 'diver', 5, 'target-hit', 'esc1'), reply('esc1', 'skimmer', 5, 'target-hit', 'esc2')],
-    esc1: { course: [[-1500, 1200], [0, 2800], [1500, 1200], [0, -400]] },
-    esc2: { course: [[1500, 1200], [0, -400], [-1500, 1200], [0, 2800]] },
+    esc1: { course: [[-1500, 1200], [0, 2800], [1500, 1200], [0, -400]], guns: 3 },
+    esc2: { course: [[1500, 1200], [0, -400], [-1500, 1200], [0, 2800]], guns: 3 },
     towing: { L: 0, z: 1200, heading: 0.7 },
   },
   // So far out that only the big missile gets there.

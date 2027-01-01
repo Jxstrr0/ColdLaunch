@@ -1,5 +1,5 @@
 // A computer weapons officer sails a whole mission many times, to check it can be won and isn't a gift.
-// node tools/patrol.mjs [tries] [mission number] [facts, or - for all won] [only plans with this in their name] [bare]
+// node tools/patrol.mjs [tries] [mission number, or w1 to w12 for the Western side] [facts, or - for all won] [only plans with this in their name] [bare]
 // bare: the ship has only what the story handed over, for a player who never researched anything for her
 // Missions up to stage 2 are flown by hand or nudged. From stage 3 on the missiles find their own way, the computer only plans
 // each shot, and its gun crew and air defence look after the ship.
@@ -13,18 +13,23 @@ import { floorAt } from '../src/sim/land.js';
 import { planFor, tell } from '../src/sim/guidance.js';
 import { nudge, extras } from './tree.mjs';
 import { around } from './economy.mjs';
-import { BASIC, faults, stageOf } from '../src/data/weapons.js';
+import { basic, faults, stageOf } from '../src/data/weapons.js';
 const TRIES = +process.argv[2] || 40,
-  AT = (+process.argv[3] || 1) - 1,
-  before = Array.from({ length: AT }, (_, at) => open({ ...fresh(), at })),
+  SIDE = /^w/.test(process.argv[3]) ? 'blue' : 'red',
+  NEW = fresh(SIDE),
+  AT = (+(process.argv[3] || '1').replace('w', '') || 1) - 1,
+  before = Array.from({ length: AT }, (_, at) => open({ ...NEW, at })),
   FACTS = (process.argv[4] || '-') !== '-' ? process.argv[4].split(' ') : before.flatMap(m => m.targets.filter(t => t.must).map(t => t.id)), // the story so far, all won
-  STAGE = open({ ...fresh(), at: AT }).stage || 1,
+  STAGE = open({ ...NEW, at: AT }).stage || 1,
   // the ship has what the story has handed over by now, and by act two a careful player has the gun director too
-  FIT = [...before, open({ ...fresh(), at: AT })].flatMap(m => m.grants || []).concat(STAGE > 2 && process.argv[6] !== 'bare' ? 'director' : []);
+  FIT = [...before, open({ ...NEW, at: AT })].flatMap(m => m.grants || []).concat(STAGE > 2 && process.argv[6] !== 'bare' ? 'director' : []);
 // Each plan: a build for open targets and one for concrete, how much of its reach to use before firing, how to fly
 // (none is hands off, mix is low for open targets and from the top for concrete), and how many in the air at once.
-const L = { ...BASIC },
-  H = { ...BASIC, head: 'heavy' },
+// They are written in Eastern parts. WEST says which Western part does the same job.
+const WEST = { topolka: 'tollgate', kochan: 'kingbolt', std: 'rocket', long: 'jet', light: 'plain', heavy: 'hard', deep: 'double', small: 'trim', big: 'broad', old: 'tube', sharp: 'zoom', heat: 'ear', match: 'scene', none: 'bare', hug: 'keeper', decoy: 'noise', kick: 'jink', link: 'wire', hand: 'stick', auto: 'pilot', route: 'maps', pack: 'net' }, // prettier-ignore
+  mine = b => (SIDE === 'red' ? b : Object.fromEntries(Object.entries(b).map(([s, id]) => [s, WEST[id] || id])));
+const L = { ...basic(SIDE) },
+  H = { ...L, head: 'heavy' },
   extra = gadget => ({ open: { ...L, gadget }, hard: { ...H, gadget }, when: 0.97, how: 'mix' });
 const PLANS = {
   'never fires': { open: L, hard: L, when: 0 },
@@ -45,7 +50,7 @@ const PLANS = {
 };
 // Late plans: v is what the long hatches carry, z the big tubes. way is how they go in ('auto': over the top for concrete, low
 // for the rest). n is how many go together at one target. ask: answers when a pack asks which one to take.
-const V = { ...BASIC, frame: 'topolka', motor: 'long', eye: 'sharp', brain: 'route' },
+const V = { ...basic(SIDE), frame: 'topolka', motor: 'long', eye: 'sharp', brain: 'route' },
   Z = { ...V, frame: 'kochan', brain: 'pack' },
   late = (v, z, more) => ({ v: { ...V, ...v }, z: { ...Z, ...z }, n: 2, way: 'auto', ...more });
 const LATE = {
@@ -55,6 +60,7 @@ const LATE = {
   'plain, in threes': late({}, {}, { n: 3 }),
   'plain, one at a time, round the island': late({}, {}, { n: 1, round: true }),
   'plain, in pairs, round the island': late({}, {}, { round: true }),
+  'plain, in pairs, from the far side of a jammer': late({}, {}, { wide: true }),
   'heavy, one at a time': late({ head: 'heavy' }, { head: 'heavy' }, { n: 1 }),
   'heavy, in pairs': late({ head: 'heavy' }, { head: 'heavy' }),
   'heavy from the top, in pairs': late({ head: 'heavy' }, { head: 'heavy' }, { way: 'top' }),
@@ -72,8 +78,8 @@ const LATE = {
   'packs of the long one, heavy': late({ head: 'heavy', brain: 'pack' }, { head: 'heavy' }, { n: 3, ask: true }),
 };
 // Too heavy to fly? Leave out the extra, then the good camera.
-const light = b => [{}, { gadget: 'none' }, { gadget: 'none', eye: 'old' }].map(q => ({ ...b, ...q })).find(b => !faults(b).length);
-const lateLoads = (p, kit) => kit.hatches.map(h => (h.tube && STAGE > 3 ? light(p.z) : h.long ? light(p.v) : BASIC));
+const light = b => [{}, { gadget: 'none' }, { gadget: 'none', eye: 'old' }].map(q => mine({ ...b, ...q })).find(b => !faults(b).length);
+const lateLoads = (p, kit) => kit.hatches.map(h => ((h.tube || h.big) && STAGE > 3 ? light(p.z) : h.long ? light(p.v) : basic(SIDE)));
 // Send n at the first target that has none on the way.
 function salvo(run, p) {
   const { mission } = run;
@@ -81,12 +87,14 @@ function salvo(run, p) {
   for (const m of known(run).filter(m => m.must && !m.dead && !busy(m))) {
     const able = b => reach(b) * 0.95 > range(run, m),
       H = ready(run)
-        .filter(h => stageOf(h.b) > 2 && able(h.b) && (!p.big || h.tube))
+        .filter(h => stageOf(h.b) > 2 && able(h.b) && (!p.big || h.tube || h.big))
         .sort((a, b) => !!b.tube - !!a.tube),
       kind = H.filter(h => h.b.brain === H[0].b.brain).slice(0, p.n);
     if (!kind.length || run.t < 15) continue;
     const plan = planFor(m, p.way === 'auto' ? (m.armour ? 'top' : 'low') : p.way, run.ship, known(run));
     if (p.round && mission.isle) plan.points = around(mission, m, run);
+    const J = p.wide && known(run).find(q => q.jams && q !== m);
+    if (J) plan.points = [{ x: m.L - 2600, z: m.z + Math.sign(m.z - J.z) * 1400 }];
     plan.dest.x += (Math.random() - 0.5) * 150; // nobody draws it exactly
     plan.dest.z += (Math.random() - 0.5) * 150;
     for (const h of kind) fire(run, h.i, m, stageOf(h.b) === 4 ? plan : { ...plan, dest: { ...plan.dest } });
@@ -115,7 +123,7 @@ for (const [name, p] of Object.entries(STAGE > 2 ? LATE : PLANS)) {
   const sum = { won: 0, all: 0, hull: 0, fired: 0, t: 0, stopped: 0, struck: 0, gun: 0, sunk: 0 },
     ends = {};
   for (let k = 0; k < TRIES; k++) {
-    const mission = placed(open({ ...fresh(), at: AT, facts: FACTS })),
+    const mission = placed(open({ ...NEW, at: AT, facts: FACTS })),
       run = startRun(mission, STAGE > 2 ? lateLoads(p, SHIPS[mission.ship]) : loads(p, mission), { fit: FIT });
     const near = Math.max(...mission.route.map(r => r[0])); // as close as she ever gets
     while (!run.done && run.t < 1500) {
@@ -134,8 +142,8 @@ for (const [name, p] of Object.entries(STAGE > 2 ? LATE : PLANS)) {
       }
       if (run.flights.length + run.launches.length >= (p.most || 1) || !p.when) continue;
       // wait until the ship is level with the inlet, so the missile flies up the water and not over the hills
-      for (const m of known(run).filter(m => !m.dead && Math.abs(m.z - run.ship.z) < 350).sort((a, b) => !!b.must - !!a.must)) {
-        const h = ready(run).filter(h => !m.armour === (h.b.head !== 'heavy') || p.open === p.hard).find(h => reach(h.b) * p.when > range(run, m) && (!h.long || m.armour || m.L - near > reach({ ...h.b, motor: 'std' }) * p.when));
+      for (const m of known(run).filter(m => !m.dead && !m.friendly && !m.unarmed && Math.abs(m.z - run.ship.z) < 350).sort((a, b) => !!b.must - !!a.must)) {
+        const h = ready(run).filter(h => !m.armour === (h.b.head !== mine(H).head) || p.open === p.hard).find(h => reach(h.b) * p.when > range(run, m) && (!h.long || m.armour || m.L - near > reach({ ...h.b, motor: basic(SIDE).motor }) * p.when));
         if (h && fire(run, h.i, m, planFor(m, m.armour ? 'top' : 'low'))) break;
       }
     }
@@ -149,6 +157,7 @@ for (const [name, p] of Object.entries(STAGE > 2 ? LATE : PLANS)) {
     sum.stopped += r.stopped;
     sum.struck += r.struck;
     sum.sunk += r.sunk;
+    if (process.env.WHERE) for (const s of run.shots) if (s.end === process.env.WHERE) console.log(s.m.id, Math.round(s.x), Math.round(s.y), Math.round(s.z), 'target', Math.round(s.m.L), Math.round(s.m.z), 'from', JSON.stringify(s.from));
     for (const s of run.shots) ends[s.m.id + ' ' + s.end] = (ends[s.m.id + ' ' + s.end] || 0) + 1;
   }
   const a = v => (v / TRIES).toFixed(1);

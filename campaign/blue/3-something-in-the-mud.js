@@ -1,7 +1,7 @@
 // The autopilot arrives, and the first ships to shoot at. The tender is unarmed, and what hangs from its crane matters.
 export default {
   id: 'w3', title: 'Something in the Mud', side: 'blue', ship: 'escort', light: 'overcast', sea: 'rough', stage: 2,
-  grants: ['stage2', 'heavy'],   // the story hands these over, so nobody gets stuck without them
+  grants: ['stage2', 'hard'],   // the story hands these over, so nobody gets stuck without them
   port: [
     { who: 'captain', say: 'New guidance. It flies itself, near enough, and you tell it when it\'s being silly. Two in the air at once, if you like.' },
     { who: 'radar', say: 'I\'ve found what they were looking for. It\'s ours. I mean, it\'s theirs. But it\'s in our mud.', when: 'listened' },
