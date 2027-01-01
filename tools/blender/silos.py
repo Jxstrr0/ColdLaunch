@@ -527,6 +527,7 @@ def make(side, size):
         a[..., 3] = 1
         img.pixels.foreach_set(a.ravel())
         img.update()
+        if what == 'normal': img.scale(size // 2, size // 2)  # dents need less detail, and it is a third less for a phone to hold
         print(side, what, f'{time.time() - t0:.0f} s', flush=True)
     m = bpy.data.materials.new('silos')
     p, t = m.node_tree.nodes['Principled BSDF'], m.node_tree
