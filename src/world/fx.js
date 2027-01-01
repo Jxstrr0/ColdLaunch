@@ -378,6 +378,14 @@ export const tracer = (x, y, z, vx, vy, vz, c = '#ffb640', long = 0.028) => {
   glow.line(x, y, z, x - vx * long, y - vy * long, z - vz * long, 0.3, c, 1.3, 2.4, 5);
 };
 
+/** Clear the air, for a cut to another time or place. */
+export function sweep() {
+  smoke.clear();
+  glow.clear();
+  for (const p of B) p.l = 0;
+  rings.length = Tq.length = 0;
+}
+
 let eye = new T.Vector3();
 export function tick(dt, clock, flights, cam, high) {
   eye = cam.position;

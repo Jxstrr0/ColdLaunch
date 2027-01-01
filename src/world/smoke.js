@@ -293,6 +293,8 @@ export function tick(dt, cam) {
   buf.addUpdateRange(0, n * SIZE);
   buf.needsUpdate = true;
 }
+/** All of it gone at once, for a cut to another time or place. */
+export const clear = () => void (live.length = lamps.length = bright.length = 0);
 /** For the tools: how many puffs there are, and how many times over they fill the picture. */
 export function load(cam, h) {
   let sum = 0;

@@ -11,7 +11,7 @@ export { shine, setWeather } from './sky.js';
 export { heightAt, ready as seaReady } from './sea.js';
 /** Get the ripples and what steel mirrors ready. Call it just before drawing the world. */
 export const prepare = renderer => (sea.prepare(renderer), sky.mirror(renderer));
-export { dock, leave } from './harbour.js';
+export { dock, leave, docked } from './harbour.js';
 export { wreck, ready as shoreReady } from './coast.js';
 export const landReady = Promise.all([plants.ready, groundReady]);
 export { ship, kit, setShip, hatch, hatchAt, hatchTube, from } from './ship.js';
@@ -19,6 +19,7 @@ export { onModel } from './models.js';
 export { makeMissile } from './missile.js';
 export { loadMissile } from './missile-model.js';
 export { puff, blast, strike, shock, splash, shootAt, exhaust, skim, sparks, flak, flare } from './fx.js';
+export { sweep } from './fx.js';
 export * as launch from './launch.js';
 import { emit, bright } from './smoke.js';
 export { emit };
@@ -40,6 +41,9 @@ export function build(place, moored) {
   ships.build(place);
   alongside.moor(moored);
 }
+
+/** Put a target back to how it stood at another time, for a replay. See coast.js. */
+export const rewind = (m, gone) => (coast.rewind(m, gone), ships.rewind(m, gone));
 
 /** Bring the sea and the sky to a camera far from the main one, before it takes its picture. Then bring them back. */
 export const around = cam => (sea.under(cam), sky.over(cam));

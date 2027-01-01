@@ -9,6 +9,7 @@ import { tumble, forget } from '../show.js';
 import { armed } from '../sim/mission.js';
 import { bridge } from './bridge.js';
 import { loadout } from './loadout.js';
+import { kept } from '../tape.js';
 let t = 0,
   f = null,
   card = false,
@@ -52,10 +53,12 @@ function why() {
     fix = remedy(f, game.run.hatches);
   sheet(
     `<div class="why-top"><h1 class="con-plate">${f.why.title}</h1><span class="con-plate">${f.taught.first && !win ? 'Learned' : 'Worth'} ${f.taught.got} data</span></div>${whySlip(f)}
-    <div class="con-screen chart"><canvas id="chart" role="img" aria-label="Side view of the flight: the land, where radar could see you, where guns could reach, and your path"></canvas></div>`,
+    <div class="con-screen chart"><canvas id="chart" role="img" aria-label="Side view of the flight: the land, where radar could see you, where guns could reach, and your path"></canvas></div>
+    ${kept(game.run, f) ? '<button class="con-key" id="again">Watch it again<small>In slow motion</small></button>' : ''}`,
     `${armed(game.run) ? `<button class="con-key" id="refit">${win ? 'Refit' : fix ? `Try the ${fix.name}<small>on the next one</small>` : 'Change the next one'}</button>` : ''}<button class="con-key red" id="bk">Back to the ship</button>`,
   );
   side($('#chart'), f);
+  on('#again', () => import('../reel.js').then(q => q.play(game.run, f, { title: f.why.title })));
   on('#bk', back || (() => go(bridge)));
   on('#refit', () => go(loadout, fix || true));
 }

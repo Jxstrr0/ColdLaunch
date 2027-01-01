@@ -8,9 +8,10 @@ const AT_SEA = mouse
         ['Space', 'Fire. It asks you to draw a route if the missile flies itself'],
         ['V', 'The next view'],
         ['X', 'Speed up, when nothing needs you'],
+        ['P', 'Photo mode. Drag to go round, wheel to come closer'],
         ['Esc', 'Menu, and the clock stops'],
       ])
-    : '<ul><li>Pick a target, pick a hatch, and press Fire.</li><li>Drag the picture to look round the ship.</li><li>Speed up, at the top, skips the quiet parts.</li><li>Menu stops the clock.</li></ul>',
+    : '<ul><li>Pick a target, pick a hatch, and press Fire.</li><li>Drag the picture to look round the ship.</li><li>Speed up, at the top, skips the quiet parts.</li><li>Menu stops the clock. Photo mode is in there too.</li></ul>',
   FLYING = mouse
     ? keys([
         ['↑ ↓ ← →', 'Steer. W, A, S and D do the same, or drag with the mouse'],
