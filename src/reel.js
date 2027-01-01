@@ -197,7 +197,8 @@ function cuts() {
   if (f.m.kind === 'ship') {
     // she was somewhere else then
     const [, x, z] = moverAt(R.tape.movers.get(f.m), E);
-    if (onTarget(f)) R.end = [x, 7, z];
+    // and a long ship may be hit at one end, so look between her middle and the burst
+    if (onTarget(f)) R.end = [x + (f.x - x) * 0.55, 7, z + (f.z - z) * 0.55];
   }
   if (l) {
     const pop = l.t + LAUNCH.pop,

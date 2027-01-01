@@ -16,3 +16,5 @@
 #ph-run { touch-action: none; -webkit-touch-callout: none; }
 .ph-print { margin: 2px auto; padding: 9px; background: #efe9da; box-shadow: 0 3px 8px #0009; border-radius: 2px; max-width: 100%; }
 .ph-print img { display: block; max-width: 100%; max-height: 42vh; -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; }
+/* A phone on its side: one line leaves more room for what the crew say. */
+@media (max-height: 480px) { #watch small { display: none; } }
