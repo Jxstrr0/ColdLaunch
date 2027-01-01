@@ -3,10 +3,10 @@
 //
 // While missiles are steered by hand, a launch leads straight to the flying station. A missile that flies itself never takes
 // the window: it is a line on the plot, and the small monitor shows its last seconds.
-import { fire, known, turnHome, LAUNCH } from '../sim/mission.js';
+import { fire, known, range, turnHome, LAUNCH } from '../sim/mission.js';
 import { inbound } from '../sim/defence.js';
 import { mend } from '../sim/damage.js';
-import { lineTo } from '../sim/flight.js';
+import { lineTo, reach } from '../sim/flight.js';
 import { searching } from '../sim/guidance.js';
 import { faults, is, stageOf } from '../data/weapons.js';
 import { game, go } from '../game.js';
@@ -188,7 +188,8 @@ function choose() {
   if (run.hatches[game.hatch].state !== 'ready') {
     const was = run.hatches[game.hatch].b.frame,
       left = run.hatches.filter(h => h.state === 'ready'),
-      next = left.find(h => h.b.frame === was) || left[0]; // the same missile again, if there is one
+      // the same missile again, if there is one, or else one that gets there
+      next = left.find(h => h.b.frame === was) || left.find(h => reach(h.b) >= range(run, game.target)) || left[0];
     if (next) game.hatch = next.i;
   }
   if (!quiet()) game.fast = false;

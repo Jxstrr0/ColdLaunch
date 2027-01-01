@@ -98,7 +98,14 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       g.setLineDash([]);
     };
     const NAMES = (g.font = '600 14px Oswald, "Arial Narrow", sans-serif');
-    const taken = [mark(X(plan.dest), Y(plan.dest), 10), ...shown.map(m => mark(X(told(m)), Y(told(m)), 5))];
+    const pts = [ship, ...plan.points, plan.dest],
+      taken = [mark(X(plan.dest), Y(plan.dest), 10), ...plan.points.map(p => mark(X(p), Y(p), 9)), ...shown.map(m => mark(X(told(m)), Y(told(m)), 5))];
+    // words keep off the route too, where they can
+    pts.slice(1).forEach((b, i) => {
+      const [ax, ay, bx, by] = [X(pts[i]), Y(pts[i]), X(b), Y(b)],
+        n = Math.ceil(Math.hypot(bx - ax, by - ay) / 10);
+      for (let j = 0; j <= n; j++) taken.push({ ...mark(ax + ((bx - ax) * j) / n, ay + ((by - ay) * j) / n, 2), soft: true });
+    });
     const sorted = [...shown].sort((a, b) => (b === site) - (a === site));
     // one you were ordered to sink looks like all the others
     const tone = m => (called(m) ? inkOf(m) : m.friendly && !m.ordered ? INK.friend : INK.lit);
@@ -140,28 +147,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
         g.restore();
       }
     }
-    // with the network's labels there is more to read, so there the words go over the route and keep off its turns
-    const labelled = shown.some(m => called(m));
-    // each name, wherever there is room for it
-    const names = () => {
-      g.font = NAMES;
-      for (const m of sorted) {
-        const p = told(m),
-          at = nameSpot(taken, X(p), Y(p), g.measureText(m.name || '').width, W, H, [-13, 24, -29, 40, 56], labelled);
-        if (!at) continue;
-        g.fillStyle = tone(m);
-        g.strokeStyle = INK.glass;
-        g.lineWidth = 4;
-        g.strokeText(m.name || '', at.x, at.y);
-        g.fillText(m.name || '', at.x, at.y);
-        if (m === site) labels(g, taken, [[m, X(p), Y(p)]], W, H), (g.font = NAMES);
-      }
-      labels(g, taken, shown.filter(m => m !== site).map(m => [m, X(told(m)), Y(told(m))]), W, H);
-    };
-    if (labelled) taken.push(...plan.points.map(p => mark(X(p), Y(p), 9)));
-    else names();
     // your route
-    const pts = [ship, ...plan.points, plan.dest];
     g.strokeStyle = INK.mine;
     g.lineWidth = 3;
     g.lineJoin = 'round';
@@ -186,7 +172,23 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
     g.moveTo(dx + 9, dy - 9);
     g.lineTo(dx - 9, dy + 9);
     g.stroke();
-    if (labelled) names();
+    // Each name, wherever there is room for it, and what the network calls it with it. Over the route, so they can be read.
+    g.font = NAMES;
+    const said = new Map(); // where each name went
+    for (const m of sorted) {
+      const p = told(m),
+        wide = g.measureText(m.name || '').width,
+        at = nameSpot(taken, X(p), Y(p), wide, W, H, [-13, 24, -29, 40, 56]);
+      said.set(m, at ? [at.x + wide / 2, at.y] : [X(p), Y(p)]);
+      if (!at) continue;
+      g.fillStyle = tone(m);
+      g.strokeStyle = INK.glass;
+      g.lineWidth = 4;
+      g.strokeText(m.name || '', at.x, at.y);
+      g.fillText(m.name || '', at.x, at.y);
+      if (m === site) labels(g, taken, [[m, ...said.get(m)]], W, H), (g.font = NAMES);
+    }
+    labels(g, taken, sorted.filter(m => m !== site).map(m => [m, ...said.get(m)]), W, H);
     g.fillStyle = INK.mine;
     g.beginPath();
     g.moveTo(X(ship), Y(ship) - 11);
