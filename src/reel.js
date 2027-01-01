@@ -64,7 +64,7 @@ function finish() {
     Object.assign(m, was);
     W.rewind(m, m.dead ? (stood(tape, m, run.t).dead ?? 999) : null);
   }
-  for (const h of run.hatches) W.hatch(h.i, h.state === 'empty' ? 1 : h.state === 'out' ? 0.12 : 0);
+  show.lids(run, h => h.began, run.t, 0);
   A.air(0, 0.1);
   R = stage.reel = null;
   game.held = false;
@@ -94,11 +94,6 @@ function go(n) {
     Object.assign(m, { hp, dead: dead !== null });
     W.rewind(m, dead);
   }
-  // no launch has happened yet that hadn't
-  for (const h of R.run.hatches) {
-    const all = [...R.tape.flights.values()].filter(q => q.launch?.hatch === h.i);
-    if (all.length) W.hatch(h.i, all.some(q => q.launch.t <= R.t) ? 1 : 0);
-  }
   cue();
 }
 // The frame a replay takes up by itself. Gives back how much of its own time went by.
@@ -120,6 +115,7 @@ function act(from, dt) {
   Object.assign(R.ship, shipAt(tape, t));
   for (const [m, rows] of tape.movers) if (rows.length) [, m.L, m.z, m.heading, m.way, m.slid] = moverAt(rows, t);
   R.flying = [];
+  show.lids(R.world, h => began(h), t, dt);
   const loose = R.ghosts.get('loose');
   if (loose) show.tumble(loose, dt, floorAt(f.m, loose.x, loose.z));
   for (const [q, log] of tape.flights) {
@@ -147,9 +143,9 @@ function act(from, dt) {
     }
     const launched = l && R.ghosts.get(l),
       g = ghost(log, () => ({ b: q.b, m: q.m, is: q.is, ev: [], sent: new Map(), lock: 1, notes: log.notes.filter(n => n.t > t), spent: log.notes.some(n => n.e === 'kick' && n.t <= t) }));
+    pose(g, log, t);
     if (launched) (R.ghosts.delete(l), show.handOver(launched, g));
     if (q === f) show.stand(g);
-    pose(g, log, t);
     while (g.notes[0]?.t <= t) {
       const n = g.notes.shift();
       g.ev.push(n.e);
@@ -159,6 +155,11 @@ function act(from, dt) {
     R.flying.push(g);
   }
 }
+// When a hatch last started to open, by then.
+const began = h => {
+  const all = [...R.tape.flights.values()].filter(q => q.launch?.hatch === h.i && q.launch.t <= R.t).map(q => q.launch.t);
+  return all.length ? Math.max(...all) : undefined;
+};
 const ghost = (key, make) => R.ghosts.get(key) || (R.ghosts.set(key, make()), R.ghosts.get(key));
 // Everything show.js and the shore look at on a missile, as it was at t.
 function pose(g, log, t) {
@@ -183,7 +184,7 @@ function subject(what) {
   const g = star(),
     l = R.ghosts.get(R.log.launch),
     m = l?.from && show.meshOf(l);
-  if (what === 'missile') return g ? AT.set(g.x, g.y, g.z) : m ? AT.copy(m.group.position) : null;
+  if (what === 'missile') return g ? AT.copy(show.meshOf(g)?.group.position ?? g) : m ? AT.copy(m.group.position) : null;
   return AT.set(...R.end);
 }
 // Where the shadows fall.

@@ -7,7 +7,7 @@
 // The recordings are cut by tools/sounds.py, and assets/sounds/sources.json says where each one came from.
 import { set, onSet } from './settings.js';
 const ONCE =
-    'key1 key2 key3 clunk guard fire hatch eject light alarm cannon1 cannon2 cannon3 boom1 boom2 far1 far2 burst splash1 splash2 clang tink1 tink2 hit away load static thunder1 thunder2 slap1 slap2 creak1 creak2 creak3 teletype buzz whoop bell telegraph groan1 groan2 groan3 groan4 knock1 knock2 knock3 vent spark1 spark2',
+    'key1 key2 key3 clunk guard fire hatch eject light shut alarm cannon1 cannon2 cannon3 boom1 boom2 far1 far2 burst splash1 splash2 clang tink1 tink2 hit away load static thunder1 thunder2 slap1 slap2 creak1 creak2 creak3 teletype buzz whoop bell telegraph groan1 groan2 groan3 groan4 knock1 knock2 knock3 vent spark1 spark2',
   // seconds each loop runs before it repeats. The file holds a little extra at both ends.
   LOOPS = { sea: 12, roar: 7, rush: 6, engine: 7, wind: 14, rain: 9, below: 11, flood: 9 },
   LEAD = 0.15,
@@ -132,7 +132,7 @@ function loop(buffer, type, f, q, from = 0, to = 0, into = out) {
 }
 async function fetchAll() {
   // The sounds you meet first come first. One that fails is left to the simple sound under it.
-  for (const n of [...ONCE.split(' ').slice(0, 9), ...Object.keys(LOOPS), ...ONCE.split(' ').slice(9)])
+  for (const n of [...ONCE.split(' ').slice(0, 10), ...Object.keys(LOOPS), ...ONCE.split(' ').slice(10)])
     try {
       const r = await fetch(new URL(`../assets/sounds/${n}.mp3`, import.meta.url));
       if (!r.ok) continue;
@@ -251,16 +251,31 @@ export const hatch = S(at => {
     play('hatch', { v: 0.9, at }) || burst('highpass', 2200, 0.6, 0.7, 0.2);
     [420, 1130, 1870].forEach(f => tone('triangle', f, got.hatch ? 0.06 : 0.3, 0.7, f * 0.97));
   }),
-  // The cold launch: gas throws the missile out, before its motor lights.
+  // The cold launch: gas throws the missile out, before its motor lights. A thump you feel in the deck, the tube ringing hollow as
+  // it empties, and then it stops, because the quiet while the missile hangs there is half of it.
   eject = S(at => {
-    const real = play('eject', { v: 0.95, at });
-    burst('lowpass', 3000, 0.5, real ? 0.4 : 0.8, 0.2, 300);
-    burst('lowpass', 300, 0.5, 0.6, 1, 60);
-    tone('sine', 60, 0.5, 0.6, 28);
+    const { v } = heard(at),
+      real = play('eject', { v: 0.95, at, dur: 1.15 });
+    burst('lowpass', 2200, 0.5, (real ? 0.45 : 0.8) * v, 0.16, 240);
+    burst('bandpass', 420, 2.5, 0.5 * v, 0.55, 110); // the hollow of the tube
+    tone('sine', 88, 0.75 * v, 0.5, 26);
+    play('groan2', { v: 0.16, rate: 1.5, from: 1.4, dur: 1.2, wait: 0.12 }); // and she takes the weight of it
   }),
+  // and shuts again, once it has smoked itself out
+  shut = S(at => {
+    play('shut', { v: 0.7, rate: 0.85, at }) || burst('lowpass', 900, 2, 0.4, 0.16, 160);
+    tone('sine', 74, 0.22, 0.35, 40);
+  }),
+  // A little jet at its nose.
+  jet = S(at => burst('highpass', 1700, 0.5, 0.16 * heard(at).v, 0.22, 3200)),
+  // The motor catches: a crack, then the roar, which drops away as it goes.
   light = S(at => {
-    const real = play('light', { v: 1, at });
-    burst('bandpass', 500, 0.7, real ? 0.45 : 1.2, 1.1, 2400);
+    const { v } = heard(at),
+      real = play('light', { v: 1, at });
+    burst('highpass', 1900, 0.5, 0.5 * v, 0.07, 900);
+    burst('bandpass', 500, 0.7, (real ? 0.45 : 1.2) * v, 1.1, 2400);
+    tone('sine', 64, 0.6 * v, 1.3, 30, 0.03);
+    burst('bandpass', 1500, 0.6, 0.3 * v, 3.4, 190, 0.45);
   }),
   whoosh = S(() => {
     const real = play('light', { v: 0.7, rate: 1.15 });

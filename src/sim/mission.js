@@ -48,7 +48,7 @@ export const EVENTS = [
   'end', // { }
 ];
 // The launch, in seconds: hatch opens, missile is thrown out, tips over, lights, and is clear.
-export const LAUNCH = { pop: 0.75, light: 2.15, clear: 3.15 };
+export const LAUNCH = { pop: 0.75, light: 2.5, clear: 3.75 };
 const GAP = 1.6, // seconds between two hatches
   SHELLS = 7, // seconds between shells
   FAR = 3100, // past this, shells can't reach the ship
@@ -148,7 +148,7 @@ export function stepRun(run, dt, watched, inp) {
   for (const l of run.launches) {
     const was = l.t;
     l.t += dt;
-    if (was <= 0 && l.t > 0) run.ev.push({ on: 'launch', hatch: l.h.i, target: l.m });
+    if (was <= 0 && l.t > 0) (l.h.began = run.t), run.ev.push({ on: 'launch', hatch: l.h.i, target: l.m });
     if (!l.from && l.t >= LAUNCH.pop) {
       const { x, z, heading: a } = run.ship;
       l.from = { x: x + l.h.x * Math.cos(a) - l.h.z * Math.sin(a), z: z + l.h.x * Math.sin(a) + l.h.z * Math.cos(a) };
