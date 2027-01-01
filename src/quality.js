@@ -56,20 +56,30 @@ try {
 } catch {}
 
 export const onLook = fn => (told.push(fn), fn(look));
-function to(n) {
+function to(n, keep = true) {
   level = n;
   look = LEVELS[n];
   times = [];
   skip = REST;
   smooth = 0;
-  try {
+  if (keep) try {
     localStorage.setItem(KEY, n);
   } catch {}
   for (const fn of told) fn(look);
 }
+let pinned = -1; // the level to go back to, while one is held for a test
+/** Hold the level called name, whatever the phone makes of it, so that a test is fair. pin() goes back to how it was. */
+export function pin(name) {
+  const n = name ? LEVELS.findIndex(l => l.name === name) : pinned;
+  if (n < 0) return;
+  pinned = name ? level : -1;
+  slope = null;
+  trying = false;
+  to(n, false);
+}
 /** Tell it how long each real frame took, in seconds. */
 export function watch(dt) {
-  if (fixed || dt > 0.25 || dt <= 0) return; // the game was away, or loading
+  if (fixed || pinned >= 0 || dt > 0.25 || dt <= 0) return; // the game was away, or loading
   if (skip > 0) return void skip--;
   times.push(dt);
   if (times.length < BATCH) return;

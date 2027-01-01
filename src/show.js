@@ -239,6 +239,7 @@ function happen(run, e) {
 function ended(f, run) {
   tape.end(run, f);
   bang(f, f === game.f);
+  if (run.demo) return; // nothing counts
   f.taught = award(save.lab, f.m.id, f.end);
   keep();
 }
