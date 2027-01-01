@@ -6,13 +6,16 @@ import { newLab } from '../sim/research.js';
 import { save, keep, game, go, play, endReplay } from '../game.js';
 import { NAMES } from '../../campaign/names.js';
 import { $, frame, sheet, on } from '../ui.js';
-import { aroundShip } from '../camera.js';
+import { aroundShip, shift } from '../camera.js';
 import { orbit } from '../input.js';
 import * as W from '../world/index.js';
 import * as show from '../show.js';
 import { adrift } from './adrift.js';
 import { port } from './port.js';
-import { faders, wire, sure } from './menu.js';
+import { sure } from './menu.js';
+import { settings } from './settings.js';
+import { howTo, credits } from './handbook.js';
+import { canFill, filled, fill, onFill } from '../app.js';
 
 const GRADE = { won: 'Job done', part: 'Half the job', lost: 'Not done' },
   EVERY = 13; // seconds between launches
@@ -36,6 +39,8 @@ export const title = {
   },
   leave() {
     $('#name').remove();
+    full(false);
+    shift();
     for (const f of game.run.flights) show.forget(f);
     game.paused = true;
   },
@@ -51,7 +56,13 @@ export const title = {
     if (!left.length) return run.hatches.forEach(h => (h.state = 'ready')); // the lids come down, and she starts over
     fire(run, left[(Math.random() * left.length) | 0].i, run.sites[0]);
   },
-  camera: () => aroundShip(0.75 + Math.sin(t * 0.045) * 0.5 + orbit.a, 60, 8 + Math.sin(t * 0.07) * 2),
+  camera() {
+    // On the start screen she keeps clear of the words: above them on a phone, and to their right on anything wider.
+    const { w, h } = frame.size(),
+      tall = w < h;
+    wide ? shift(tall ? 0 : 0.17, tall ? -0.1 : 0) : shift();
+    aroundShip(0.75 + Math.sin(t * 0.045) * 0.5 + orbit.a, 60, 8 + Math.sin(t * 0.07) * 2);
+  },
 };
 // Her name, painted on and knocked about like everything else aboard.
 function name() {
@@ -68,38 +79,53 @@ const reached = () => Math.max(save.story.at, save.old?.at || 0);
 // The story as it stood when mission n opened, whichever time round you sailed it.
 const then = n => before(n < save.story.at ? save.story : save.old, n);
 
+// The start screen: the sea fills the window, with her name over it and the way in underneath. Everything else opens on the card.
+let wide = false; // the sea has the whole window
+function full(on) {
+  wide = on;
+  frame.el.classList.toggle('front', on);
+}
+const card = (html, keys) => (full(false), sheet(html, keys));
+const key = (id, label) => `<button class="con-key" id="${id}">${label}</button>`;
 function front() {
   const m = open(save.story),
     due = closing(save.story),
     more = due || (m && placed(m)),
-    begun = reached() > 0;
+    begun = reached() > 0,
+    all = acts(save.story.side).flatMap(a => a.missions).length;
   sheet(
-    `<div class="con-screen facts now">${
+    `<div class="facts now">${
       due
         ? `<span>The act is over</span><b>${due.title}</b>`
         : more
-        ? `<span>Act ${m.act.n}</span><b>${m.act.title}</b><span>${begun ? 'Next patrol' : 'First patrol'}</span><b>${m.title}</b>`
+        ? `<span>Act ${m.act.n}, ${m.act.title}</span><b>${m.title}</b><span>${NAMES[m.ship]}</span><b>${begun ? `Patrol ${save.story.at + 1} of ${all}` : 'Your first patrol'}</b>`
         : `<span>The story</span><b>Told to the end</b>`
     }</div>
     <div class="row sides" role="group" aria-label="Side">${Object.keys(SIDES).map(s => `<button class="con-key${s === save.story.side ? ' on' : ''}" data-side="${s}" aria-pressed="${s === save.story.side}">${SIDES[s]}</button>`).join('')}</div>
-    <div class="row">${begun ? '<button class="con-key" id="t-new">New story</button><button class="con-key" id="t-list">Patrols</button>' : ''}<button class="con-key" id="t-set">Settings</button></div>`,
+    ${begun ? `<div class="row">${key('t-list', 'Patrols')}${key('t-new', 'New story')}</div>` : ''}
+    <div class="row">${key('t-set', 'Settings')}${key('t-how', 'How to play')}${key('t-who', 'Credits')}${canFill ? key('t-fill', filled() ? 'Window' : 'Full screen') : ''}</div>`,
     more ? red(begun ? 'Carry on' : 'Go aboard') : red('New story'),
   );
+  full(true);
   on('#next', () => (more ? go(port) : again()));
   on('#t-new', again);
   on('[data-side]', d => d.side !== save.story.side && cross(d.side));
   on('#t-list', () => missions());
-  on('#t-set', () => {
-    sheet(`<h1 class="con-plate">Settings</h1>${faders()}`, red('Done'));
-    wire($('#sheet'));
-    on('#next', front);
-  });
+  on('#t-set', () => (card(' '), settings($('#sheet'), () => go(title), true)));
+  on('#t-how', () => read(howTo()));
+  on('#t-who', () => read(credits()));
+  on('#t-fill', () => fill());
+}
+onFill(() => $('#t-fill') && ($('#t-fill').textContent = filled() ? 'Window' : 'Full screen'));
+function read(html) {
+  card(html, red('Back'));
+  on('#next', front);
 }
 // To the other side. The first time West, a word of warning: it gives away some of what the East finds out.
 function cross(side) {
   const over = () => (play(side), go(title));
   if (side === 'red' || save.away[side] || reached() >= acts('red').flatMap(a => a.missions).length) return over();
-  sheet(
+  card(
     `<h1 class="con-plate">The Western side</h1><div class="con-screen">The same war, from the other bridge. You are the weapons officer for Commander ${NAMES.blueFull}, with her ship, her missiles and a story of its own.</div>
     <p class="slip">It tells you some things the East only finds out later, so the East is best sailed first. Your Eastern story waits where you left it.</p>`,
     `<button class="con-key" id="t-stay">Stay East</button>${red('Go West')}`,
@@ -109,7 +135,7 @@ function cross(side) {
 }
 // From the first mission. What you sailed before stays on the list.
 function again() {
-  sheet(
+  card(
     `<h1 class="con-plate">New story</h1><div class="con-screen">You start again from the first patrol, and can choose differently. The patrols you have sailed stay on the list.</div>
     <div class="row"><button class="con-key" id="t-keep">Keep my parts<small>${save.lab.data ? `And ${save.lab.data} data` : 'All you have built so far'}</small></button><button class="con-key" id="t-bare">Start with nothing<small>Learn it all again</small></button></div>`,
     red('Back'),
@@ -134,7 +160,7 @@ function again() {
 function missions() {
   const all = acts(save.story.side);
   let n = 0;
-  sheet(
+  card(
     `<h1 class="con-plate">Patrols</h1>${all
       .map((a, i) => {
         const keys = a.missions
@@ -157,7 +183,7 @@ function missions() {
 }
 function one(n) {
   const m = open(then(n));
-  sheet(
+  card(
     `<h1 class="con-plate">${m.title}</h1><p class="where">${m.brief.place}</p><div class="con-screen">${m.brief.lines[0].say}</div>
     <p class="slip">Sail it again with the parts you have now. Your story stays as it is.</p>
     <div class="row"><button class="con-key" id="t-back">Back</button><button class="con-key" id="t-turn">Turn the story back<small>Go on from here</small></button></div>`,

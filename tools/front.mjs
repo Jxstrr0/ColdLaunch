@@ -48,6 +48,8 @@ s = await now();
 assert.deepEqual([s.view, s.h1, s.at, s.facts], ['port', 'Thick Walls', 7, was.facts]);
 await tap('#next'), await tap('#next'), await tap('#next'), await go(5);
 await tap('#pause'), await shot('menu');
+await tap('#mn-how'), await shot('how'), await tap('#mn-back');
+await tap('#mn-set'), assert.equal(await p.evaluate(() => !!document.querySelector('[data-set=save]')), false, 'a save can be loaded at sea'), await tap('#set-done');
 s = await now();
 await go(3);
 assert.equal((await now()).t, s.t, 'the clock ran under the menu');
@@ -64,10 +66,41 @@ await p.evaluate(() => GAME.go(GAME.screens.debrief)), await go(0.2), await tap(
 s = await now();
 assert.deepEqual([s.view, s.at, s.facts, s.load], ['title', 7, was.facts, 12]);
 
-await tap('#t-set'), await shot('settings');
+// The settings, tab by tab.
+await tap('#t-set');
+for (const t of ['sound', 'picture', 'words', 'controls']) await tap(`[data-set=${t}]`), await shot('set-' + t);
 await p.evaluate(() => { const f = document.querySelector('#set-steer'); f.value = 10; f.oninput(); });
 assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('cold-launch-settings')).steer), 2);
-await tap('#next');
+await tap('#set-flip');
+assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('cold-launch-settings')).flip), true);
+// Your progress as a code: it comes back the same, and something broken or made up changes nothing.
+await tap('[data-set=save]'), await shot('set-save');
+const coded = await p.evaluate(async () => {
+  const code = await import('/src/save-code.js'),
+    sorted = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort().map(([k, q]) => [k, sorted(q)])) : Array.isArray(v) ? v.map(sorted) : v),
+    S = GAME.save,
+    all = () => JSON.stringify(sorted([S.story, S.lab, S.load])),
+    text = await code.write(),
+    mine = all(),
+    bad = [];
+  S.story = { ...S.story, at: 0, facts: [], log: [] };
+  const other = all();
+  for (const t of ['', 'hello', text.slice(0, -20), 'COLD1.AAAA']) if (await code.read(t)) bad.push(t);
+  code.load(await code.read(text));
+  const back = all() === mine;
+  code.undo();
+  const undone = all() === other;
+  code.load(await code.read(text));
+  // one with a page's worth of mischief in it
+  S.story.facts.push('<img src=x>');
+  const nasty = await code.write();
+  S.story.facts.pop();
+  if (await code.read(nasty)) bad.push('markup');
+  return { back, undone, bad, long: text.length };
+});
+assert.deepEqual([coded.back, coded.undone, coded.bad], [true, true, []], JSON.stringify(coded));
+console.log(`a save code is ${coded.long} letters`);
+await tap('#set-done');
 
 await tap('#t-list'), await tap('[data-m="3"]'), await tap('#t-turn'), await tap('#t-turn');
 s = await now();

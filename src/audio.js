@@ -13,7 +13,7 @@ const ONCE =
   LEAD = 0.15,
   LOUD = 0.7,
   got = {}; // name -> its recording
-let ac, out, mouth, noise, roar, wind;
+let ac, out, water, mouth, noise, roar, wind;
 const waiting = []; // who wants to know when sound can be heard
 export let on = true;
 
@@ -23,16 +23,20 @@ export function wake() {
     if (!A) return;
     ac = new A();
     out = ac.createGain();
-    out.gain.value = LOUD * set.sound;
+    out.gain.value = LOUD * set.sound * set.all;
     // several bangs at once are held back, so nothing crackles
     const c = ac.createDynamicsCompressor(),
       last = ac.createGain();
     last.gain.value = 0.8;
     out.connect(c);
+    // the sea, the weather and the ship have a volume of their own
+    water = ac.createGain();
+    water.gain.value = LOUD * set.sea * set.all;
+    water.connect(c);
     c.connect(last);
     // voices go around the main volume, which drops while they talk
     mouth = ac.createGain();
-    mouth.gain.value = on ? set.voices : 0;
+    mouth.gain.value = set.voices * set.all;
     mouth.connect(c);
     ac.onstatechange = tell;
     last.connect(ac.destination);
@@ -49,14 +53,19 @@ export function wake() {
 for (const n of ['pointerup', 'click', 'keydown']) addEventListener(n, wake, true);
 document.addEventListener('visibilitychange', () => ac && (document.hidden ? ac.suspend() : on && ac.resume()));
 onSet(() => {
-  on = set.sound > 0;
+  on = set.all > 0;
   if (!ac) return;
   level();
-  mouth.gain.setTargetAtTime(on ? set.voices : 0, ac.currentTime, 0.03);
+  mouth.gain.setTargetAtTime(set.voices * set.all, ac.currentTime, 0.03);
   if (on) ac.resume().then(tell);
 });
 const ok = () => ac && ac.state === 'running' && on;
-const level = () => out.gain.setTargetAtTime(LOUD * set.sound * (talking && set.voices ? 0.45 : 1), ac.currentTime, 0.05);
+const level = () => {
+  const t = ac.currentTime,
+    hush = LOUD * set.all * (talking && set.voices ? 0.45 : 1); // everything makes way for a voice
+  out.gain.setTargetAtTime(hush * set.sound, t, 0.05);
+  water.gain.setTargetAtTime(hush * set.sea, t, 0.05);
+};
 const tell = () => ok() && waiting.splice(0).forEach(f => f());
 /** Wait until sound is on and the browser lets it play. */
 export const awake = () => new Promise(f => (ok() ? f() : waiting.push(f)));
@@ -94,7 +103,7 @@ export function speak(buffer, net) {
 }
 
 // Something that plays on and on, silent until its g is turned up. from, to: the part to repeat, in seconds.
-function loop(buffer, type, f, q, from = 0, to = 0) {
+function loop(buffer, type, f, q, from = 0, to = 0, into = out) {
   const s = ac.createBufferSource(),
     F = ac.createBiquadFilter(),
     g = ac.createGain();
@@ -105,7 +114,7 @@ function loop(buffer, type, f, q, from = 0, to = 0) {
   g.gain.value = 0;
   s.connect(F);
   F.connect(g);
-  g.connect(out);
+  g.connect(into);
   s.start(0, from);
   return { F, g, s };
 }
@@ -117,7 +126,7 @@ async function fetchAll() {
       if (!r.ok) continue;
       const b = await ac.decodeAudioData(await r.arrayBuffer());
       if (!LOOPS[n]) got[n] = b;
-      else if (n !== 'roar' && n !== 'rush') bed[n] = loop(b, 'lowpass', 14000, 0.3, LEAD, LEAD + LOOPS[n]);
+      else if (n !== 'roar' && n !== 'rush') bed[n] = loop(b, 'lowpass', 14000, 0.3, LEAD, LEAD + LOOPS[n], water);
       else {
         // the recording takes over from the noise that stood in for it
         const L = loop(b, 'lowpass', 1200, 0.3, LEAD, LEAD + LOOPS[n]),
@@ -151,7 +160,7 @@ function heard(at) {
 const any = a => a[Math.floor(Math.random() * a.length)];
 // Play a recording. v: loudness. rate: speed, and pitch with it. from, dur: only part of it, fading at the end. wait: seconds
 // before it starts.
-function play(names, { v = 1, rate = 1, at, hp, from = 0, dur, wait = 0 } = {}) {
+function play(names, { v = 1, rate = 1, at, hp, from = 0, dur, wait = 0, into = out } = {}) {
   const b = got[any(names.split(' '))];
   if (!b) return false;
   const h = heard(at),
@@ -166,7 +175,7 @@ function play(names, { v = 1, rate = 1, at, hp, from = 0, dur, wait = 0 } = {}) 
   if (hp) Object.assign(then(ac.createBiquadFilter()), { type: 'highpass' }).frequency.value = hp;
   if (h.pan && ac.createStereoPanner) then(ac.createStereoPanner()).pan.value = h.pan;
   g.gain.value = v * h.v;
-  then(g).connect(out);
+  then(g).connect(into);
   s.start(t, from);
   if (dur) {
     g.gain.setValueAtTime(v * h.v, t + dur - 0.15);
@@ -392,8 +401,8 @@ export function sail(dt) {
     next[n] ??= every[n] * (0.3 + Math.random() * 0.7);
     if ((next[n] -= dt) > 0) continue;
     next[n] = every[n] * (0.6 + Math.random() * 0.8);
-    if (n === 'slap') play('slap1 slap2', { v: 0.4 + Math.random() * 0.3 });
-    if (n === 'creak') play('creak1 creak2 creak3', { v: 0.1 + Math.random() * 0.08 });
-    if (n === 'thunder') play('thunder1 thunder2', { v: 0.35 + Math.random() * 0.4 });
+    if (n === 'slap') play('slap1 slap2', { v: 0.4 + Math.random() * 0.3, into: water });
+    if (n === 'creak') play('creak1 creak2 creak3', { v: 0.1 + Math.random() * 0.08, into: water });
+    if (n === 'thunder') play('thunder1 thunder2', { v: 0.35 + Math.random() * 0.4, into: water });
   }
 }

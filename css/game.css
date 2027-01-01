@@ -29,13 +29,29 @@ p {
   display: grid;
   place-content: center;
   text-align: center;
-  background: #37504e;
+  color: #efe6cd;
+  background: radial-gradient(ellipse at 50% 120%, #33424b, #0d1419 70%);
   z-index: 9;
   padding: 24px;
+  transition: opacity 0.6s;
+}
+#boot.up {
+  opacity: 0;
+  pointer-events: none;
 }
 #boot h1 {
-  font: 600 34px/1.1 Oswald, 'Arial Narrow', Arial, sans-serif;
-  margin: 0 0 6px;
+  font: 600 min(17vw, 84px)/1 Oswald, 'Arial Narrow', Arial, sans-serif;
+  text-transform: uppercase;
+  margin: 0 0 20px;
+}
+/* A tube that fills as the files arrive. */
+#boot i {
+  height: 12px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+  background: linear-gradient(#ffb44d, #d9801f) 0 / calc(var(--got, 0) * 100%) 100% no-repeat, #0009;
+  box-shadow: 0 0 0 3px #1d1b18, 0 0 0 4px #ffffff2b;
+  transition: background-size 0.5s;
 }
 
 /* The card. frame.css says where it stands. Its keys stay put at the bottom while the rest scrolls. */

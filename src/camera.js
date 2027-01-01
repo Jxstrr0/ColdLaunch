@@ -5,7 +5,7 @@ import { from, ship, kit, heightAt, scene, onModel, prepare } from './world/inde
 import { $, calm, frame } from './ui.js';
 import { onLook } from './quality.js';
 import { searching } from './sim/guidance.js';
-import { set } from './settings.js';
+import { set, onSet } from './settings.js';
 import { is } from './data/weapons.js';
 
 export const R = new T.WebGLRenderer({
@@ -15,7 +15,7 @@ export const R = new T.WebGLRenderer({
 });
 R.shadowMap.enabled = true;
 R.toneMapping = T.ACESFilmicToneMapping;
-R.toneMappingExposure = 1.05;
+onSet(() => (R.toneMappingExposure = 1.05 * set.bright));
 export const cam = new T.PerspectiveCamera(60, 1, 0.5, 6000);
 const dots = Math.min(devicePixelRatio || 1, 2);
 let share = 1;
@@ -94,6 +94,12 @@ export function aroundShip(a, dist, high) {
   lens(58);
   cam.lookAt(from(3, 9 * Math.sqrt(big), 0, V));
 }
+// Move what the camera looks at away from the middle of the window, as a share of its width and height, to leave room for
+// words: shift(0, -0.2) puts it higher up. Ask every frame, and shift() when you are done.
+export function shift(x = 0, y = 0) {
+  const { w, h } = frame.size();
+  x || y ? cam.setViewOffset(w, h, -x * w, -y * h, w, h) : cam.clearViewOffset();
+}
 // The launch, seen from off the bow, from the seaward side so the coast is behind the ship.
 // c: this camera, or the one behind the small monitor.
 export function offTheBow(t, c = cam) {
@@ -144,7 +150,7 @@ export function chase(f, roll, dt) {
     sh = (low * 0.1 + feel.shake * 0.5) * Math.min(1, f.v / 90);
   p.x += jog(sh);
   p.y += jog(sh);
-  if (!calm) cam.rotateZ(-roll * 0.16);
+  if (set.tilt) cam.rotateZ(-roll * 0.16);
   cam.fov = mix(cam.fov, 62 + Math.min(24, Math.max(0, f.v - 60) * 0.2), 4, dt);
   cam.updateProjectionMatrix();
 }
@@ -158,7 +164,7 @@ export function nose(f, roll) {
   cam.position.set(f.x + hx * 6, f.y + hy * 6, f.z + hz * 6);
   lens(58);
   cam.lookAt(f.x + hx * 80 + jog(j), f.y + hy * 80 + jog(j), f.z + hz * 80);
-  cam.rotateZ(-roll * 0.5);
+  if (set.tilt) cam.rotateZ(-roll * 0.5);
   look.set(f.x + hx * 46, f.y + hy * 46, f.z + hz * 46);
 }
 // Circle the place a missile ended. drop lowers the aim so a card fits underneath.

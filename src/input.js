@@ -23,8 +23,9 @@ function drag(e) {
   }
   const k = Math.min(110, frame.size().w * 0.24) / set.steer;
   inp.x = Math.max(-1, Math.min(1, (e.clientX - inp.ox) / k));
-  inp.y = Math.max(-1, Math.min(1, (inp.oy - e.clientY) / k));
-  $('#knob').style.cssText = `display:block;left:${inp.ox + inp.x * k}px;top:${inp.oy - inp.y * k}px`;
+  const up = Math.max(-1, Math.min(1, (inp.oy - e.clientY) / k));
+  inp.y = set.flip ? -up : up;
+  $('#knob').style.cssText = `display:block;left:${inp.ox + inp.x * k}px;top:${inp.oy - up * k}px`;
 }
 // Let drags on this element steer.
 export function steerOn(el) {
@@ -51,16 +52,19 @@ export const dive = () => {
   if (!f.dive) f.hold = f.y;
   A.tick();
 };
+// W, A, S and D do the same as the arrows.
+const WASD = { w: 'ArrowUp', a: 'ArrowLeft', s: 'ArrowDown', d: 'ArrowRight' };
+export const named = key => WASD[key.toLowerCase()] || key;
 export const extra = () => flying() && game.f && use(game.f);
 addEventListener('keydown', e => {
   if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
-  keys[e.key] = true;
+  keys[named(e.key)] = true;
   if (!flying()) return;
   if (!e.repeat && e.key === ' ') dive();
   if (!e.repeat && e.key === 'Shift') extra();
   if (/^Arrow| /.test(e.key)) e.preventDefault();
 });
-addEventListener('keyup', e => (keys[e.key] = false));
+addEventListener('keyup', e => (keys[named(e.key)] = false));
 // Leaving the page can swallow the moment you let go, so let go of everything.
 for (const n of ['blur', 'pagehide'])
   addEventListener(n, () => {
@@ -70,6 +74,6 @@ for (const n of ['blur', 'pagehide'])
 // What the watched missile is told to do.
 export function thumb() {
   const x = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0),
-    y = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
+    y = ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * (set.flip ? -1 : 1);
   return x || y ? { x: x * Math.min(1, 0.8 * set.steer), y: y * Math.min(1, 0.7 * set.steer), held: true } : { x: inp.x, y: inp.y, held: inp.held };
 }
