@@ -9,12 +9,12 @@ export const HULLS = {
   salvage: { name: 'Salvage ship', long: 80, wide: 14.8, high: 15, speed: 3 },
   sweeper: { name: 'Minesweeper', long: 56, wide: 9.4, high: 10, speed: 5 },
   boat: { name: 'Small missile boat', long: 72, wide: 12, high: 12, speed: 0 },
-  // Eastern ships, for the Western side to shoot at. like: the model she borrows until her own is built.
+  // Eastern ships, for the Western side to shoot at (tools/blender/redfleet.py).
   cruiser: { name: 'Cruiser', long: 186, wide: 20.8, high: 20, speed: 8 },
-  patrol: { name: 'Patrol ship', long: 104, wide: 12.6, high: 14, speed: 8, like: 'frigate' },
-  raider: { name: 'Missile boat', long: 56, wide: 10.2, high: 10, speed: 12, like: 'hunter' },
-  tender: { name: 'Tender', long: 92, wide: 15, high: 15, speed: 4, like: 'salvage' },
-  launchbarge: { name: 'Launch barge', long: 68, wide: 13, high: 8, speed: 2, like: 'barge' },
+  patrol: { name: 'Patrol ship', long: 104, wide: 12.6, high: 14, speed: 8 },
+  raider: { name: 'Missile boat', long: 56, wide: 10.2, high: 10, speed: 12 },
+  tender: { name: 'Tender', long: 92, wide: 15, high: 15, speed: 4 },
+  launchbarge: { name: 'Launch barge', long: 68, wide: 13, high: 8, speed: 2 },
 };
 // Which hull plays which target in the campaign, by target id. A target may also just say "model".
 const CAST = {

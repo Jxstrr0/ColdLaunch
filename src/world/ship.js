@@ -224,7 +224,7 @@ export let kit = SHIPS.boat;
 
 // How each model's paint behaves close up. pane: where window glass sits in her picture (see tools/blender/README.md). The boat's own
 // picture has her plates and dents already.
-const PAINT = { boat: { plates: 0, rust: 0.35, pane: [4 / 21, 5 / 21, -1, 0.03] }, cruiser: { rust: 0.6 }, escort: { rust: 0.26 }, thornhaven: { rust: 0.2 }, salvage: { rust: 0.9 }, sweeper: { rust: 0.7 }, barge: { rust: 1 }, destroyer: { rust: 0.28 }, frigate: { rust: 0.36 }, flagship: { rust: 0.2 }, hunter: { rust: 0.3 } };
+const PAINT = { boat: { plates: 0, rust: 0.35, pane: [4 / 21, 5 / 21, -1, 0.03] }, cruiser: { rust: 0.6 }, escort: { rust: 0.26 }, thornhaven: { rust: 0.2 }, salvage: { rust: 0.9 }, sweeper: { rust: 0.7 }, barge: { rust: 1 }, destroyer: { rust: 0.28 }, frigate: { rust: 0.36 }, flagship: { rust: 0.2 }, hunter: { rust: 0.3 }, patrol: { rust: 0.6 }, raider: { rust: 0.5 }, tender: { rust: 0.8 }, launchbarge: { rust: 1 } };
 /** A model from assets/models, ready to cast shadows. ships.js uses it too. first: this is the ship you are
  *  aboard, so she comes before anything else, and her paint can show damage. */
 export const loadModel = (name, first) =>

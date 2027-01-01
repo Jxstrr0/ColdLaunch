@@ -91,6 +91,7 @@ These have their own two scripts. They are seen from the launch camera's distanc
 |---|---|
 | `fleet_shapes.py` | Hulls, masts, and a kit of deck gear: doors, vents, ladders, rafts, boats, wires, lamps. `block()` makes a deckhouse with its detail on. |
 | `cruiser.py` | The player's second ship. Hatches, guns, launchers and lids are named parts. |
+| `redfleet.py` | The Eastern ships the Western side shoots at: patrol ship, missile boat, tender and launch barge. Targets, like the ones in `fleet.py`. |
 | `escort.py` | The Western side's first ship, a light frigate. Same rules as the cruiser. Shares fittings with `fleet.py`. |
 | `thornhaven.py` | The Western side's big ship to serve on. The hull and houses are `flagship()` in `fleet.py`, with opening hatches, gun positions and interceptors fitted, so she matches the one the East meets. |
 | `fleet.py` | The destroyer, frigate, command ship, missile boat, disguised barge, salvage ship and minesweeper. |

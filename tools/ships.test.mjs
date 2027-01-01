@@ -36,7 +36,7 @@ for (const [name, S] of Object.entries(SHIPS).filter(([n]) => n !== 'boat')) { /
 }
 const C = SHIPS.cruiser;
 ok('two side tubes, and enough long hatches', C.hatches.filter(h => h.tube).length === 2 && C.hatches.filter(h => h.long).length >= 4);
-ok('every hull has a model', Object.entries(HULLS).every(([k, h]) => fs.existsSync(`${models}/${h.like || k}.glb`)));
+ok('every hull has a model', Object.keys(HULLS).every(k => fs.existsSync(`${models}/${k}.glb`)));
 
 // sail a ship round its course
 const [m] = makePlace([{ id: 's', kind: 'ship', model: 'frigate', hp: 1, moves: true, course: [[300, 0], [300, 900], [700, 900]] }], true);
