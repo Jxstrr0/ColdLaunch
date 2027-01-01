@@ -2,15 +2,18 @@
 import * as T from 'three';
 import { scene } from './kit.js';
 import { setSea } from './sea.js';
-import { AIR as S, GLSL, ready as cloudsIn } from './air.js';
+import { AIR as S, GLSL, TILE, ready as cloudsIn } from './air.js';
 import { onLook } from '../quality.js';
 
 // zenith, horizon: sky colours (fog takes the horizon's). cloud: 0 clear to 1 solid. dark: how heavy the cloud looks.
 // sun: strength of the low sun, sunAt: its direction. sky, ground, fill: soft light from above and below.
 // near, far: where the haze starts and where it hides everything. rain: 0 to 1. deep, lit, foam: the water's colours.
+// scud: torn low cloud, 0 to 1. veil: rain hanging under the cloud far off, 0 to 1.
 // lamps: how brightly ships show their lights, 0 to 1.
 export const LIGHT = {
   overcast: {
+    scud: 0.5,
+    veil: 0.4,
     lamps: 0.12,
     zenith: '#6f7d84',
     horizon: '#aab0ad',
@@ -30,6 +33,8 @@ export const LIGHT = {
     foam: '#d5dcd9',
   },
   clearing: {
+    scud: 0.15,
+    veil: 0.12,
     lamps: 0,
     zenith: '#6d8a98',
     horizon: '#d0c4ab',
@@ -49,6 +54,8 @@ export const LIGHT = {
     foam: '#e6e6da',
   },
   storm: {
+    scud: 1,
+    veil: 1,
     lamps: 0.55,
     zenith: '#444f55',
     horizon: '#7f8886',
@@ -68,6 +75,8 @@ export const LIGHT = {
     foam: '#c3ccca',
   },
   fog: {
+    scud: 0,
+    veil: 0,
     lamps: 0.5,
     zenith: '#8d9696',
     horizon: '#b3b8b4',
@@ -87,6 +96,8 @@ export const LIGHT = {
     foam: '#d5dad6',
   },
   dawn: {
+    scud: 0.2,
+    veil: 0.15,
     lamps: 0.4,
     zenith: '#6c8494',
     horizon: '#d2b9a4',
@@ -106,6 +117,8 @@ export const LIGHT = {
     foam: '#ddd8d0',
   },
   dusk: {
+    scud: 0.4,
+    veil: 0.35,
     lamps: 0.8,
     zenith: '#34424f',
     horizon: '#a3755c',
@@ -125,6 +138,8 @@ export const LIGHT = {
     foam: '#c4b9ae',
   },
   night: {
+    scud: 0.45,
+    veil: 0.3,
     lamps: 1,
     zenith: '#101a24',
     horizon: '#33424c',
@@ -152,7 +167,7 @@ export const SEA = {
   heavy: { rough: 1.45, wind: 1.35 },
 };
 const COLOURS = ['zenith', 'horizon', 'sunCol', 'sky', 'ground', 'deep', 'lit', 'foam'],
-  NUMBERS = ['cloud', 'dark', 'sun', 'fill', 'near', 'far', 'rough', 'wind', 'rain', 'lamps'];
+  NUMBERS = ['cloud', 'dark', 'sun', 'fill', 'near', 'far', 'rough', 'wind', 'rain', 'lamps', 'scud', 'veil'];
 const load = w => {
   const o = {};
   for (const k of COLOURS) o[k] = new T.Color(w[k]);
@@ -233,6 +248,33 @@ const rain = (() => {
   return m;
 })();
 
+// How much sun comes through the cloud to one spot, as sunny() in air.js works it out for the water. It is read from a tiny
+// copy of the cloud picture. through is that for the ship, so she darkens and lights up again with the sea round her.
+const SMALL = 64;
+let heaps = null,
+  through = 1;
+cloudsIn.then(() => {
+  const c = document.createElement('canvas'),
+    from = S.heaps.value.image;
+  c.width = c.height = SMALL;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  if (from?.data) return; // it never loaded
+  g.drawImage(from, 0, 0, SMALL, SMALL);
+  heaps = g.getImageData(0, 0, SMALL, SMALL).data;
+});
+function sunnyAt(x, z, cam) {
+  if (!heaps) return 1;
+  const k = 0.15 / (now.dir.y + 0.13),
+    at = v => Math.floor((v - Math.floor(v)) * SMALL) % SMALL,
+    u = at((x - cam.x) * TILE + now.dir.x * k + S.blown.value.x),
+    v = at(1 - ((z - cam.z) * TILE + now.dir.z * k + S.blown.value.y)), // the picture is stored upside down
+    n = heaps[(v * SMALL + u) * 4] / 255,
+    lo = Math.max(1.02 - now.cloud * 1.02, 0.4),
+    { smoothstep: step } = T.MathUtils;
+  return 1 + step(now.cloud, 0.1, 0.5) * (1 - 0.5 * now.dark) * 0.9 * (0.5 - step(n, lo - 0.16, lo + 0.2));
+}
+
+let rich = false; // low cloud and far-off rain, for computers only
 function apply() {
   stale = true;
   scene.fog.color.copy(now.horizon);
@@ -245,8 +287,10 @@ function apply() {
   S.cloud.value = now.cloud;
   S.dark.value = now.dark;
   S.sun.value = now.sun;
+  S.scud.value = rich ? now.scud : 0;
+  S.veil.value = rich ? now.veil : 0;
   sun.color.copy(now.sunCol);
-  sun.intensity = now.sun;
+  sun.intensity = now.sun * through;
   soft.color.copy(now.sky);
   soft.groundColor.copy(now.ground);
   soft.intensity = now.fill;
@@ -316,7 +360,9 @@ export function mirror(renderer) {
   scene.environmentIntensity = 0.85;
 }
 // A computer gets a finer shadow picture.
-onLook(({ shade }) => {
+onLook(({ shade, film }) => {
+  rich = !!film;
+  if (scene.fog) apply();
   if (sun.shadow.mapSize.x === shade) return;
   sun.shadow.mapSize.set(shade, shade);
   sun.shadow.map?.dispose();
@@ -356,12 +402,20 @@ export function shine(x, y, z) {
 }
 const last = new T.Vector3(),
   move = new T.Vector3();
-let seen = false;
+const V2 = new T.Vector2();
+let seen = false,
+  drift = 0.4; // how far the wind has taken the clouds, in pictures
 /** Put the sky over a camera, as under() in sea.js does with the water. */
-export const over = cam => dome.position.copy(cam.position);
+export const over = cam => {
+  dome.position.copy(cam.position);
+  S.blown.value.set(0.82 * drift, 0.57 * drift).addScaledVector(V2.set(cam.position.x, cam.position.z), TILE);
+};
 export function tick(dt, clock, cam) {
-  S.blown.value.set(-0.0013 * clock, -0.0009 * clock);
+  drift += dt * (14 + 16 * now.wind) * TILE;
   over(cam);
+  const { x, z } = sun.target.position;
+  through += (sunnyAt(x, z, cam.position) - through) * (1 - Math.exp(-dt * 1.2));
+  sun.intensity = now.sun * through;
   if (k < 1) blend(Math.min(1, k + dt / took));
   if (rain.visible && dt > 0) {
     move.subVectors(cam.position, last).divideScalar(dt);
