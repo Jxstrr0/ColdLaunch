@@ -118,11 +118,16 @@ export function lift(run, l, dt) {
   if (!s.out) {
     s.out = true;
     s.t = LAUNCH.pop;
+    s.big = big;
     s.wings = tube; // a side tube throws it ahead, lower and harder, so its wings have to carry it at once
     // she carries it along, as it was moving with her
     const { kit, damage, mission, ship } = run,
       way = kit.speed * (damage?.pace ?? 1) * (mission.pace ?? 1);
     s.v = [Math.cos(ship.heading) * way, 0, Math.sin(ship.heading) * way];
+    // One going straight back over a big ship would fly through her mast, so it swings out round it first.
+    const off = Math.sin(l.bear - ship.heading), // how far to one side its target is
+      out = (mouth.z - ship.z) * Math.cos(ship.heading) - (mouth.x - ship.x) * Math.sin(ship.heading); // and its hatch
+    s.round = W.kit.long < 120 || Math.cos(l.bear - ship.heading) > 0 ? 0 : -Math.sign(off * 30 + out) * ROUND * (1 - ease((Math.abs(off) - 0.2) / 0.25));
     A.eject(l.from);
     launch.eject(mouth, s.axis, big);
     W.jolt(i, big);
@@ -131,7 +136,7 @@ export function lift(run, l, dt) {
   // Its nose comes round from the way out of the hatch to the way to the target, still a little up when the engine lights.
   const tip = launch.tipAt(out),
     rise = 0.36 - 0.28 * ease(go / (LAUNCH.clear - LAUNCH.light));
-  TIPPED.setFromEuler(E.set(0, -l.bear, rise));
+  TIPPED.setFromEuler(E.set(0, -l.bear - s.round * (1 - ease((go - 0.5) / 0.6)), rise));
   g.quaternion.slerpQuaternions(s.stood, TIPPED, tip);
   const nose = V.set(1, 0, 0).applyQuaternion(g.quaternion).toArray();
   for (; s.t < t - 1e-6; ) {
@@ -167,15 +172,16 @@ export function lift(run, l, dt) {
 /** From its launch to its flight. Its smoke carries on from where the launch left it, and so does the missile: the flight starts
  *  a little further on, so what you see hangs back at first and catches up. late says how far back, and how fast that changes. */
 export function handOver(l, f) {
-  const { m, go, p, v, left } = seenBy.get(l),
+  const { m, go, p, v, left, big } = seenBy.get(l),
     c = Math.cos(f.pitch) * f.v,
     way = [c * Math.cos(f.yaw), Math.sin(f.pitch) * f.v, c * Math.sin(f.yaw)],
     late = left && { t: 0, by: p.map((a, i) => a - [f.x, f.y, f.z][i] + way[i] * f.t), v: v.map((a, i) => a - way[i]) };
   drop(f);
-  seenBy.set(f, { m, roll: 0, gun: 0, smoke: go?.smoke, late });
+  seenBy.set(f, { m, roll: 0, gun: 0, smoke: go?.smoke, big, late });
   seenBy.delete(l);
 }
-const LATE = 2; // seconds to catch up
+const ROUND = 0.5, // radians
+  LATE = 2; // seconds to catch up
 /** You are about to ride along with it, so it is where it is. */
 export function catchUp(f) {
   const s = seenBy.get(f);
@@ -248,7 +254,7 @@ export function air(f, dt, run) {
   const c = Math.cos(f.pitch),
     k = s.m.tail - 0.8;
   // thick at first, while the booster is still burning out, then each engine's own; an air breather leaves next to nothing
-  if (fire && dt > 0) W.cruise(s, f.b.motor, f.t, f.kick > 0, f.x + lx + k * c * cy, f.y + ly + k * Math.sin(f.pitch), f.z + lz + k * c * sy, [-c * cy * 12, -Math.sin(f.pitch) * 12, -c * sy * 12]);
+  if (fire && dt > 0) W.cruise(s, f.b.motor, f.t, f.kick > 0, f.x + lx + k * c * cy, f.y + ly + k * Math.sin(f.pitch), f.z + lz + k * c * sy, [-c * cy * 12, -Math.sin(f.pitch) * 12, -c * sy * 12], (s.big ??= f.b.frame === 'kochan' ? 1.45 : 1));
   if (f.y < 20 && land(f.m, f.x, f.z) < 0) W.skim((s.low ||= {}), f.x, f.z, f.yaw, f.v, f.y);
   // hit and hurting: it burns and trails black
   if (f.hp < 0.6) {

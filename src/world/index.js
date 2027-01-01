@@ -42,7 +42,7 @@ export const sweep = () => (fx.sweep(), shed.clear());
 export const { ready } = fx;
 /** Draw a mission's coast and the ships lying off it. moored: there is a small boat tied up to yours. */
 export function build(place, moored) {
-  shed.clear();
+  sweep(); // the last one's smoke doesn't belong in this one
   coast.build(place);
   ships.build(place);
   alongside.moor(moored);

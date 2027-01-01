@@ -394,8 +394,9 @@ export function tick(dt, clock, flights, cam, high) {
     fire.glare(1.5);
     exhaust(s, q.x - q.dx * 6, q.y - q.dy * 6, q.z - q.dz * 6, 1.5, [-q.dx * 14, -q.dy * 14, -q.dz * 14]);
   });
-  bits.visible = B.some(p => p.l > 0);
-  for (let i = 0; bits.visible && i < NB; i++) {
+  // none to draw, but never hidden, or the chip would stop to make ready at the first launch
+  bits.count = B.some(p => p.l > 0) ? NB : 0;
+  for (let i = 0; i < bits.count; i++) {
     const p = B[i];
     if (p.l > 0) {
       p.l -= dt;
