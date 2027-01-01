@@ -31,13 +31,14 @@ export default {
   sets: [{ fact: 'ownboats', when: 'mine1' }, { fact: 'ownboats', when: 'mine2' }],
   // The missiles our own boats fire carry a copy of the Picture, so they have learned from the player. A player who once fired
   // on a stopped ship with her hands full taught them to do it too, and gets one more wave.
+  // The waves come in pairs, a few seconds apart, so the crew alone can't take them all and the gun is worth having.
   threats: [
-    { on: 'leg', n: 2, from: 'mine1', kind: 'skimmer', delay: 18, count: 6, gap: 1.1 },
-    { on: 'leg', n: 2, from: 'mine2', kind: 'diver', delay: 48, count: 5, gap: 1.1 },
+    { on: 'leg', n: 2, from: 'mine1', kind: 'skimmer', delay: 18, count: 7, gap: 0.8 },
+    { on: 'leg', n: 2, from: 'mine2', kind: 'diver', delay: 22, count: 6, gap: 0.8 },
     { on: 'leg', n: 3, from: 'starlast', kind: 'passer', delay: 12 },   // the big Eastern one. It goes over
-    { on: 'leg', n: 4, from: 'mine2', kind: 'fast', delay: 12, count: 5, gap: 1.1 },
-    { on: 'leg', n: 4, from: 'mine1', kind: 'fast', delay: 34, count: 6, gap: 1.1, when: 'towing' },
-    { on: 'leg', n: 4, from: 'mine1', kind: 'skimmer', delay: 34, count: 4, gap: 1.1, when: '!relay' },
+    { on: 'leg', n: 4, from: 'mine2', kind: 'fast', delay: 12, count: 5, gap: 0.8 },
+    { on: 'leg', n: 4, from: 'mine1', kind: 'fast', delay: 16, count: 7, gap: 0.8, when: 'towing' },
+    { on: 'leg', n: 4, from: 'mine1', kind: 'skimmer', delay: 30, count: 4, gap: 0.8, when: '!relay' },
   ],
   radio: [
     { on: 'start', who: 'radar', say: 'Fog all the way up, ma\'am. I\'ve got our friend alongside, the cruiser out west, and two fast ones to the north.' },
