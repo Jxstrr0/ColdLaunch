@@ -6,7 +6,7 @@ const ram = (x, y, z, lug, r, long) => ({ x, y, z, lug, r, long }),
   red: {
     short: { cell: 'cell', lid: 'lid_s', hinge: [-1.24, 0.3], turns: [0], ram: ram(0.7, 0.13, 1.3, 0.62, 0.062, 1.12) },
     long: { cell: 'cell', lid: 'lid_l', hinge: [-1.24, 0.3], turns: [0], ram: ram(0.7, 0.13, 1.3, 0.62, 0.062, 1.12) },
-    tube: { cell: 'tube', lid: 'cap', hinge: [-0.06, 1.62], turns: [0] },
+    tube: { cell: 'tube', lid: 'cap', hinge: [-0.06, 2.02], turns: [0] },
   },
   blue: {
     short: { cell: 'cell', lid: 'lid_s', hinge: [-1.24, 0.17], turns: [0], ram: ram(0.62, 0.09, 1.27, 0.5, 0.042, 1.05) },

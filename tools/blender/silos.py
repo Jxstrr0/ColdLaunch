@@ -206,7 +206,7 @@ def red():
             for z in (-.92, .92): p.tube('dull', (m + x, u - .04, z), (m + x, u - .09, z), .06, .05, n=6, smooth=False, caps='b')
 
     # --- the big side tube, lying down: a bolted flange and a dished cap with ribs, hung from the top
-    R2 = 1.2
+    R2 = 1.6  # wide enough for the biggest missile with everything that can be hung on it
     t = s.part('tube', (34, 0, 0))
     ring = lambda x, r, n=28: [t.bm.verts.new(V(x, r * math.cos(a), r * math.sin(a))) for a in [2 * math.pi * (i + .5) / n for i in range(n)]]
     def band(a, b, paint, soft=False):
@@ -214,18 +214,18 @@ def red():
             f = t.bm.faces.new((a[k], a[(k + 1) % len(a)], b[(k + 1) % len(a)], b[k]))
             f.material_index, f.smooth = s.paint(paint), soft
             t.facing.append(f)
-    rs = [ring(-.34, 1.5), ring(-.06, 1.5), ring(0, 1.46), ring(0, 1.32), ring(.05, 1.31), ring(.05, 1.23), ring(0, R2)]
+    rs = [ring(-.34, 1.9), ring(-.06, 1.9), ring(0, 1.86), ring(0, 1.72), ring(.05, 1.71), ring(.05, 1.63), ring(0, R2)]
     for (a, b), (paint, soft) in zip(zip(rs, rs[1:]), (('hazard', True), ('steel', False), ('steel', False), ('rubber', False), ('rubber', False), ('rubber', False))): band(a, b, paint, soft)
     round_shaft(t, R2, 0, DEEP + 1, 'x')
     for i in range(20):
         a = 2 * math.pi * i / 20
-        if abs(a - 0) > .2 and abs(a - 2 * math.pi) > .2: t.tube('dull', (-.01, 1.39 * math.cos(a), 1.39 * math.sin(a)), (.05, 1.39 * math.cos(a), 1.39 * math.sin(a)), .05, .042, n=6, smooth=False, caps='b')
-    for z in (-.34, .34): t.box('steel', -.1, 1.36, z, .34, .36, .1, top=(.5, 1))
-    t.tube('bright', (-.06, 1.62, -.44), (-.06, 1.62, .44), .06, n=8)
+        if abs(a - 0) > .2 and abs(a - 2 * math.pi) > .2: t.tube('dull', (-.01, 1.79 * math.cos(a), 1.79 * math.sin(a)), (.05, 1.79 * math.cos(a), 1.79 * math.sin(a)), .05, .042, n=6, smooth=False, caps='b')
+    for z in (-.34, .34): t.box('steel', -.1, 1.76, z, .34, .36, .1, top=(.5, 1))
+    t.tube('bright', (-.06, 2.02, -.44), (-.06, 2.02, .44), .06, n=8)
     for z in (-1, 1): t.box('lamp', -.16, -.35, z * (R2 - .07), .1, .7, .08), t.box('iron', -.16, -.02, z * (R2 - .08), .14, .05, .12)
-    for a in (-2.4, 2.4): t.box('steel', -.12, 1.52 * math.cos(a) - .1, 1.52 * math.sin(a), .3, .24, .24)
+    for a in (-2.4, 2.4): t.box('steel', -.12, 1.92 * math.cos(a) - .1, 1.92 * math.sin(a), .3, .24, .24)
     p = s.part('cap', (46, 0, 0))
-    M, prof = -1.62, [(.07, 1.4), (.2, 1.4), (.3, 1.3), (.46, .96), (.55, .5), (.57, .02)]
+    M, prof = -2.02, [(.07, 1.8), (.2, 1.8), (.31, 1.68), (.52, 1.24), (.64, .64), (.66, .02)]
     n = 28
     rings = [[p.bm.verts.new(V(x + .06, M + r * math.cos(a), r * math.sin(a))) for a in [2 * math.pi * (i + .5) / n for i in range(n)]] for x, r in prof]
     for j, (a, b) in enumerate(zip(rings, rings[1:])):
@@ -236,10 +236,10 @@ def red():
     for i in range(8):  # ribs over the dome
         a = 2 * math.pi * (i + .5) / 8
         for (x0, r0), (x1, r1) in zip(prof[2:], prof[3:5]): p.tube('cap', (x0 + .07, M + r0 * math.cos(a), r0 * math.sin(a)), (x1 + .07, M + r1 * math.cos(a), r1 * math.sin(a)), .055, n=5)
-    p.tube('steel', (.58, M, 0), (.7, M, 0), .5, .46, n=20, caps='b')
-    quad(p, 'number', [(.705, M - .33, .33), (.705, M - .33, -.33), (.705, M + .33, -.33), (.705, M + .33, .33)])
+    p.tube('steel', (.67, M, 0), (.79, M, 0), .6, .56, n=20, caps='b')
+    quad(p, 'number', [(.795, M - .4, .4), (.795, M - .4, -.4), (.795, M + .4, -.4), (.795, M + .4, .4)])
     for z in (-.18, .18): p.tube('steel', (.0, 0, z - .1), (.0, 0, z + .1), .12, n=10), p.box('steel', .16, -.5, z, .3, .56, .18, top=(.6, .9))
-    for r, x, paint in ((1.4, .125, 'steel'), (1.3, .11, 'rubber'), (1.2, .09, 'liner'), (.8, .07, 'steel'), (.72, .05, 'burnt')):
+    for r, x, paint in ((1.8, .125, 'steel'), (1.7, .11, 'rubber'), (1.6, .09, 'liner'), (1.05, .07, 'steel'), (.95, .05, 'burnt')):
         f = p.bm.faces.new([p.bm.verts.new(V(x, M + r * math.cos(a), r * math.sin(a))) for a in [2 * math.pi * (i + .5) / n for i in range(n)]])
         f.normal_update()
         if f.normal.x > 0: f.normal_flip()
@@ -247,7 +247,7 @@ def red():
         p.facing.append(f)
     for i in range(6):
         a = 2 * math.pi * i / 6
-        p.tube('steel', (.1, M + .8 * math.cos(a), .8 * math.sin(a)), (.1, M + 1.16 * math.cos(a), 1.16 * math.sin(a)), .06, n=5)
+        p.tube('steel', (.1, M + 1.05 * math.cos(a), 1.05 * math.sin(a)), (.1, M + 1.55 * math.cos(a), 1.55 * math.sin(a)), .06, n=5)
     quad(p, 'number', [(.045, M + .3, .3), (.045, M + .3, -.3), (.045, M - .3, -.3), (.045, M - .3, .3)])
     return s
 

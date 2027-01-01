@@ -135,9 +135,10 @@ def build():
         for i, x in enumerate(TUBES):
             for j in (0, 1):
                 y0, zz, r, l = D + 1.7, z * (7.1 + j * 2.75), 1.26, 12.6
-                x += 0
-                a, e = (x, y0 + j * .0, zz), (x + l * c, y0 + l * k, zz)
-                fires = i == 3 and j == 0  # the front inner pair open, so they are left hollow
+                fires = i == 3 and j == 0  # the front inner pair open, so they are left hollow. They are fatter, for the biggest missile
+                if fires: y0, r = y0 + .45, 1.68
+                elif i == 3: zz += z * .4
+                a, e = (x, y0, zz), (x + l * c, y0 + l * k, zz)
                 b.tube('tube', a, e, r, n=20, caps='a' if fires else True)
                 for q in (.06, .3, .54, .78, .96):
                     p = (x + l * q * c, y0 + l * q * k, zz)
