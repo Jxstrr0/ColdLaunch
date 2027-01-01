@@ -28,15 +28,17 @@ import * as defence from './defence.js';
 import * as damage from './damage.js';
 import * as rig from './rig.js';
 import * as paint from './paint.js';
+import * as alongside from './alongside.js';
 export { woundAt } from './damage.js';
 export { happened as gunEvent } from './defence.js';
 
 /** The smoke is in. The ship is in once setShip() says so. */
 export const { ready } = fx;
-/** Draw a mission's coast and the ships lying off it. */
-export function build(place) {
+/** Draw a mission's coast and the ships lying off it. moored: there is a small boat tied up to yours. */
+export function build(place, moored) {
   coast.build(place);
   ships.build(place);
+  alongside.moor(moored);
 }
 
 /** Bring the sea and the sky to a camera far from the main one, before it takes its picture. Then bring them back. */
@@ -52,6 +54,7 @@ export function tick(dt, at, flights, cam, run, high) {
   const moved = was ? Math.min(3, Math.hypot(at.x - was.x, at.z - was.z)) : 0;
   was = { x: at.x, z: at.z };
   place(at, moved, clock);
+  alongside.tick(clock, at.heading, harbour.docked());
   coast.tick(dt, clock, flights);
   ships.hide(harbour.docked());
   ships.tick(dt, clock, flights);
