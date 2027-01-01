@@ -26,32 +26,7 @@ def build():
         for i in range(3): b.plate('steel', [(36.3 - i * .55, deck(36), z * (.9 + i * 1)), (36.9 - i * .55, deck(36) + .8, z * (.9 + i * 1)), (35.4 - i * .55, deck(35.6), z * (.9 + i * 1))], .08)
     s.foredeck(39.4, 3.6)
     b.reel(25.6, deck(25.6), 3.9), b.vent(25.4, deck(25.4), -3.9, .9, .3), b.locker(33.6, deck(33.6), 3.3, 1.5, .7, .8), b.locker(33.8, deck(33.8), -3.3, 1.2, .6, .8)
-    TOP = 7.7
-    X0, X1 = 13.1, 23.3
-    b.box('house', (X0 + X1) / 2, D - .2, 0, X1 - X0, TOP - D + .2, 6.3, top=(.985, .95))
-    b.box('roof', (X0 + X1) / 2, TOP - .03, 0, X1 - X0 - .1, .05, 6)
-    for z in (-1, 1):  # a white edge line, ribs, a walkway and steps up
-        b.box('mark', (X0 + X1) / 2, TOP + .02, z * 2.86, X1 - X0 - .5, .03, .1, cut='b')
-        for i in range(6): b.box('steel', X0 + .9 + i * 1.7, D, z * 3.14, .12, TOP - D - .1, .14, cut='b')
-        b.tube('steel', (X0 + .3, TOP - .35, z * 3.22), (X1 - .3, TOP - .35, z * 3.22), .07, n=5)
-        for i in range(3): b.box('steel', X1 - 1 - i * .4, D + .5 + i * .4, z * (3.75 - i * .2), .7, .08, .5)
-        b.locker(16.4, deck(16.4), z * 4, 1.6, .7, .6), b.box('steel', 20, D + .6, z * 3.3, .8, .7, .3)
-    for x in (X0 + .28, X1 - .28): b.box('mark', x, TOP + .02, 0, .1, .03, 5.7, cut='b')
-    for x in (16.5, 19.7): b.box('dark', x, TOP + .01, 0, .32, .05, 4.9, cut='b'), [b.box('steel', x, TOP + .05, -2.2 + i * .55, .36, .03, .1, cut='b') for i in range(9)]  # exhaust slots
-    for i, (x, z, big) in enumerate(HATCHES):
-        w, paint = LID, 'longlid' if big else 'lid'
-        b.box('black', x, TOP, z, w, .05, w)
-        for q in (-1, 1): b.box('steel', x, TOP, z + q * (w / 2 + .05), w + .22, .17, .1, cut='b'), b.box('steel', x + q * (w / 2 + .05), TOP, z, .1, .17, w, cut='b')
-        lid = s.part(f'hatch_{i}', (x - w / 2, TOP + .12, z))
-        lid.box(paint, w / 2, 0, 0, w, .2, w, top=(.93, .93))
-        lid.box('steel', .06, .04, 0, .26, .26, w * .62)
-        for q in (-.3, .3): lid.tube('steel', (-.06, .14, q * w - .2), (-.06, .14, q * w + .2), .14, n=7)
-        lid.box('steel', w / 2, -.1, 0, w * .84, .1, w * .84)  # the underside: a seal round the edge and a cross of ribs
-        for q in (-.38, .38): lid.box('black', w / 2, -.15, q * w, w * .8, .06, .1), lid.box('black', w * (.5 + q), -.15, 0, .1, .06, w * .8)
-        for q in (-.16, .16): lid.box('pale', w / 2, -.17, q * w, w * .7, .08, .12), lid.box('pale', w * (.5 + q), -.17, 0, .12, .08, w * .7)
-        for q in (-.37, .37): lid.box('steel', w * .88, .18, q * w, .2, .1, .2)
-        for q in (-.34, .34): lid.box(paint, w * .5, .18, q * w, w * .62, .07, .09, cut='b')
-        figure(s, lid, str(i + 1), w * .5, .215, 0, .95, 'mark' if big else 'black')
+    hatch_deck(s, HATCHES, 13.1, 23.3, D, 7.7, 3.15)
 
     # Bridge block: three floors, each a little shorter than the last, with the bridge windows wrapping round the top one
     b.block(2.6, D - .3, 0, 19, 3.1, 11, skip='', rail='', busy=.9, doors=.8)
@@ -173,6 +148,41 @@ def build():
     for n, at in (('smoke_0', (-16.6, D + 12, 0)), ('fire_0', (-2, D + 5, 0)), ('fire_1', (-24, D + 4, 0))): s.point(n, at)
     s.build()
     return s
+
+
+def hatch_deck(s, hatches, x0, x1, y0, top, half):
+    """The low block the launch hatches are set into, from x0 to x1, standing on y0, with one lid to each (x, z, long, size)."""
+    b, mid, deck = s.body, (x0 + x1) / 2, lambda x: s.edge(x)[0]
+    b.box('house', mid, y0 - .2, 0, x1 - x0, top - y0 + .2, half * 2, top=(.985, .95))
+    b.box('roof', mid, top - .03, 0, x1 - x0 - .1, .05, half * 1.9)
+    for z in (-1, 1):  # a white edge line, ribs, a pipe and steps up
+        b.box('mark', mid, top + .02, z * (half - .29), x1 - x0 - .5, .03, .1, cut='b')
+        for i in range(int((x1 - x0) / 1.7)): b.box('steel', x0 + .9 + i * 1.7, y0, z * (half - .01), .12, top - y0 - .1, .14, cut='b')
+        b.tube('steel', (x0 + .3, top - .35, z * (half + .07)), (x1 - .3, top - .35, z * (half + .07)), .07, n=5)
+        for i in range(3): b.box('steel', x1 - 1 - i * .4, top - 1.3 + i * .4, z * (half + .6 - i * .2), .7, .08, .5)
+        for x in (x0 + 3.3, x0 + 12):
+            if x < x1: b.locker(x, deck(x), z * (half + .85), 1.6, .7, .6)
+        b.box('steel', x0 + 6.9, deck(x0 + 6.9) + .5, z * (half + .15), .8, .7, .3)
+    for x in (x0 + .28, x1 - .28): b.box('mark', x, top + .02, 0, .1, .03, half * 2 - .6, cut='b')
+    rows = sorted({(h[0], h[3] if len(h) > 3 else LID) for h in hatches})
+    for (xa, wa), (xb, wb) in zip(rows, rows[1:]):  # the exhaust slots between the rows
+        x = (xa + wa / 2 + xb - wb / 2) / 2
+        b.box('dark', x, top + .01, 0, .32, .05, 4.9, cut='b')
+        for i in range(9): b.box('steel', x, top + .05, -2.2 + i * .55, .36, .03, .1, cut='b')
+    for i, (x, z, big, *size) in enumerate(hatches):
+        w, paint = size[0] if size else LID, 'biglid' if size else 'longlid' if big else 'lid'
+        b.box('black', x, top, z, w, .05, w)
+        for q in (-1, 1): b.box('steel', x, top, z + q * (w / 2 + .05), w + .22, .17, .1, cut='b'), b.box('steel', x + q * (w / 2 + .05), top, z, .1, .17, w, cut='b')
+        lid = s.part(f'hatch_{i}', (x - w / 2, top + .12, z))
+        lid.box(paint, w / 2, 0, 0, w, .2, w, top=(.93, .93))
+        lid.box('steel', .06, .04, 0, .26, .26, w * .62)
+        for q in (-.3, .3): lid.tube('steel', (-.06, .14, q * w - .2), (-.06, .14, q * w + .2), .14, n=7)
+        lid.box('steel', w / 2, -.1, 0, w * .84, .1, w * .84)  # the underside: a seal round the edge and a cross of ribs
+        for q in (-.38, .38): lid.box('black', w / 2, -.15, q * w, w * .8, .06, .1), lid.box('black', w * (.5 + q), -.15, 0, .1, .06, w * .8)
+        for q in (-.16, .16): lid.box('pale', w / 2, -.17, q * w, w * .7, .08, .12), lid.box('pale', w * (.5 + q), -.17, 0, .12, .08, w * .7)
+        for q in (-.37, .37): lid.box('steel', w * .88, .18, q * w, .2, .1, .2)
+        for q in (-.34, .34): lid.box(paint, w * .5, .18, q * w, w * .62, .07, .09, cut='b')
+        figure(s, lid, str(i + 1), w * .5, .215, 0, .95, 'mark' if big else 'black')
 
 
 def figure(s, part, text, x, y, z, high, paint):

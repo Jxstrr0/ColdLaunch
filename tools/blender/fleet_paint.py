@@ -184,7 +184,7 @@ def save(ship):
 
 # name: script, picture size in pixels, how rusty
 SHIPS = {
-    'cruiser': ('cruiser', 2048, 1.6), 'escort': ('escort', 2048, .2),
+    'cruiser': ('cruiser', 2048, 1.6), 'escort': ('escort', 2048, .2), 'thornhaven': ('thornhaven', 2048, .2),
     'destroyer': ('fleet', 1536, .3), 'frigate': ('fleet', 1536, .36), 'flagship': ('fleet', 1536, .22), 'hunter': ('fleet', 1024, .32),
     'barge': ('fleet', 1024, 1.4), 'salvage': ('fleet', 1024, 1.3), 'sweeper': ('fleet', 1024, 1.2),
 }

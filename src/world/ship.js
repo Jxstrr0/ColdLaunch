@@ -28,7 +28,7 @@ const hatchOf = i => SHIPS[wanted].hatches[i] || kit.hatches[i];
 export const hatchAt = i => {
   const h = hatchOf(i),
     lid = aboard.lids[i];
-  return lid ? lid.localToWorld(new T.Vector3(h.tube ? 0.3 : 1.1, h.tube ? -1.26 : 0, 0)) : from(h.x, 6, h.z);
+  return lid ? lid.localToWorld(new T.Vector3(h.tube ? 0.3 : h.big ? 1.5 : 1.1, h.tube ? -1.26 : 0, 0)) : from(h.x, 6, h.z);
 };
 export const hatchTube = i => !!hatchOf(i).tube;
 // The gun mounts, in the order of the ship's list in data/ships.js. A mount's node is gun_bow, then gun_stern, unless
@@ -224,7 +224,7 @@ export let kit = SHIPS.boat;
 
 // How each model's paint behaves close up. pane: where window glass sits in her picture (see tools/blender/README.md). The boat's own
 // picture has her plates and dents already.
-const PAINT = { boat: { plates: 0, rust: 0.35, pane: [4 / 21, 5 / 21, -1, 0.03] }, cruiser: { rust: 0.6 }, escort: { rust: 0.26 }, salvage: { rust: 0.9 }, sweeper: { rust: 0.7 }, barge: { rust: 1 }, destroyer: { rust: 0.28 }, frigate: { rust: 0.36 }, flagship: { rust: 0.2 }, hunter: { rust: 0.3 } };
+const PAINT = { boat: { plates: 0, rust: 0.35, pane: [4 / 21, 5 / 21, -1, 0.03] }, cruiser: { rust: 0.6 }, escort: { rust: 0.26 }, thornhaven: { rust: 0.2 }, salvage: { rust: 0.9 }, sweeper: { rust: 0.7 }, barge: { rust: 1 }, destroyer: { rust: 0.28 }, frigate: { rust: 0.36 }, flagship: { rust: 0.2 }, hunter: { rust: 0.3 } };
 /** A model from assets/models, ready to cast shadows. ships.js uses it too. first: this is the ship you are
  *  aboard, so she comes before anything else, and her paint can show damage. */
 export const loadModel = (name, first) =>
