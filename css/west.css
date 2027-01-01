@@ -91,9 +91,6 @@ body:has(> #frame[data-side='blue']) { background: #3b4751; }
 .net[data-says='FRIENDLY'] { color: #fff; background: #2b679f; }
 /* The labels need a line of their own on a phone's desk. */
 #frame:has(#station > .ms:not([hidden]) .net:not([hidden])):not(:has(#ask > :not([hidden]))) { --ask: 20px; }
-/* Four targets on a phone: the distance stays on one line, or the keys push the hatches off the desk. */
-.ms-targets:has(.net:not([hidden])):has(:nth-child(4)) small { font-size: 12px; white-space: nowrap; letter-spacing: -0.02em; }
-.ms-targets:has(.net:not([hidden])):has(:nth-child(4)) small::before { margin-right: 3px; }
 .gd-ask .con-key .net { margin-left: 7px; }
 @media (max-height: 480px) {
   .ms-targets:has(.net:not([hidden])) b { white-space: nowrap; font-size: 14px; }

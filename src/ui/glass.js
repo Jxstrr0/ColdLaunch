@@ -45,19 +45,22 @@ export function squares(g, W, H, k, x0, z0) {
 }
 
 // Somewhere to write a name beside its mark at px, py, clear of the edges and of everything in taken. w: how wide it is.
-// Tries each height in turn, above (-) or below, and then, if beside is set, to the left and right of the mark.
-// Gives back where the words start, or null if there is no room.
-export function nameSpot(taken, px, py, w, W, H, tries, beside) {
-  const inside = x => Math.max(6, Math.min(W - w - 6, x)),
-    spots = tries.map(up => [inside(px - w / 2), up]);
-  if (beside) for (const up of [5, 21, -11]) spots.push([inside(px - w - 15), up], [inside(px + 15), up]);
-  for (const [x, up] of spots) {
-    const y = py + up,
-      r = { l: x - 3, r: x + w + 3, t: y - 12, b: y + 4 };
-    if (r.t < 2 || r.b > H - 2 || taken.some(o => o.l < r.r && r.l < o.r && o.t < r.b && r.t < o.b)) continue;
-    taken.push(r);
-    return { x, y };
-  }
+// Tries each height in turn, above (-) or below, and after the first two, level with the mark to its right or left. What is
+// soft in taken (your route) may be written over if there is nowhere else. Gives back where the words start, or null if
+// there is no room.
+export function nameSpot(taken, px, py, w, W, H, tries) {
+  const x = Math.max(6, Math.min(W - w - 6, px - w / 2)),
+    at = tries.map(up => [x, py + up]),
+    level = Math.max(py + 5, 15); // a mark at the very top still gets a name beside it
+  at.splice(2, 0, [px + 13, level], [px - 13 - w, level]);
+  for (const all of [true, false])
+    for (const [x, y] of at) {
+      const r = { l: x - 3, r: x + w + 3, t: y - 12, b: y + 4 };
+      if (r.l < 2 || r.r > W - 2 || r.t < 2 || r.b > H - 2) continue;
+      if (taken.some(o => (all || !o.soft) && o.l < r.r && r.l < o.r && o.t < r.b && r.t < o.b)) continue;
+      taken.push(r);
+      return { x, y };
+    }
   return null;
 }
 export const mark = (x, y, r) => ({ l: x - r, r: x + r, t: y - r, b: y + r });
@@ -71,7 +74,7 @@ export function labels(g, taken, all, W, H) {
   const write = (m, font, text, px, y, tries) => {
     g.fillStyle = inkOf(m);
     g.font = font;
-    const at = nameSpot(taken, px, y, g.measureText(text).width, W, H, tries, tries.length > 1);
+    const at = nameSpot(taken, px, y, g.measureText(text).width, W, H, tries);
     if (at) (g.strokeText(text, at.x, at.y), g.fillText(text, at.x, at.y));
     return at;
   };

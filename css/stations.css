@@ -7,11 +7,15 @@
 .ms-targets b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Three or more: the names wrap, or "Contact two" and "Contact three" would look the same. */
 .ms-targets:has(:nth-child(3)) b { white-space: normal; font-size: 15px; line-height: 1.1; padding-bottom: 2px; }
-.ms-targets:has(:nth-child(4)) small { font-size: 13px; line-height: 1.1; }
-.ms-targets:has(:nth-child(4)) .con-key { padding-inline: 2px; }
+/* Four on a phone: two lines of name and one of distance, or the keys push the hatches off the desk. */
+.ms-targets:has(:nth-child(4)) b { font-size: 14px; }
+.ms-targets:has(:nth-child(4)) small { font-size: 12px; line-height: 1.1; white-space: nowrap; letter-spacing: -0.04em; }
+.ms-targets:has(:nth-child(4)) { gap: 5px; }
+.ms-targets:has(:nth-child(4)) .con-key { padding-inline: 1px; }
 .ms-targets .down { text-decoration: line-through; }
 /* A small lamp on each target key: lit when the chosen missile can get there. */
 .ms-targets small::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: #4b4038; box-shadow: 0 0 0 1.5px #1d1b18; }
+.ms-targets:has(:nth-child(4)) small::before { margin-right: 3px; }
 .ms-targets .near small::before { background: var(--near); box-shadow: 0 0 0 1.5px #1d1b18, 0 0 7px 1px var(--near); }
 
 .ms-mid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 11px; align-items: center; min-height: 0; }
@@ -103,6 +107,8 @@
   .ms { gap: 14px; }
   .ms-targets { flex-wrap: wrap; }
   .ms-targets .con-key { flex-basis: 40%; min-height: 58px; }
+  .ms-targets:has(:nth-child(4)) b { font-size: 15px; }
+  .ms-targets:has(:nth-child(4)) small { font-size: 14px; letter-spacing: 0; }
   .ms-mid, .ms-mid:has(.many) { grid-template: minmax(0, 190px) minmax(0, 210px) / minmax(0, 1fr); align-content: space-evenly; justify-items: center; }
   .ms-board { width: 100%; max-height: none; }
   .ms-mid .range, .ms-mid:has(.many) .range { max-height: none; width: auto; height: 100%; }
