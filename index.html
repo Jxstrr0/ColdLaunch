@@ -198,7 +198,7 @@
           const boot = document.getElementById('boot');
           if (!boot) return clearInterval(fill);
           const got = performance.getEntriesByType('resource').reduce((a, r) => a + (r.decodedBodySize || 0), 0);
-          boot.style.setProperty('--got', Math.min(0.97, got / 3.8e6));
+          boot.style.setProperty('--got', Math.min(0.97, got / 2.95e6));
         }, 120);
       </script>
     </div>
