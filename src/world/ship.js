@@ -217,12 +217,14 @@ let aboard = KITS.boat,
   wanted = 'boat';
 /** Goes up by one whenever the ship's parts change, so the guns know to look for them again. */
 export let refits = 0;
+/** Whose ship you are on: 'red' or 'blue'. */
+export const ours = () => SHIPS[wanted].side || 'red';
 /** What you are serving on: its entry in data/ships.js. The cameras read long and view from it. */
 export let kit = SHIPS.boat;
 
 // How each model's paint behaves close up. pane: where window glass sits in her picture (see tools/blender/README.md). The boat's own
 // picture has her plates and dents already.
-const PAINT = { boat: { plates: 0, rust: 0.35, pane: [4 / 21, 5 / 21, -1, 0.03] }, cruiser: { rust: 0.6 }, salvage: { rust: 0.9 }, sweeper: { rust: 0.7 }, barge: { rust: 1 }, destroyer: { rust: 0.28 }, frigate: { rust: 0.36 }, flagship: { rust: 0.2 }, hunter: { rust: 0.3 } };
+const PAINT = { boat: { plates: 0, rust: 0.35, pane: [4 / 21, 5 / 21, -1, 0.03] }, cruiser: { rust: 0.6 }, escort: { rust: 0.26 }, salvage: { rust: 0.9 }, sweeper: { rust: 0.7 }, barge: { rust: 1 }, destroyer: { rust: 0.28 }, frigate: { rust: 0.36 }, flagship: { rust: 0.2 }, hunter: { rust: 0.3 } };
 /** A model from assets/models, ready to cast shadows. ships.js uses it too. first: this is the ship you are
  *  aboard, so she comes before anything else, and her paint can show damage. */
 export const loadModel = (name, first) =>
@@ -276,7 +278,7 @@ export async function setShip(name) {
         const at = n => model.getObjectByName(n);
         for (const { node } of SHIPS[name].mounts) pivot(at(node)), pivot(at(node + '_barrels'));
         KITS[name].group = model;
-        rig(model, { side: 'red', long: SHIPS[name].long });
+        rig(model, { side: SHIPS[name].side || 'red', long: SHIPS[name].long });
         KITS[name].lids = SHIPS[name].hatches.map((_, i) => at(`hatch_${i}`));
         for (let i = 0; at(`radar_${i}`); i++) KITS[name].radars.push(at(`radar_${i}`));
         return true;

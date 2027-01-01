@@ -28,11 +28,14 @@ function parts(name) {
 }
 const close = (a, b, by) => a && Math.abs(a - b) <= by;
 
+for (const [name, S] of Object.entries(SHIPS).filter(([n]) => n !== 'boat')) { // the boat's parts are fitted by hand in ship.js
+  const at = parts(name);
+  ok(`every ${name} hatch is where her model has it`, S.hatches.every((h, i) => { const p = at[`hatch_${i}`]; return p && Math.abs(p[0] - h.x) < 2 && Math.abs(p[2] - h.z) < 0.6; }));
+  ok(`${name}: guns and launchers match`, [...S.mounts, ...(S.sams || [])].every(m => { const tip = at[m.node + (/gun/.test(m.node) ? '_barrels' : '_arms')]; return close(at[m.node]?.[0], m.x, 0.3) && tip && close(tip[1], m.y, 0.3); }));
+}
 const at = parts('cruiser'),
   C = SHIPS.cruiser;
-ok('every cruiser hatch is where her model has it', C.hatches.every((h, i) => { const p = at[`hatch_${i}`]; return p && Math.abs(p[0] - h.x) < 2 && Math.abs(p[2] - h.z) < 0.6; }));
 ok('two side tubes, and enough long hatches', C.hatches.filter(h => h.tube).length === 2 && C.hatches.filter(h => h.long).length >= 4);
-ok('guns and launchers match', [...C.mounts, ...C.sams].every(m => close(at[m.node]?.[0], m.x, 0.3) && at[m.node + (/gun/.test(m.node) ? '_barrels' : '_arms')] && close(at[m.node + (/gun/.test(m.node) ? '_barrels' : '_arms')][1], m.y, 0.3)));
 ok('long-range lids match', C.longsams.every(m => close(at[m.node]?.[0], m.x, 2) && Math.sign(at[m.node][2]) === Math.sign(m.z)));
 ok('every hull has a model', Object.keys(HULLS).every(k => fs.existsSync(`${models}/${k}.glb`)));
 
@@ -47,7 +50,7 @@ ok('hits follow the way it points', touches(m, m.L + 60, 5, m.z) && !touches(m, 
 
 // fire at one at anchor and one under way, steering straight in
 for (const moves of [false, true])
-  for (const ship of ['boat', 'cruiser']) {
+  for (const ship of ['boat', 'cruiser', 'escort']) {
     const run = startRun(
       { id: 't', ship, open: true, route: [[-1600, -300], [-1500, 2500]], targets: [{ id: 'x', kind: 'ship', model: 'destroyer', name: 'x', must: true, hp: 1, L: 300, z: 200, heading: 1.4, moves }] },
       SHIPS[ship].hatches.map(h => ({ ...BASIC, motor: h.long ? 'long' : 'std' })),

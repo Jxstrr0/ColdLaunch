@@ -10,13 +10,13 @@ BLUE = {
 clip = lambda bow, y, k=.9: bow + (y * k if y > 0 else y * .5)  # a raked stem
 
 
-def hull_blue(s, long, wide, high, low=0, step=.2, **more):
-    """The common Western hull: a raked bow that sweeps up, a flat stern, and one unbroken deck (low drops the after end)."""
+def hull_blue(s, long, wide, high, low=0, step=.2, sheer=3.4, **more):
+    """The common Western hull: a raked bow that sweeps up by sheer, a flat stern, and one unbroken deck (low drops the after end)."""
     h, w = long / 2, wide / 2
     s.hull(
         bow=lambda y: clip(h - high * 1.05, y, .85), stern=lambda y: -h + max(0, -y) * 1.6 - y * .08,
         keel=curve([(0, -1.6), (.12, -4.2), (.3, -5.6), (.85, -5.8), (.97, -5.2), (1, -4.4)]),
-        deck=lambda k: high - low if k < step else high + 3.4 * max(0, (k - .5) / .5) ** 1.8,
+        deck=lambda k: high - low if k < step else high + sheer * max(0, (k - .5) / .5) ** 1.8,
         beam=curve([(0, w * .84), (.15, w * .95), (.35, w), (.62, w), (.78, w * .84), (.9, w * .5), (.97, w * .2), (1, .3)]),
         water=curve([(0, w * .74), (.2, w * .93), (.5, w * .96), (.7, w * .76), (.85, w * .4), (.95, w * .14), (1, .1)]), n=44, **more)
 
