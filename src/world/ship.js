@@ -61,6 +61,24 @@ const V = new T.Vector3(),
 /** What damage does to how she lies: lean to starboard and nose up in radians, down in metres. blind: her main
  *  radar has stopped. Set by damage.js. */
 export const hurt = { lean: 0, nose: 0, down: 0, blind: false };
+// A missile thrown out of her pushes her down where it stood. She goes under it, then comes back up, slowly, like a heavy thing on water.
+const push = { y: 0, pitch: 0, roll: 0, vy: 0, vp: 0, vr: 0 };
+/** Hatch i throws out a missile, k times the size of a small one. */
+export function jolt(i, k = 1) {
+  const h = hatchOf(i),
+    { long = 72, wide = 12 } = kit,
+    small = (k * 72) / long;
+  push.vy -= 2.6 * small;
+  push.vp -= (0.1 * small * h.x) / (long / 2) + 0.025 * small;
+  push.vr += (0.3 * small * h.z) / (wide / 2);
+}
+// One step of her springing back. [how stiff, how soon it dies away]
+function spring(dt) {
+  for (const [a, v, stiff, damp] of [['y', 'vy', 20, 4], ['pitch', 'vp', 14, 3], ['roll', 'vr', 9, 2]]) {
+    push[v] -= (stiff * push[a] + damp * push[v]) * dt;
+    push[a] += push[v] * dt;
+  }
+}
 let last = 0,
   dipped = 0;
 export function place({ x, z, heading }, moved, clock) {
@@ -74,8 +92,9 @@ export function place({ x, z, heading }, moved, clock) {
   sit.y += (r.y * 0.8 - sit.y) * k;
   sit.pitch += (r.pitch * 0.75 - sit.pitch) * k;
   sit.roll += (r.roll * 0.6 - sit.roll) * k;
-  ship.position.set(x, sit.y - hurt.down, z);
-  ship.rotation.set(sit.roll + hurt.lean, -heading, sit.pitch + hurt.nose);
+  spring(Math.max(0, spin));
+  ship.position.set(x, sit.y - hurt.down + push.y, z);
+  ship.rotation.set(sit.roll + hurt.lean + push.roll, -heading, sit.pitch + hurt.nose + push.pitch);
   wake(x, z, heading, moved, long, wide);
   ship.updateMatrixWorld();
   marks.uShip.value.copy(ship.matrixWorld).invert();

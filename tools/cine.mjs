@@ -44,9 +44,15 @@ await run(28);
 await tap('#fire');
 await p.waitForTimeout(250);
 await run(1.5);
+// Pressed and then thought better of, before the camera's file is here: no camera.
+await p.evaluate(() => { for (const s of ['#pause', '#mn-photo', '#mn-on']) document.querySelector(s).click(); });
+await p.waitForTimeout(300);
+check('the camera came out after Carry on', await p.evaluate(() => !GAME.game.held && !document.querySelector('.photo, #menu > *')));
 await tap('#pause');
 await tap('#mn-photo');
 await wait('#ph-take');
+// A missile's own camera changing the picture doesn't change the film.
+check('the film is lost in the sensor view', await p.evaluate(() => { const c = document.querySelector('#c'); c.style.filter = 'sepia(1)'; const is = getComputedStyle(c).filter; c.style.filter = ''; return is === 'none'; }));
 await run(0.1);
 await shot('photo-launch');
 const clock = () => p.evaluate(() => GAME.game.run.t);

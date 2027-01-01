@@ -10,10 +10,12 @@ import * as show from './show.js';
 import * as voice from './voice.js';
 import { land, floorAt, spot } from './sim/land.js';
 import { LAUNCH } from './sim/mission.js';
+import { asAt } from './sim/damage.js';
 import { part } from './data/weapons.js';
 import { stage } from './stage.js';
 import { game } from './game.js';
 import { frame, on, km } from './ui.js';
+import { makeGauges } from './ui/gauges.js';
 import { cam, feel, jog, lens, mix, onTarget } from './camera.js';
 import { calm } from './settings.js';
 import { tapeOf, flightAt, shipAt, moverAt, stood, flown } from './tape.js';
@@ -24,6 +26,7 @@ const V = new Vector3(),
   AT = new Vector3(),
   clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   ease = k => ((k = clamp(k, 0, 1)), k * k * (3 - 2 * k));
+const gauges = makeGauges(); // for the bare steel on a tall card
 let R = null; // the replay on show
 
 export function play(run, f, { title, done }) {
@@ -42,7 +45,7 @@ export function play(run, f, { title, done }) {
     ship: { ...run.ship },
   }; // prettier-ignore
   // She is as she was, and nothing that was coming at her just now belongs in the picture.
-  R.world = Object.assign(Object.create(run), { ship: R.ship, threats: [], shells: [], wet: null });
+  R.world = Object.assign(Object.create(run), { ship: R.ship, threats: [], shells: [], wet: null, ...asAt(run, log.launch?.t ?? log.rows[0][0]) });
   R.cuts = cuts();
   game.held = true;
   voice.hush();
@@ -61,7 +64,7 @@ function finish() {
     Object.assign(m, was);
     W.rewind(m, m.dead ? (stood(tape, m, run.t).dead ?? 999) : null);
   }
-  for (const h of run.hatches) W.hatch(h.i, h.state === 'empty' ? 1 : h.state === 'out' ? 0.12 : 0);
+  show.lids(run, h => h.began, run.t, 0);
   A.air(0, 0.1);
   R = stage.reel = null;
   game.held = false;
@@ -91,11 +94,6 @@ function go(n) {
     Object.assign(m, { hp, dead: dead !== null });
     W.rewind(m, dead);
   }
-  // no launch has happened yet that hadn't
-  for (const h of R.run.hatches) {
-    const all = [...R.tape.flights.values()].filter(q => q.launch?.hatch === h.i);
-    if (all.length) W.hatch(h.i, all.some(q => q.launch.t <= R.t) ? 1 : 0);
-  }
   cue();
 }
 // The frame a replay takes up by itself. Gives back how much of its own time went by.
@@ -117,6 +115,7 @@ function act(from, dt) {
   Object.assign(R.ship, shipAt(tape, t));
   for (const [m, rows] of tape.movers) if (rows.length) [, m.L, m.z, m.heading, m.way, m.slid] = moverAt(rows, t);
   R.flying = [];
+  show.lids(R.world, h => began(h), t, dt);
   const loose = R.ghosts.get('loose');
   if (loose) show.tumble(loose, dt, floorAt(f.m, loose.x, loose.z));
   for (const [q, log] of tape.flights) {
@@ -144,9 +143,9 @@ function act(from, dt) {
     }
     const launched = l && R.ghosts.get(l),
       g = ghost(log, () => ({ b: q.b, m: q.m, is: q.is, ev: [], sent: new Map(), lock: 1, notes: log.notes.filter(n => n.t > t), spent: log.notes.some(n => n.e === 'kick' && n.t <= t) }));
+    pose(g, log, t);
     if (launched) (R.ghosts.delete(l), show.handOver(launched, g));
     if (q === f) show.stand(g);
-    pose(g, log, t);
     while (g.notes[0]?.t <= t) {
       const n = g.notes.shift();
       g.ev.push(n.e);
@@ -156,6 +155,11 @@ function act(from, dt) {
     R.flying.push(g);
   }
 }
+// When a hatch last started to open, by then.
+const began = h => {
+  const all = [...R.tape.flights.values()].filter(q => q.launch?.hatch === h.i && q.launch.t <= R.t).map(q => q.launch.t);
+  return all.length ? Math.max(...all) : undefined;
+};
 const ghost = (key, make) => R.ghosts.get(key) || (R.ghosts.set(key, make()), R.ghosts.get(key));
 // Everything show.js and the shore look at on a missile, as it was at t.
 function pose(g, log, t) {
@@ -180,7 +184,7 @@ function subject(what) {
   const g = star(),
     l = R.ghosts.get(R.log.launch),
     m = l?.from && show.meshOf(l);
-  if (what === 'missile') return g ? AT.set(g.x, g.y, g.z) : m ? AT.copy(m.group.position) : null;
+  if (what === 'missile') return g ? AT.copy(show.meshOf(g)?.group.position ?? g) : m ? AT.copy(m.group.position) : null;
   return AT.set(...R.end);
 }
 // Where the shadows fall.
@@ -320,6 +324,7 @@ function card() {
       <div class="row"><button class="con-key" id="rl-next"></button><button class="con-key" id="rl-angle">Other angle</button></div></div>
     <div class="keys"><button class="con-key" id="rl-photo">Photo</button><button class="con-key red" id="rl-back">Back</button></div>`,
   );
+  box.firstChild.after(gauges);
   on('#rl-next', () => go(R.cut < R.cuts.length - 1 ? R.cut + 1 : 0), box);
   on('#rl-angle', () => ((R.angle = (R.angle + 1) % 3), R.cut === R.cuts.length - 1 && go(R.cut)), box);
   on('#rl-photo', () => openPhoto(() => (card(), cue())), box);

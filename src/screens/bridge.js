@@ -17,7 +17,7 @@ import * as A from '../audio.js';
 import * as hud from '../hud.js';
 import { cam, aroundShip, offTheBow, chase, nose, behind, follow } from '../camera.js';
 import { orbit, letGo, dive, extra, steerOn } from '../input.js';
-import { rollOf } from '../show.js';
+import { rollOf, thrown, catchUp } from '../show.js';
 import * as W from '../world/index.js';
 import { makeGunStation } from './gun.js';
 import { missileStation } from './missiles.js';
@@ -47,6 +47,7 @@ let run = null, // the mission these stations were set up for
   view = 'ship', // ship, or along the gun
   first = 0, // the missile to go to once this salvo is away
   salvo = false,
+  gone = 0, // seconds left of watching the last one go
   t = 0, // seconds since the salvo began
   wait = 0,
   watched = null, // on the monitor
@@ -69,6 +70,7 @@ const rooms = {
       if (!f) return goTo('missiles');
       game.f = f;
       letGo();
+      catchUp(f);
       behind(f);
       change();
     },
@@ -131,7 +133,7 @@ export const bridge = {
     t += dt;
     // A hand-flown missile that ends in front of you gets its moment, and then the reason why.
     if (frame.now === 'fly' && game.f?.end) return (pilot.tick(game.f), go(after, game.f));
-    if (game.f?.end) game.f = null;
+    if (game.f?.end) ((game.f = null), change()); // at once, or you would see the ship through its eye for a moment
     if (salvo && !run.launches.length) landed();
     guide.tick(game.f);
     if (game.f) (hud.tick(game.f), pilot.tick(game.f));
@@ -155,13 +157,16 @@ export const bridge = {
     else if (view === 'gun') gun.frame(dt, cam);
     else {
       if (frame.now === 'gun') gun.frame(dt, cam);
-      if (run.launches.length) offTheBow(t);
+      // and a moment more, to see the last one off
+      if (run.launches.length) gone = 1.8;
+      else gone -= dt;
+      if (gone > 0) offTheBow(t, cam, thrown());
       // Look over the ship at the coast, whichever way she is heading.
       else aroundShip(Math.PI + 0.45 - run.ship.heading + orbit.a, 62, 17);
       hud.tags(known(run), game.target);
     }
     if (f || view === 'gun') hud.tags([]);
-    if (tv.on) watched ? follow(watched, tv.cam, dt) : offTheBow(T, tv.cam);
+    if (tv.on) watched ? follow(watched, tv.cam, dt) : offTheBow(T, tv.cam, thrown());
   },
 };
 
@@ -277,7 +282,7 @@ function watch(f) {
   const same = f === game.f;
   game.f = f;
   if (hands(f) && frame.now !== 'fly') goTo('fly');
-  else if (!same || !game.nose) behind(f);
+  else if (!same || !game.nose) (catchUp(f), behind(f));
   change();
 }
 // Redraw the view keys when what you can look at has changed.

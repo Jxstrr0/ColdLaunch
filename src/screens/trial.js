@@ -110,7 +110,7 @@ export const trial = {
   },
   camera(dt, T) {
     const { run } = game;
-    if (part === 'launch') offTheBow(t - SHIP);
+    if (part === 'launch') offTheBow(t - SHIP, undefined, show.thrown());
     else if (part === 'fly') chase(f, show.rollOf(f), dt);
     else if (part === 'after' || part === 'more') circle({ end: 'hit', m: run.sites[0] }, t - from, 6);
     else aroundShip(Math.PI + 0.45 - run.ship.heading, 62, 17);
