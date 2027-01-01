@@ -164,7 +164,7 @@ def funnel(b, x, y, z, long, high, wide, top=(.86, .82), pipes=2):
     b.rail('pale', [(x - long * .44, y + high, z - wide * .4), (x + long * .44, y + high, z - wide * .4), (x + long * .44, y + high, z + wide * .4), (x - long * .44, y + high, z + wide * .4), (x - long * .44, y + high, z - wide * .4)], gap=2)
 
 
-def finish(s, *, x0, x1, gaps, capstan, ports, number, flat=0, drops=(1.3,), number_high=2.6, number_at=None):
+def finish(s, *, x0, x1, gaps, capstan, ports, number, flat=0, drops=(1.3,), number_high=2.6, number_at=None, staffs=True):
     """Rails, scuttles, anchors, mooring gear and the number on the bow. gaps: where the deck rail stops and starts again."""
     b = s.body
     s.trim(drops=drops)
@@ -179,9 +179,10 @@ def finish(s, *, x0, x1, gaps, capstan, ports, number, flat=0, drops=(1.3,), num
         for z in (-1, 1): b.bitts(x, y, z * (w - .7))
     b.reel(x0 + 2.6, s.edge(x0 + 2.6)[0], 0)
     y = s.edge(x1)[0]
-    b.tube('steel', (x1, y, 0), (x1 + .4, y + 3.4, 0), .06, n=3)
-    b.tube('steel', (x0, s.edge(x0)[0], 0), (x0 - 1.8, s.edge(x0)[0] + 5.4, 0), .09, .05, n=4)
-    if not getattr(s, 'gaff', None): s.point('flag_e', (x0 - 1.62, s.edge(x0)[0] + 4.4, 0))
+    if staffs:  # a ship you serve on has none: they would stand in the gun sights
+        b.tube('steel', (x1, y, 0), (x1 + .4, y + 3.4, 0), .06, n=3)
+        b.tube('steel', (x0, s.edge(x0)[0], 0), (x0 - 1.8, s.edge(x0)[0] + 5.4, 0), .09, .05, n=4)
+        s.point('flag_e', (x0 - 1.62, s.edge(x0)[0] + 4.4, 0))
     s.point('lamp_s', (x0 + .2, s.edge(x0)[0] + 2.2, 0))
     if number: s.number(number, number_at or x1 - 22, s.edge(x1 - 22)[0] - 2.4 - number_high, number_high, 'mark')
 
@@ -346,9 +347,10 @@ def frigate():
     return s
 
 
-def flagship():
-    """The big one: tall slab-sided blocks fore and aft with flat eight-sided radar faces, and two heavy masts."""
-    s = Ship('flagship', BLUE)
+def flagship(fit=None):
+    """The big one: tall slab-sided blocks fore and aft with flat eight-sided radar faces, and two heavy masts.
+    fit: thornhaven.py builds the same ship to serve on, and puts in the parts that open, turn and shoot itself."""
+    s = Ship('thornhaven', {**BLUE, **fit.COLOURS}) if fit else Ship('flagship', BLUE)
     hull_blue(s, 174, 17.6, 8.6, low=2.4)
     b, D = s.body, 8.6
     b.block(27, D - .3, 0, 25, 3.2, 14.4, rail='', busy=1.1)
@@ -407,21 +409,23 @@ def flagship():
     mast(b, -20, D + 13.4, 14, 3.8, 1.8, thick=.19, bays=5)
     flat_radar(s, 'radar_0', -20, D + 27.6, 8, 3.6)
     b.yard(-20, D + 22.4, 0, 4.6)
-    dish(b, -32, D + 13.3, 0, 1.15, math.pi)
+    if not fit: dish(b, -32, D + 13.3, 0, 1.15, math.pi)
     b.box('steel', -40.6, D - .1, 0, .2, 5.4, 7.6)
     for i in range(8): b.box('pale' if i % 2 else 'lid', -40.74, D + .1 + i * .62, 0, .1, .6, 7)
     deck_circle(b, -52, s.edge(-52)[0] + .02, 5.4)
     nets(s, -58.5, -43)
-    cells(b, 52, s.edge(52)[0] - .1, 8, 8)
-    cells(b, -64, s.edge(-64)[0] - .1, 8, 8)
-    gun(s, 'gun_0', 64, s.edge(64)[0])
-    gun(s, 'gun_1', -75, s.edge(-75)[0])
-    for z in (-1, 1): b.plate('house', [(59.6, s.edge(59)[0], 0), (57.6, s.edge(57)[0], z * 5), (57.9, s.edge(57)[0] + 1, z * 5), (59.9, s.edge(59)[0] + 1.2, 0)], .12)
-    canisters(b, -84, s.edge(-83)[0], 0, 1, 1)
+    if fit: fit.arm(s, D)
+    else:
+        cells(b, 52, s.edge(52)[0] - .1, 8, 8)
+        cells(b, -64, s.edge(-64)[0] - .1, 8, 8)
+        gun(s, 'gun_0', 64, s.edge(64)[0])
+        gun(s, 'gun_1', -75, s.edge(-75)[0])
+        for z in (-1, 1): b.plate('house', [(59.6, s.edge(59)[0], 0), (57.6, s.edge(57)[0], z * 5), (57.9, s.edge(57)[0] + 1, z * 5), (59.9, s.edge(59)[0] + 1.2, 0)], .12)
+        canisters(b, -84, s.edge(-83)[0], 0, 1, 1)
     for z in (-1, 1): dome_gun(b, -5, D + 3.8, z * 4.4, math.pi / 2 * z)
     rafts(b, (-17, -19, -39), D + 6, 7)
     rafts(b, (17, 41 - 3.4), D + 6, 7)
-    finish(s, x0=-85, x1=78, gaps=(-42, 41), capstan=69.6, ports=range(-60, 60, 7), number='H04', number_high=2.9)
+    finish(s, x0=-85, x1=78, gaps=(-42, 41), capstan=71.6 if fit else 69.6, ports=range(-60, 60, 7), number='H04', number_high=2.9, staffs=not fit)
     marks(s, sides=(36.2, D + 16.6, 8.8), masthead=(18.9, D + 28.8), top=(17, D + 31.4), pennant=(18, D + 29.6, -1.6), deck=((40, D + 14.6), (-41, D + 5.4), (-2, D + 6), (28, D + 6.4)))
     for n, at in (('smoke_0', (8.5, D + 17, -1.6)), ('smoke_1', (-12, D + 17, 1.6)), ('fire_0', (14, D + 5, 0)), ('fire_1', (-36, D + 5, 0))): s.point(n, at)
     s.build()

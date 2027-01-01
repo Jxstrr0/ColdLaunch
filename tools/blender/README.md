@@ -73,6 +73,7 @@ These have their own two scripts. They are seen from the launch camera's distanc
 
     $B tools/blender/fleet_paint.py cruiser      # shape, paint and export in one go (two minutes)
     $B tools/blender/fleet_paint.py escort       # the Western side's first ship
+    $B tools/blender/fleet_paint.py thornhaven   # her second
     $B tools/blender/fleet_paint.py all          # every ship. QUICK=1 before it gives a rough, fast version
     node tools/fleetlook.mjs /tmp/look           # pictures in the game's own sea, whole, hit and bared
     node tools/fleetlook.mjs /tmp/look 1 near-cruiser,stern-frigate night   # close up (near-, bow- or stern-), in one light
@@ -84,6 +85,7 @@ These have their own two scripts. They are seen from the launch camera's distanc
 | `fleet_shapes.py` | Hulls, masts, and a kit of deck gear: doors, vents, ladders, rafts, boats, wires, lamps. `block()` makes a deckhouse with its detail on. |
 | `cruiser.py` | The player's second ship. Hatches, guns, launchers and lids are named parts. |
 | `escort.py` | The Western side's first ship, a light frigate. Same rules as the cruiser. Shares fittings with `fleet.py`. |
+| `thornhaven.py` | The Western side's big ship to serve on. The hull and houses are `flagship()` in `fleet.py`, with opening hatches, gun positions and interceptors fitted, so she matches the one the East meets. |
 | `fleet.py` | The destroyer, frigate, command ship, missile boat, disguised barge, salvage ship and minesweeper. |
 | `fleet_paint.py` | Paints one sheet per ship and writes `assets/models/<name>.glb`. |
 

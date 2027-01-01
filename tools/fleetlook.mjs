@@ -10,6 +10,9 @@ const VIEWS = {
   launchescort: [390, 760, { own: 'escort', eye: [80, 8.5, 35.5], at: [18, 18, 0], fov: 49, lids: [0, .6, 1, 0, 0, 1] }],
   lidsaft: [1000, 560, { own: 'escort', eye: [7, 19, 3], at: [19, 8, 0], fov: 45, lids: [0, 0, 0, 1] }],
   lids: [1000, 560, { own: 'escort', eye: [36, 17, 12], at: [16, 8, 0], fov: 45, lids: [0, 0, 0, 1] }],
+  launchthorn: [390, 760, { own: 'thornhaven', eye: [108, 13, 40], at: [46, 24, 0], fov: 49, lids: [0, .6, 1, 0, 0, 1, 0, 0, 0, 0, 1] }],
+  lidsthorn: [1000, 560, { own: 'thornhaven', eye: [76, 26, 14], at: [51, 12, 0], fov: 48, lids: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1] }],
+  aftthorn: [1000, 560, { own: 'thornhaven', eye: [-92, 26, -22], at: [-40, 11, 0], fov: 50 }],
   cruiser: [1000, 560, { own: 'cruiser', eye: [150, 26, 95], at: [6, 9, 0], fov: 44 }],
   group: [1000, 560, { ships: group, of: 'lead', eye: [-170, 34, 190], at: [50, 4, 0], fov: 50, t: 5 }],
   hit: [1000, 560, { ships: [{ id: 'd', model: 'destroyer', L: 300, z: 0, heading: 1.2 }], dead: ['d'], of: 'd', eye: [-120, 32, 60], at: [0, 10, 0], fov: 55, t: 22 }],
@@ -25,9 +28,9 @@ const VIEWS = {
   bared: [1000, 560, { ships: [{ id: 'b', model: 'barge', dummy: true, L: 300, z: 0, heading: 1.3 }], dead: ['b'], of: 'b', eye: [-110, 22, 50], at: [0, 6, 0], fov: 50, t: 4 }],
 };
 // Every ship from close by: near-boat, far-boat (outside view) and so on, for judging the models themselves.
-const near = { boat: 72, cruiser: 186, escort: 96, destroyer: 168, frigate: 134, flagship: 174, hunter: 55, barge: 150, salvage: 80, sweeper: 56 };
+const near = { boat: 72, cruiser: 186, escort: 96, thornhaven: 174, destroyer: 168, frigate: 134, flagship: 174, hunter: 55, barge: 150, salvage: 80, sweeper: 56 };
 for (const [n, long] of Object.entries(near)) {
-  const own = ['boat', 'cruiser', 'escort'].includes(n), who = own ? { own: n } : { ships: [{ id: 'x', model: n, dummy: n === 'barge', friendly: n === 'salvage' || n === 'sweeper', L: 300, z: 0, heading: 0 }], of: 'x' }, k = long / 72;
+  const own = ['boat', 'cruiser', 'escort', 'thornhaven'].includes(n), who = own ? { own: n } : { ships: [{ id: 'x', model: n, dummy: n === 'barge', friendly: n === 'salvage' || n === 'sweeper', L: 300, z: 0, heading: 0 }], of: 'x' }, k = long / 72;
   VIEWS['near-' + n] = [1200, 640, { ...who, eye: [long * .36, 5 + 6 * k, 14 + 15 * k], at: [long * .06, 4 + 3 * k, 0], fov: 50, t: 4 }];
   VIEWS['bow-' + n] = [1200, 640, { ...who, eye: [long * .72, 5 + 3 * k, 10 + 14 * k], at: [long * .12, 3 + 3.5 * k, 0], fov: 42, t: 4 }];
   VIEWS['stern-' + n] = [1200, 640, { ...who, eye: [long * -.62, 6 + 8 * k, -10 - 18 * k], at: [long * -.05, 3 + 3.5 * k, 0], fov: 45, t: 4 }];

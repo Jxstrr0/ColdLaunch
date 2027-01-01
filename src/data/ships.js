@@ -57,4 +57,32 @@ export const SHIPS = {
       { x: -29.4, y: 13.2, face: Math.PI, eye: -0.2, node: 'gun_stern' },
     ],
   },
+  // The Western side's big ship, the one the East meets as HULLS.flagship. She carries what the cruiser does, all of it straight up
+  // out of the deck. big: an extra large hatch, for the biggest missile.
+  thornhaven: {
+    side: 'blue',
+    kind: 'Command ship',
+    speed: 15,
+    hull: 12,
+    long: 174,
+    wide: 17.6,
+    stem: 78,
+    mast: 18,
+    view: { ahead: 34, up: 6 },
+    hatches: [
+      ...Array.from({ length: 10 }, (_, i) => ({ x: 48.2 + (i >> 1) * 3.2, z: i % 2 ? 1.45 : -1.45, long: i > 3 })),
+      { x: 44.5, z: -1.75, long: true, big: true },
+      { x: 44.5, z: 1.75, long: true, big: true },
+    ],
+    gun: 'rapid',
+    mounts: [
+      { x: 66, y: 12.6, face: 0, eye: 0.35, node: 'gun_bow' },
+      { x: -75, y: 8.1, face: Math.PI, eye: 0.35, node: 'gun_stern' },
+    ],
+    sams: [
+      { x: -1.2, y: 14.5, face: 0, node: 'sam_fore' },
+      { x: -32, y: 24.2, face: Math.PI, node: 'sam_aft' },
+    ],
+    longsams: [1, 2, 3, 4].map(n => ({ x: n < 3 ? -60.8 : -67.2, y: 6.6, z: n % 2 ? -2.6 : 2.6, node: `lrsam_${n}` })),
+  },
 };
