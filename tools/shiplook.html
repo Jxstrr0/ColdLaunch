@@ -17,8 +17,8 @@ window.LOOK = async ({ weather = 'clearing', t = 3, eye, at, fov = 50, lids = []
 };
 // A target on shore, whole or hit, from eye (metres from it). crude: as the first missiles' camera shows it.
 window.SHORE = async ({ target, hit, weather = 'clearing', eye, at = [0, 6, 0], fov = 50, crude, t = 1, foe }) => {
-  const model = await W.shoreReady && await W.landReady; W.setWeather(weather);
-  const m = makePlace([{ L: 1900, seed: 1, ...target }])[0], [x, , z] = spot(m); W.build([m]); if (hit) m.dead = true, W.wreck(m);
+  let model = await W.shoreReady && await W.landReady; W.setWeather(weather);
+  const m = makePlace([{ L: 1900, seed: 1, ...target }])[0], [x, , z] = spot(m); W.build([m]); model = model && await coast.full(); if (hit) m.dead = true, W.wreck(m);
   c.style.filter = crude ? 'grayscale(1) sepia(.35) contrast(1.25) brightness(1.05)' : '';
   cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(x + eye[0], Math.max(eye[1], land(m, x + eye[0], z + eye[2]) + 3), z + eye[2]); cam.lookAt(x + at[0], at[1], z + at[2]); cam.updateMatrixWorld();
   for (const end = clock + t; clock < end;) { clock += 1 / 15; coast.tick(1 / 15, clock, foe ? [{ x: x + foe[0], y: foe[1], z: z + foe[2] }] : []); fx.tick(1 / 15, clock, [], cam); }
