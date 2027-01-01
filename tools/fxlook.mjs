@@ -1,5 +1,5 @@
 // Pictures of the effects, in the real game's sea and light, as strips of frames.
-// node tools/fxlook.mjs <folder> [scene,scene] [light] [ship]     scenes: launch side hit miss splash flak fly, and late on (ship: cruiser) tube salvo rails cold stop raid sail      needs Playwright
+// node tools/fxlook.mjs <folder> [scene,scene] [light] [ship]     scenes: launch side hit miss splash flak fly, and late on (ship: cruiser) tube salvo rails cold stop raid sail. sight is along the gun, on either      needs Playwright
 // W, H, DPR: screen. TIMES=1,2: only these moments. WIDE: widest a frame may be.
 import fs from 'fs';
 import { openGame } from './page.mjs';
@@ -9,6 +9,7 @@ const { p, close } = await openGame(+process.env.W || 390, +process.env.H || 760
 await p.evaluate(async ([light, ship, dpr, wide]) => {
   const [W, C, M, D, P, S] = await Promise.all(['world/index.js', 'camera.js', 'sim/mission.js', 'data/ships.js', 'data/places.js', 'show.js'].map(f => import('/src/' + f)));
   const { load } = await import('/src/world/fx.js'), { spot, floorAt } = await import('/src/sim/land.js'), { BASIC } = await import('/src/data/weapons.js'), { commission } = await import('/src/sim/ships.js'), story = await import('/campaign/campaign.js'), { heightAt } = W;
+  const { shoot } = await import('/src/film.js');
   Object.assign(window, { W, C, M, load });
   GAME.hold = true;
   await W.setShip(ship);
@@ -28,7 +29,7 @@ await p.evaluate(async ([light, ship, dpr, wide]) => {
         W.shine(...(FX.sun || [at().x, 0, at().z]));
         W.tick(0.003, at(), flights, cam, run, c.height);
         W.prepare(R);
-        R.render(W.scene, cam);
+        shoot(R, W.scene, cam);
         g.drawImage(c, (n % cols) * w, ((n / cols) | 0) * h, w, h);
         log.push(`${stop}s ${JSON.stringify(load(cam))} ${R.info.render.triangles} tris ${R.info.render.calls} draws`); n++;
       }
@@ -118,6 +119,12 @@ const SCENES = {
     const run = FX.late(); FX.sun = null;
     return FX.film({ run, at: () => run.ship, times: [2, 2.6, 3.2, 3.8, 4.4, 5, 5.6, 6.2], each: dt => FX.step(run, dt), look: t => C.offTheBow(t) });
   },
+  // Along the barrels.
+  sight: async () => {
+    const late = kitOf() === 'cruiser', run = late ? FX.late() : FX.start(); FX.sun = null; run.gun.sighting = true;
+    W.tick(1 / 60, run.ship, [], C.cam, run, 700); await new Promise(r => setTimeout(r, 4000));
+    return FX.film({ run, at: () => run.ship, times: [0.5], each: dt => (FX.step(run, dt), (run.gun.sighting = true)), look: () => { const { G, m } = { G: run.gun, m: W.ship.getObjectByName('gun_bow_barrels') }, q = m.getWorldPosition(C.cam.position.clone()), y = G.yaw, c = Math.cos(G.pitch), u = Math.sin(G.pitch), b = 0.7 * c + u; C.cam.position.set(q.x - Math.cos(y) * b, q.y + c - 0.7 * u, q.z - Math.sin(y) * b); C.cam.fov = 55; C.cam.updateProjectionMatrix(); C.cam.lookAt(C.cam.position.x + c * Math.cos(y), C.cam.position.y + u, C.cam.position.z + c * Math.sin(y)); } });
+  },
   // Theirs, hit, then burning.
   raid: async () => {
     const run = FX.late(), m = run.sites[0]; let on = false; FX.sun = [m.L, 0, m.z]; await new Promise(r => setTimeout(r, 2500));
@@ -134,5 +141,6 @@ await p.evaluate(() => {
   };
 });
 if (TIMES) await p.evaluate(t => (FX.only = t), TIMES);
+await p.evaluate(ship => (window.kitOf = () => ship), ship);
 for (const n of which.split(',')) await save(n, SCENES[n]);
 await close();

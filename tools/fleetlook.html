@@ -2,7 +2,7 @@
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js"}}</script>
 <script type="module">
 // A bare page for looking at the cruiser and the target ships in the game's own sea and light. tools/fleetlook.mjs drives it.
-import * as T from 'three'; import * as W from '../src/world/index.js'; import { makePlace } from '../src/sim/land.js'; import { sail } from '../src/sim/ships.js'; import * as harm from '../src/world/damage.js'; import * as D from '../src/sim/damage.js'; import { SHIPS } from '../src/data/ships.js';
+import * as T from 'three'; import * as W from '../src/world/index.js'; import { shoot } from '../src/film.js'; import { makePlace } from '../src/sim/land.js'; import { sail } from '../src/sim/ships.js'; import * as harm from '../src/world/damage.js'; import * as D from '../src/sim/damage.js'; import { SHIPS } from '../src/data/ships.js';
 const R = new T.WebGLRenderer({ canvas: c, antialias: true }); R.shadowMap.enabled = true; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
 R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); const cam = new T.PerspectiveCamera(50, innerWidth / innerHeight, .5, 6000);
 // hits: damage to your own ship, each { x, z, y, big, at: seconds in }. hull: how much she starts with.
@@ -15,7 +15,7 @@ window.LOOK = async ({ ships = [], own = 'boat', dead = [], weather = 'clearing'
   const run = { ship: me, kit: SHIPS[own], hull: hull || SHIPS[own].hull, t: 0, ev: [], fit: [], threats: [], hatches: [], gun: { mounts: [] } }; D.startDamage(run);
   for (let n = 0; n < t * 15; n++) { run.t += dt; for (const h of hits) if (n === Math.round(h.at * 15)) D.hit(run, h.big ? 2 : 1, { ...h }, h.big); D.stepDamage(run, dt); me.x += 11 * run.damage.pace * dt; for (const m of place) sail(m, dt); const m = place.find(m => m.id === of); p = m ? [m.L, m.z] : [me.x, me.z];
     cam.position.set(p[0] + eye[0], eye[1], p[1] + eye[2]); cam.lookAt(p[0] + at[0], at[1], p[1] + at[2]); cam.updateMatrixWorld(); W.tick(dt, me, [], cam); harm.tick(dt, run, n * dt); }
-  W.shine(p[0], 0, p[1]); W.tick(.001, me, [], cam); W.prepare(R); R.render(W.scene, cam); R.render(W.scene, cam);
+  W.shine(p[0], 0, p[1]); W.tick(.001, me, [], cam); W.prepare(R); shoot(R, W.scene, cam); shoot(R, W.scene, cam);
   return { aboard, calls: R.info.render.calls, triangles: R.info.render.triangles, textures: R.info.memory.textures };
 };
 document.title = 'ready';

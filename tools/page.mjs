@@ -9,6 +9,7 @@ const { chromium } = createRequire(import.meta.url)('playwright'),
 // The same limits as the page Kelbo plays on, so anything it would block fails here first. blob: addresses can't be fetched.
 const RULES =
   "default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:";
+// 1000 wide or more is a computer, with a mouse and the grand picture (src/quality.js).
 // front: stay on the title screen. net: a slower connection to pretend to be on. seen: told { url, size, at } as each file arrives. ask: goes after the address, such as ?look=light.
 export async function openGame(w = 390, h = 760, { net, seen, ask = '', front = false } = {}) {
 const srv = http
@@ -22,7 +23,7 @@ const srv = http
 const b = await chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   }),
-  p = await b.newPage({ viewport: { width: +w, height: +h }, hasTouch: true });
+  p = await b.newPage({ viewport: { width: +w, height: +h }, hasTouch: +w < 1000 });
 let errors = 0;
 p.setDefaultTimeout(8000);
 p.on('console', m => m.type() !== 'log' && !/GPU stall|GL Driver/.test(m.text()) && (errors++, console.log(m.type(), m.text().slice(0, 300))));

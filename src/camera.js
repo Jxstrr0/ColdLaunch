@@ -1,7 +1,7 @@
 // The camera and its shots. Each shot places the camera for one frame.
 import * as T from 'three';
 import { floorAt, spot } from './sim/land.js';
-import { from, ship, kit, heightAt, scene, onModel } from './world/index.js';
+import { from, ship, kit, heightAt, scene, onModel, prepare } from './world/index.js';
 import { $, calm, frame } from './ui.js';
 import { onLook } from './quality.js';
 import { searching } from './sim/guidance.js';
@@ -40,6 +40,7 @@ onLook(({ soft, dots }) => {
 // stops for a moment when something is first seen, or when the monitor first comes on.
 const film = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType }); // the same kind as the monitor's
 export function warm(what = scene) {
+  prepare(R); // steel is painted one way with a sky to mirror and another without
   R.compile(what, cam, scene);
   R.setRenderTarget(film);
   R.compile(what, cam, scene);
