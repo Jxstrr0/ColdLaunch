@@ -1,6 +1,6 @@
 // The moment a missile ends, then the card that shows why. If others are still flying, on to the next one instead.
 import { game, go } from '../game.js';
-import { $, sheet, on } from '../ui.js';
+import { $, sheet, on, late } from '../ui.js';
 import { circle } from '../camera.js';
 import { floorAt, spot } from '../sim/land.js';
 import { side } from '../charts.js';
@@ -58,7 +58,7 @@ function why() {
     `${armed(game.run) ? `<button class="con-key" id="refit">${win ? 'Refit' : fix ? `Try the ${fix.name}<small>on the next one</small>` : 'Change the next one'}</button>` : ''}<button class="con-key red" id="bk">Back to the ship</button>`,
   );
   side($('#chart'), f);
-  on('#again', () => import('../reel.js').then(q => q.play(game.run, f, { title: f.why.title })));
+  on('#again', () => late($('#sheet #again'), import('../reel.js'), q => q.play(game.run, f, { title: f.why.title })));
   on('#bk', back || (() => go(bridge)));
   on('#refit', () => go(loadout, fix || true));
 }

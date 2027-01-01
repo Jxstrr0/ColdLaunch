@@ -87,6 +87,15 @@ export function hit(run, n, at, big) {
   return !big && (run.beaten = run.hull <= 1);
 }
 
+// The pumps win back most of a lean, but not all of it.
+const settled = (hits, run) => hits.reduce((a, h) => a + h.side * (h.big ? 2 : 1), 0) * (0.09 / run.kit.hull),
+  leanOf = pump => Math.max(-0.17, Math.min(0.17, pump));
+/** How she looked at t, for a replay: only the marks she had by then, and nothing broken. */
+export function asAt(run, t) {
+  const hits = run.damage.hits.filter(h => h.t <= t);
+  return { damage: { hits, out: [], lean: leanOf(settled(hits, run)), lost: null }, hull: hits.length < run.damage.hits.length ? run.kit.hull : run.hull };
+}
+
 export function stepDamage(run, dt) {
   const D = run.damage,
     ease = (v, to, k) => v + (to - v) * (1 - Math.exp(-k * dt));
@@ -97,10 +106,8 @@ export function stepDamage(run, dt) {
     if (D.lost > GOING && !run.sunk) (run.sunk = run.done = true), run.ev.push({ on: 'end' });
     return;
   }
-  // the pumps win back most of a lean, but not all of it
-  const rest = D.hits.reduce((a, h) => a + h.side * (h.big ? 2 : 1), 0) * (0.09 / run.kit.hull);
-  D.pump = ease(D.pump, rest, 0.03);
-  D.lean = ease(D.lean, Math.max(-0.17, Math.min(0.17, D.pump)), 0.3);
+  D.pump = ease(D.pump, settled(D.hits, run), 0.03);
+  D.lean = ease(D.lean, leanOf(D.pump), 0.3);
   D.pace = ease(D.pace, run.hull / run.kit.hull < BAD ? SLOW : 1, 0.15);
   // A gun matters most while something is coming, unless you have sent them elsewhere.
   if (D.out.length > 1 && !D.out[0].asked && D.out[0].kind !== 'gun' && inbound(run)) {
