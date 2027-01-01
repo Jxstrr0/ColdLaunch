@@ -223,7 +223,7 @@ export function lay(s, x, y, z, back, like, size = 1) {
   const was = t.beads.at(-1),
     tip = { x, y, z, vx: back[0], vy: back[1], vz: back[2], t: 0, size, like, run: t.run, in: t.run / 7, ox: x, oy: y, oz: z };
   t.live = true;
-  t.over = 0;
+  t.idle = t.over = 0;
   if (!was) t.beads.push({ ...tip });
   else {
     const far = Math.hypot(x - was.x, y - was.y, z - was.z),
@@ -332,7 +332,7 @@ export function tick(dt, cam, clock, high) {
     t.list = t.live ? [...t.beads, t.tip] : t.beads;
     t.d = Infinity;
     t.list.forEach((b, i) => d(b) < t.d && ((t.d = d(b)), (t.near = i)));
-    if (dt > 0.0035) t.live = false; // the same moment drawn again, as when the game stands still, keeps its end
+    if ((t.idle += dt) > 0.0035) t.live = false; // the same moment drawn again, as when the game stands still, keeps its end
   }
   trails.sort((a, b) => b.d - a.d);
   n = 0;
