@@ -1,11 +1,14 @@
 // Sails missions through the real screens, one after another, with a decent player's builds. Finds what breaks between
 // them: briefings, refits, the debrief, the act's end. patrol.mjs is the one for balance.
 // node tools/voyage.mjs [from] [to]      add w for the Western side: voyage.mjs w1 w4
+// WATCH=<folder> also watches the best hit of each, and saves pictures of it. SIZE=390x760 is the window for those.
+import fs from 'fs';
 import { openGame } from './page.mjs';
 const [, , a = '1', b = '5'] = process.argv,
   side = a[0] === 'w' ? 'blue' : 'red',
   [from, to] = [a, b].map(n => +n.replace('w', '')),
-  tab = await openGame(),
+  { WATCH, SIZE = '390x760' } = process.env,
+  tab = await openGame(...SIZE.split('x')),
   { p } = tab;
 // Start with everything the story has handed over by then.
 await p.evaluate(async ([at, side]) => {
@@ -17,6 +20,26 @@ await p.evaluate(async ([at, side]) => {
   GAME.save.story.at = at - 1;
   GAME.go(GAME.screens.port);
 }, [from, side]);
+async function watch(name) {
+  fs.mkdirSync(WATCH, { recursive: true });
+  const sites = () => p.evaluate(() => JSON.stringify(GAME.game.run.sites.map(m => [m.id, m.dead, m.hp, m.L, m.z, m.heading, m.slid]))),
+    was = await sites();
+  if (!(await p.$('#watch'))) return console.log('   nothing to watch');
+  await p.click('#watch');
+  await p.waitForSelector('#rl-back');
+  for (let i = 0, left = 3; i < 40 && left; i++) {
+    const again = await p.evaluate(() => {
+      GAME.blind = true;
+      for (let t = 0; t < 1; t += 1 / 30) GAME.frame(1 / 30);
+      return document.querySelector('#rl-next').textContent === 'Again';
+    });
+    if (again && i % 2) left -= 0.5;
+    await tab.draw();
+    await p.screenshot({ path: `${name}-${String(i).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 85 });
+  }
+  await p.click('#rl-back');
+  if (was !== (await sites())) (console.log('   WRONG: the replay left something changed'), (process.exitCode = 1));
+}
 for (let n = from; n <= to; n++) {
   const told = await p.evaluate(async () => {
     const { reach, lineTo } = await import('/src/sim/flight.js'),
@@ -84,11 +107,15 @@ for (let n = from; n <= to; n++) {
       }
     }
     const out = `${title}: ${$('h1').textContent}, hull ${run.hull}, ${run.shots.map(s => s.m.id + ' ' + s.end).join(', ')}, ${Math.round(t)} s, screens ${[...seen].join(' ')}`;
-    tap('#next');
-    step(0.5);
-    return out + `\n   then: ${$('h1').textContent}`;
+    return out;
   });
   console.log(n, told);
+  if (WATCH) await watch(`${WATCH}/${a[0] === 'w' ? 'w' : ''}${n}`);
+  console.log('   then: ' + (await p.evaluate(() => {
+    document.querySelector('#next').click();
+    for (let t = 0; t < 0.5; t += 1 / 30) GAME.frame(1 / 30);
+    return document.querySelector('h1').textContent;
+  })));
 }
 console.log(tab.errors ? tab.errors + ' errors' : 'No errors');
 await tab.close();

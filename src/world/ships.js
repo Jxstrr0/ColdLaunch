@@ -105,6 +105,16 @@ function aim(s, x, z, flights) {
   }
   for (const q of s.guns) q.rotation.y = f ? Math.atan2(z - f.z, f.x - x) + s.m.heading : q.position.x < 0 ? Math.PI : 0;
 }
+/** Put a ship back to how she was at another time. gone: how many seconds after she was finished, or null if she was not. */
+export function rewind(m, gone) {
+  const s = afloat.find(q => q.m === m);
+  if (!s) return;
+  s.age = gone || 0;
+  s.down = Math.min(1, s.age / 25);
+  if (gone !== null) return;
+  for (const q of s.sheets) q.rotation[q.name === 'sheet_5' ? 'z' : 'x'] = 0;
+  if (s.boats) scene.remove(...s.boats), (s.boats = null);
+}
 // Smoke once she is hurt, fire and thick smoke once she is finished, thinning out after a while.
 function burn(s, dt) {
   const { m } = s,

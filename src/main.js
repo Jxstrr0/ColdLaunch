@@ -11,6 +11,7 @@ import { turnNeedles } from './ui/console.js';
 import { inp, thumb, dive, extra } from './input.js';
 import * as show from './show.js';
 import * as radio from './radio.js';
+import { stage } from './stage.js';
 import { frame } from './ui.js';
 import { set, onSet } from './settings.js';
 import { open } from './story.js';
@@ -32,11 +33,14 @@ let t = 0,
   acc = 0,
   last = 0;
 export function tick(dt) {
-  if (game.held) dt = 0; // the menu is up: the same picture, standing still
+  const real = dt,
+    { reel } = stage;
+  if (game.held) dt *= stage.pace; // the menu is up: the same picture, standing still
   t += dt;
-  settle(dt);
+  if (reel) dt = reel.frame(stage.eye ? dt : real); // a replay keeps its own time, unless the camera is out
+  settle(reel ? real : dt);
   const run = game.run;
-  if (run && !game.paused) {
+  if (run && !game.paused && !reel) {
     acc += dt * (game.fast ? 5 : 1);
     while (acc > STEP) {
       stepRun(run, STEP, game.f, thumb());
@@ -48,21 +52,22 @@ export function tick(dt) {
       go(lost); // whatever you were doing
     else if (run.done && screen === bridge) go(debrief);
   }
-  if (!game.held) screen.frame?.(dt);
-  const at = run?.ship || { x: -1500, z: -900, heading: 0.8 };
+  if (!game.held || (dt && !reel)) screen.frame?.(dt);
+  const at = reel?.at() || run?.ship || { x: -1500, z: -900, heading: 0.8 };
   // where the sunlight's shadows fall
   const f = game.f,
     end = f?.end && onTarget(f) ? spot(f.m) : f && [f.x, f.y, f.z];
-  W.shine(...(f ? end : [at.x, 0, at.z]));
+  W.shine(...(reel ? reel.light() : f ? end : [at.x, 0, at.z]));
   W.tick(
-    dt * (screen.name === 'after' ? game.slow || 1 : 1),
+    dt * (screen.name === 'after' && !reel ? game.slow || 1 : 1),
     at,
-    run?.flights || [],
+    reel?.flights() || run?.flights || [],
     cam,
-    run,
+    reel?.run() || run,
     R.domElement.height,
   );
-  screen.camera?.(dt, t);
+  const eye = stage.eye || reel?.camera;
+  eye ? eye(dt) : screen.camera?.(dt, t);
   rattle(dt);
   turnGauges(W.ship.rotation.x, -W.ship.rotation.y, run?.mission.ship || 'boat');
   if (!GAME.blind) draw();
@@ -77,9 +82,11 @@ function rattle(dt) {
   const by = () => ((Math.random() - 0.5) * 5 * k).toFixed(1);
   frame.el.querySelector('#station').style.transform = k ? `translate(${by()}px, ${by()}px)` : '';
 }
+stage.draw = () => tick(0); // the same picture again, for a camera that wants it at another size
 function draw() {
   W.prepare(R);
   shoot(R, W.scene, cam);
+  if (stage.eye || stage.reel) return; // the monitor is switched off
   tv.draw(R, W.scene, () => (W.around(tv.cam), () => W.around(cam)));
 }
 // A new size empties the picture, so fill it again before anyone sees.
@@ -113,6 +120,7 @@ const GAME = (window.GAME = {
 });
 await W.setShip(open(save.story)?.ship || 'boat'); // or a plain one, if she can't load. The rest arrives while you read
 W.ready.then(() => document.documentElement.classList.add('worn')); // chips in the desk's paint: a big picture, so it comes last
+W.ready.then(() => import('./reel.js')); // replays and the camera, which nobody needs yet. Fetched now, so they work with no signal
 go(title);
 const boot = document.querySelector('#boot');
 boot.className = 'up'; // it fades

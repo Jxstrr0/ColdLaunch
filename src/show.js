@@ -11,12 +11,14 @@ import { cam, feel, mix } from './camera.js';
 import { thumb } from './input.js';
 import * as radio from './radio.js';
 import * as teach from './teach.js';
+import * as tape from './tape.js';
 import { hear } from './screens/bridge.js';
 
 const rnd = k => (Math.random() - 0.5) * k,
   loading = new Set(), // hatches with a spare on its way in
   V = new Vector3(),
   seenBy = new Map(); // a launch or a flight -> { m: its missile, ... }
+let star = null; // the missile a replay is about
 export const rollOf = f => seenBy.get(f)?.roll || 0;
 export const meshOf = f => seenBy.get(f)?.m;
 const drop = q => {
@@ -25,6 +27,7 @@ const drop = q => {
 };
 // A new mission: draw its coast and clear the last one's missiles.
 export function open(run) {
+  if (!run.demo) tape.start(run);
   for (const q of [...seenBy.keys()]) drop(q);
   W.build(run.sites, run.mission.moored);
   radio.hush();
@@ -39,7 +42,8 @@ export function frame(run, dt) {
     else if (loading.delete(h)) A.load();
   for (const h of run.hatches) if (h.state !== 'opening') W.hatch(h.i, h.state === 'empty' ? 1 : h.state === 'out' ? 0.12 : 0);
   for (const l of run.launches) if (l.t > 0) lift(run, l, dt);
-  for (const f of run.flights) air(f, dt);
+  tape.sea(run);
+  for (const f of run.flights) air(f, dt, run);
   if (!game.f || game.f.end) A.air(0, 0.1);
   for (const e of run.ev) happen(run, e);
   run.ev.length = 0;
@@ -48,7 +52,7 @@ export function frame(run, dt) {
 }
 
 // The launch: hatch open, cold pop, tip over towards the target, light up, gone.
-function lift(run, l, dt) {
+export function lift(run, l, dt) {
   const t = l.t,
     i = l.h.i;
   let s = seenBy.get(l);
@@ -111,11 +115,18 @@ function lift(run, l, dt) {
   if (go > 0) W.launch.boost(s, ...at(tail), back, big);
 }
 
-// A missile in the air. Only the one you are watching makes noise.
-function air(f, dt) {
+/** From its launch to its flight. Its smoke carries on from where the launch left it. */
+export function handOver(l, f) {
+  const { m, go } = seenBy.get(l);
+  drop(f);
+  seenBy.set(f, { m, roll: 0, gun: 0, tx: go?.tx, ty: go?.ty, tz: go?.tz });
+  seenBy.delete(l);
+}
+// A missile in the air. Only the one you are watching makes noise. run: the mission to write it down in, unless it is a replay.
+export function air(f, dt, run) {
   let s = seenBy.get(f);
   if (!s) seenBy.set(f, (s = { m: W.makeMissile(f.b), roll: 0, gun: 0 }));
-  const mine = f === game.f,
+  const mine = f === (star || game.f),
     cy = Math.cos(f.yaw),
     sy = Math.sin(f.yaw);
   for (const e of f.ev) {
@@ -128,13 +139,14 @@ function air(f, dt) {
     }
     if (e === 'pop') W.flak(...f.popAt, 2.2), mine && A.pop();
   }
-  f.ev.length = 0;
-  s.roll = mix(s.roll, mine && !f.dive ? thumb().x * 0.9 : 0, 5, dt);
-  if (f.guns && f.is.gadget === 'jink') s.roll = mix(s.roll, 1.3 * Math.sign(Math.sin(f.t * 5)), 9, dt); // throwing itself about
+  s.roll = f.roll ?? mix(s.roll, mine && !f.dive ? thumb().x * 0.9 : 0, 5, dt);
+  if (f.roll === undefined && f.guns && f.is.gadget === 'jink') s.roll = mix(s.roll, 1.3 * Math.sign(Math.sin(f.t * 5)), 9, dt); // throwing itself about
   s.m.point(f, s.roll);
   const fire = f.kick > 0 ? 2.2 : f.fuel > 0 ? 1 : 0;
+  if (run) tape.air(run, f, s.roll, fire);
+  f.ev.length = 0;
   s.m.burn(fire);
-  s.m.group.visible = !(mine && game.nose);
+  s.m.group.visible = !(mine && game.nose && !star);
   if (mine) A.air(fire * 0.5, Math.min(1, f.v / 150));
   s.m.glare();
   const c = Math.cos(f.pitch),
@@ -187,12 +199,12 @@ function happen(run, e) {
   if (e.on === 'flying') {
     // hand the missile over from its launch to its flight
     const l = [...seenBy.keys()].find(q => q.h?.i === e.f.hatch && q.from);
-    const go = seenBy.get(l)?.go; // its smoke carries on from where the launch left it
-    if (l) seenBy.set(e.f, { m: seenBy.get(l).m, roll: 0, gun: 0, tx: go?.tx, ty: go?.ty, tz: go?.tz }), seenBy.delete(l);
+    if (l) tape.leave(run, e.f, l);
+    if (l) handOver(l, e.f);
     e.f.eyes = run.sites.filter(m => m.radar && !m.dead); // for the side view afterwards
     if (!run.demo) save.flown++;
   }
-  if (e.on === 'target-hit' || e.on === 'miss' || e.on === 'hurt') ended(e.f);
+  if (e.on === 'target-hit' || e.on === 'miss' || e.on === 'hurt') ended(e.f, run);
   if (e.on === 'splash' || e.on === 'shiphit') {
     const s = run.ship;
     A.far(e.target && { x: e.target.L, z: spot(e.target)[2] });
@@ -224,10 +236,15 @@ function happen(run, e) {
 }
 
 // A missile's last moment, wherever you are looking.
-function ended(f) {
+function ended(f, run) {
+  tape.end(run, f);
+  bang(f, f === game.f);
+  f.taught = award(save.lab, f.m.id, f.end);
+  keep();
+}
+/** What that looks and sounds like. mine: you are watching it. */
+export function bang(f, mine) {
   const s = seenBy.get(f),
-    m = s.m,
-    mine = f === game.f,
     [x, y, z] = spot(f.m);
   s.m.burn(0);
   if (f.end === 'hit' || f.end === 'hurt' || f.end === 'fooled') {
@@ -251,8 +268,12 @@ function ended(f) {
   }
   if (mine && navigator.vibrate) navigator.vibrate(f.end === 'hit' ? [60, 40, 160] : 80);
   if (!f.bounce || !mine) drop(f);
-  f.taught = award(save.lab, f.m.id, f.end);
-  keep();
+}
+// A replay borrows the same missiles and the same bangs. star is the one it is about, and the real ones wait out of sight.
+export function stand(f) {
+  if (!star && f) for (const s of seenBy.values()) (s.was = s.m.group.visible), (s.m.group.visible = false);
+  if (!f) for (const [q, s] of seenBy) s.was === undefined ? drop(q) : ((s.m.group.visible = s.was), delete s.was);
+  star = f;
 }
 // A missile that bounced off tumbles away while you watch.
 export function tumble(f, dt, floor) {

@@ -75,6 +75,7 @@ export const flash = (x, y, z, w, life, c = '#ffc070', power = 3) => sparks.push
 export function spark(x, y, z, v, life, w = 0.12, c = '#ff9a3c', power = 2.4) {
   if (sparks.length < 260) sparks.push({ x, y, z, vx: v[0], vy: v[1], vz: v[2], w, life, t: 0, c, power });
 }
+export const clear = () => void (sparks.length = 0);
 export function tick(dt, cam, high) {
   material.uniforms.px.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (high || 800);
   for (let i = sparks.length; i--; ) {

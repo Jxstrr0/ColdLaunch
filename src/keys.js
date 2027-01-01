@@ -9,8 +9,10 @@ for (const [key, id] of Object.entries(STATIONS)) {
   const tab = frame.el.querySelector(`[data-tab="${id}"]`);
   if (tab) tab.dataset.key = key.toUpperCase();
 }
+const photo = { click: () => import('./photo.js').then(q => q.openPhoto()) };
 function press(key) {
-  if (game.held) return /^(Escape|Enter)$/.test(key) && find('#menu .keys .red');
+  if (game.held) return (key === 'Escape' && find('#menu .keys .back')) || (/^(Escape|Enter)$/.test(key) && find('#menu .keys .red'));
+  if (key === 'p' && screen.name !== 'title') return photo;
   if (screen.name === 'title' && key === 'Escape') return !find('#t-set') && (find('#t-stay, #t-back') || find('#sheet .keys .red')); // always the way back
   if (key === 'Enter') return find('#plan .red') || (!find('#plan > *') && find('#sheet .keys .red'));
   if (key === 'Escape') return find('#ch-back, #rs-close') || find('#pause');

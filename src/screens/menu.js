@@ -49,13 +49,14 @@ function first() {
     early = out && screen.desk && !run.mission.hold && run.home === null && run.damage.lost === null; // she could turn for home now, done or not
   const box = frame.menu(
     `<div class="body"><h1 class="con-plate">Paused</h1>${out ? orders(run) : ''}
-      <div class="row"><button class="con-key" id="mn-set">Settings</button><button class="con-key" id="mn-how">How to play</button></div>
+      <div class="row"><button class="con-key" id="mn-set">Settings</button><button class="con-key" id="mn-photo">Photo mode</button><button class="con-key" id="mn-how">How to play</button></div>
       <div class="row">${out ? '<button class="con-key" id="mn-again">Start again<small>From the briefing</small></button>' : ''}${early ? '<button class="con-key" id="mn-home">Head home<small>As things stand</small></button>' : ''}<button class="con-key" id="mn-title">Title screen<small>${out ? 'Gives up this patrol' : 'Your story is saved'}</small></button></div></div>
     <div class="keys"><button class="con-key red" id="mn-on">Carry on</button></div>`,
   );
   box.firstChild.after(gauges);
   on('#mn-on', close, box);
   on('#mn-set', () => settings(frame.menu(' '), first), box);
+  on('#mn-photo', () => import('../photo.js').then(q => q.openPhoto(first)), box);
   on('#mn-how', () => on('#mn-back', first, frame.menu(`<div class="body">${howTo()}</div><div class="keys"><button class="con-key red" id="mn-back">Back</button></div>`)), box);
   const leave = to => () => (close(), frame.plan(false), $('#plan').replaceChildren(), go(to)),
     ask = '<b>Give up this patrol?</b><small>Press again</small>';
