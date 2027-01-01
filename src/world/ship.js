@@ -8,6 +8,7 @@ import { SHIPS } from '../data/ships.js';
 import { heightAt, ride, wake } from './sea.js';
 import { span } from './sky.js';
 import { emit } from './smoke.js';
+import { spray } from './lens.js';
 import { loader } from './models.js';
 import { marks } from './scars.js';
 import { shipPaint } from './paint.js';
@@ -107,6 +108,7 @@ export function place({ x, z, heading }, moved, clock) {
   if (dip > 1.1 && dipped <= 1.1 && moved > 0 && hurt.down < 0.4) {
     // the harder she falls into it, the higher it goes
     const hard = Math.min(1.5, 0.75 + (dip - dipped) / Math.max(0.02, moved) / 5) * Math.sqrt(big);
+    spray(V.x, V.z, 0.7 * hard, 100 + 30 * big);
     // it starts at the stem and runs aft, lower as it goes, and each side breaks in its own way
     for (const k of [-1, 1])
       for (let i = 0; i < 7; i++) {

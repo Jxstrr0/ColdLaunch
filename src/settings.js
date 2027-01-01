@@ -6,6 +6,7 @@
 //   set.flip               pull back to climb, like an aircraft
 //   set.shake              0 to 1: how much a bang shakes the picture and the desk
 //   set.tilt               the picture leans when a missile banks or the ship rolls
+//   set.lens               rain and spray gather on the camera
 //   set.bright             0.6 to 1.67: how bright the picture is
 //   set.look               auto, save, full or grand: see quality.js
 //   set.fps                show how many pictures a second you are getting
@@ -17,7 +18,7 @@ export const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion:reduce)')
 export const set = {
   all: 1, voices: 1, sound: 1, sea: 1,
   steer: 1, aim: 1, flip: false,
-  shake: calm ? 0 : 1, tilt: !calm, bright: 1, look: 'auto', fps: false,
+  shake: calm ? 0 : 1, tilt: !calm, lens: true, bright: 1, look: 'auto', fps: false,
   words: true, big: false, awake: true,
 }; // prettier-ignore
 const usual = { ...set };
