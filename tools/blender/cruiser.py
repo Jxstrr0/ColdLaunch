@@ -141,7 +141,11 @@ def build():
                 b.tube('tube', a, e, r, n=20, caps='a' if fires else True)
                 for q in (.06, .3, .54, .78, .96):
                     p = (x + l * q * c, y0 + l * q * k, zz)
-                    b.tube('steel', p, (p[0] + .34 * c, p[1] + .34 * k, zz), r * 1.1, n=20)
+                    o = (p[0] + .34 * c, p[1] + .34 * k, zz)
+                    b.tube('steel', p, o, r * 1.1, n=20, caps=not fires)
+                    if fires:  # a hoop you can see through: just its two edges
+                        b.tube('steel', (p[0] - .02 * c, p[1] - .02 * k, zz), p, r * .99, r * 1.1, n=20, caps=False)
+                        b.tube('steel', o, (o[0] + .02 * c, o[1] + .02 * k, zz), r * 1.1, r * .99, n=20, caps=False)
                 b.ball('tube', *a, r * .96, n=20)
                 if fires:
                     s.point(f'hatch_{10 if z < 0 else 11}', e)
