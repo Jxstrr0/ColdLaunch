@@ -26,7 +26,7 @@ function lean() {
   }
   return body(`<g stroke="#ebe3cb">${scale.replace(/<text/g, '<text stroke="none"')}</g>
     <text x="60" y="38" font-size="14">Roll</text>
-    <g class="turns"><path d="M58.6 60L61.4 60L61.4 72L60 100L58.6 72Z" fill="#ff8a3a"/><circle cx="60" cy="78" r="5.5" fill="#ff8a3a"/></g>
+    <g class="turns"><path d="M58.6 60L61.4 60L61.4 72L60 100L58.6 72Z" fill="var(--needle)"/><circle cx="60" cy="78" r="5.5" fill="var(--needle)"/></g>
     <circle cx="60" cy="60" r="6" fill="#2d2c29" stroke="#55534c"/>`);
 }
 // The card floats, so north stays north, and the ship's bow is always the mark at the top.
@@ -40,12 +40,12 @@ function compass() {
       '60 27',
       letter ? 17 : 11,
       letter || d / 10,
-      `transform="rotate(${d} 60 60)"${d ? '' : ' fill="#ffb44d"'}`,
+      `transform="rotate(${d} 60 60)"${d ? '' : ' fill="var(--wire)"'}`,
     );
   }
   return body(`<g class="turns" stroke="#ebe3cb">${card.replace(/<text/g, '<text stroke="none"')}
       <path d="M60 38L66 60L60 82L54 60Z" fill="none" stroke-width="1.5"/><path d="M60 38L66 60L54 60Z" fill="#d8452b" stroke="none"/></g>
-    <path d="M60 14L55 3L65 3Z" fill="#ffb44d"/>`);
+    <path d="M60 14L55 3L65 3Z" fill="var(--wire)"/>`);
 }
 
 export function makeGauges() {

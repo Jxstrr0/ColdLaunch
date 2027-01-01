@@ -1,10 +1,11 @@
-// The Blender missiles: assets/models/kolun.glb, verstak.glb and zhernov.glb, made by tools/blender/missiles.py.
+// The Blender missiles: assets/models/kolun.glb, verstak.glb and zhernov.glb, made by tools/blender/missiles.py, and the
+// Western drover.glb, tollgate.glb and kingbolt.glb, made by missiles_west.py.
 // Each file holds every part you can pick, as a node named "slot.id". dress() takes the ones a build uses.
 import * as T from 'three';
 import { loader } from './models.js';
-import { BASIC } from '../data/weapons.js';
+import { BASIC, basic, kit, sideOf } from '../data/weapons.js';
 
-const FILES = { rubanok: 'kolun', topolka: 'verstak', kochan: 'zhernov' },
+const FILES = { rubanok: 'kolun', topolka: 'verstak', kochan: 'zhernov', drover: 'drover', tollgate: 'tollgate', kingbolt: 'kingbolt' },
   models = {},
   asked = {};
 
@@ -28,10 +29,11 @@ export const loadMissile = (frame = BASIC.frame) =>
 // The parts a build uses, or null until its model has loaded: { parts, tail, fins }. Shapes and paint are shared, so
 // never dispose of them. fins are the pieces that fold: { o, axis, angle }.
 export function dress(build) {
-  const b = { ...BASIC, ...build },
+  const side = sideOf(build),
+    b = { ...basic(side), ...build },
     model = models[b.frame];
   if (!model) return null;
-  const motor = (model['motor.' + b.motor] || model['motor.std']).userData,
+  const motor = (model['motor.' + b.motor] || model['motor.' + kit(side).motor[0].id]).userData,
     parts = [],
     fins = [];
   for (const name of ['base', ...Object.keys(b).map(slot => slot + '.' + b[slot])]) {

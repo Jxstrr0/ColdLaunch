@@ -44,11 +44,13 @@ Changing only the paint? Skip `bake.py`. `look.py` makes quick pictures without 
     pip install pillow numpy                         # besides bpy
     $B tools/blender/missiles.py                     # Kolun, Verstak and Zhernov (about three minutes each)
     $B tools/blender/missiles.py kolun 512           # one, small and rough, to try something (half a minute)
+    $B tools/blender/missiles_west.py                # the Western Drover, Tollgate and Kingbolt, same options
     node tools/missilelook.mjs /tmp/look kolun       # four builds side by side, as the game draws them
 
 One script does shape, paint and export. Each `.glb` holds every part you can pick, as a node named `slot.id` after the ids in
 `src/data/weapons.js`, and `src/world/missile-model.js` shows the ones a build uses. A new part needs a node here to be seen.
-Outside shape and paint only. The body has to clear a 2 m hatch with its fins folded.
+Outside shape and paint only. The body has to clear a 2 m hatch with its fins folded. Kingbolt is for the 2.6 m hatches.
+Run `squeeze.py` on the files afterwards.
 
 ## The barrels you look along
 

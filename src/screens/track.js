@@ -1,15 +1,13 @@
-// The tracking station: the whole fight on one amber plot. Your missiles on their way, what is coming back, and how far the
+// The tracking station: the whole fight on one plot. Your missiles on their way, what is coming back, and how far the
 // coast can see. With missiles that fly themselves, this is where you follow them; the camera only shows the last seconds.
 import { spot } from '../sim/land.js';
 import { heard } from '../sim/mission.js';
 import { radarOut } from '../sim/damage.js';
 import { doing } from './guide.js';
-import { paintLand, squares } from '../ui/glass.js';
+import { paintLand, squares, mark, labels } from '../ui/glass.js';
+import { INK, inkOf } from '../ui/ink.js';
 
-const AMBER = '#ffb44d',
-  RED = '#ff6a45',
-  MINE = '#fff1d0',
-  TRAIL = 40, // how many old positions a missile keeps, one a second
+const TRAIL = 40, // how many old positions a missile keeps, one a second
   ROWS = 5;
 const warn = /Chased|Under fire|No link|Drifting/;
 
@@ -79,7 +77,7 @@ export function trackStation(el, run, act) {
       g.setLineDash([]);
     };
     // the captain's route, still to come
-    g.strokeStyle = '#ffb44d66';
+    g.strokeStyle = INK.lit + '66';
     g.lineWidth = 1.5;
     g.setLineDash([2, 5]);
     g.beginPath();
@@ -92,11 +90,11 @@ export function trackStation(el, run, act) {
       const p = told(m),
         x = X(p),
         y = Y(p);
-      g.strokeStyle = '#ff6a4599';
+      g.strokeStyle = INK.foe + '99';
       g.lineWidth = 1.2;
       if (m.radar && !m.dead && heard(run, m)) ring(p, m.radar.r, [6, 5]);
       g.lineWidth = 2;
-      g.strokeStyle = g.fillStyle = m.dead ? '#a9762f' : AMBER;
+      g.strokeStyle = g.fillStyle = m.dead ? INK.dead : inkOf(m);
       g.beginPath();
       if (m.dead)
         (g.moveTo(x - 5, y - 5),
@@ -106,6 +104,10 @@ export function trackStation(el, run, act) {
           g.stroke());
       else (g.rect(x - 4.5, y - 4.5, 9, 9), g.fill());
     }
+    // what the network calls them, clear of every mark
+    const up = run.sites.filter(m => !m.hidden && !m.dead),
+      taken = [run.ship, ...run.flights, ...up.map(told)].map(p => mark(X(p), Y(p), 6));
+    labels(g, taken, up.map(m => [m, X(told(m)), Y(told(m))]), W, H);
     // missiles: a trail and an arrowhead, ringed if you are watching it
     const arrow = (x, y, a, s, col) => {
       g.save();
@@ -120,15 +122,15 @@ export function trackStation(el, run, act) {
       g.restore();
     };
     for (const f of run.flights) {
-      g.strokeStyle = '#fff1d088';
+      g.strokeStyle = INK.mine + '88';
       g.lineWidth = 1.5;
       g.beginPath();
       for (const p of trails.get(f) || []) g.lineTo(X(p), Y(p));
       g.lineTo(X(f), Y(f));
       g.stroke();
-      arrow(X(f), Y(f), f.yaw, 7, MINE);
+      arrow(X(f), Y(f), f.yaw, 7, INK.mine);
       if (f !== chosen) continue;
-      g.strokeStyle = MINE;
+      g.strokeStyle = INK.mine;
       g.beginPath();
       g.arc(X(f), Y(f), 11, 0, 7);
       g.stroke();
@@ -136,11 +138,11 @@ export function trackStation(el, run, act) {
     // With the radar hit, you still hear from your own missiles, but nothing else.
     if (radarOut(run))
       for (let i = 0; i < 260; i++) {
-        g.fillStyle = `rgba(255,190,100,${Math.random() * 0.6})`;
+        g.fillStyle = `rgba(${INK.spark},${Math.random() * 0.6})`;
         g.fillRect(Math.random() * W, Math.random() * H, 2, 2);
       }
-    else for (const q of run.threats) arrow(X(q), Y(q), Math.atan2(q.vz, q.vx), 8, RED);
-    arrow(X(run.ship), Y(run.ship), run.ship.heading, 9, '#9fe0cf');
+    else for (const q of run.threats) arrow(X(q), Y(q), Math.atan2(q.vz, q.vx), 8, INK.foe);
+    arrow(X(run.ship), Y(run.ship), run.ship.heading, 9, INK.own);
     map.setAttribute(
       'aria-label',
       `Plot: ${radarOut(run) ? 'the radar is out. ' : ''}${run.flights.length} of your missiles in the air, ${run.threats.length} coming at the ship`,

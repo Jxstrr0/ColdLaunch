@@ -3,6 +3,7 @@ import * as T from 'three';
 import { scene, mesh, box, cyl, std, dark, red, pale } from './kit.js';
 import { dress, loadMissile } from './missile-model.js';
 import { makeFlame } from './flame.js';
+import { PARTS, kit, sideOf } from '../data/weapons.js';
 const white = std('#e4e3d6', { flatShading: false, roughness: 0.45 }),
   steel = std('#8a9691'),
   iron = std('#4b5453'),
@@ -13,6 +14,12 @@ const white = std('#e4e3d6', { flatShading: false, roughness: 0.45 }),
   glass = std('#7fd0c4', { roughness: 0.05 }),
   hull = std('#8f9a96', { flatShading: false, roughness: 0.5 }),
   olive = std('#5e6b4a');
+
+// The Eastern build nearest to this one: each part's place in its list says what it is for. Only for the plain shapes.
+const plain = b => {
+  const K = kit(sideOf(b));
+  return K === PARTS ? b : Object.fromEntries(Object.keys(b).map(s => [s, PARTS[s]?.[K[s].findIndex(p => p.id === b[s])]?.id]));
+};
 
 // Makes one missile: { group, tail, shape(build), fold(k), burn(k), glare(), point(flight, roll), remove() }.
 // It wears the Blender model. The plain shapes below stand in until that has loaded, or for good if it can't.
@@ -48,6 +55,7 @@ export function makeMissile(build) {
       return m.fold(folded);
     }
     loadMissile(b.frame).then(ok => ok && worn === b && (shape(b), m.burn(lit)));
+    b = plain(b);
     if (b.frame === 'topolka' || b.frame === 'kochan') return bigger(b);
     const long = b.motor === 'long',
       R = b.head === 'heavy' ? 1 : 0.78,

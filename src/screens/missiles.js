@@ -8,13 +8,14 @@ import { WAYS, planFor } from '../sim/guidance.js';
 import { part, faults, stageOf } from '../data/weapons.js';
 import { game } from '../game.js';
 import { on, km } from '../ui.js';
+import { called, sources } from '../ui/ink.js';
 
 const WORD = { opening: 'Away', empty: 'Gone' };
 // The foredeck seen from above. more: how much further forward the bow is on a longer ship.
 const deck = (
   more = 0,
 ) => `<svg class="deck" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
-  <path d="M0 3H${128 + more}C${160 + more * 0.6} 5 ${186 + more * 0.2} 26 199 50C${186 + more * 0.2} 74 ${160 + more * 0.6} 95 ${128 + more} 97H0Z" fill="#26302f"/><path d="M0 7H${127 + more}C${157 + more * 0.6} 9 ${181 + more * 0.2} 28 193 50C${181 + more * 0.2} 72 ${157 + more * 0.6} 91 ${127 + more} 93H0Z" fill="#7c3f2e"/>
+  <path d="M0 3H${128 + more}C${160 + more * 0.6} 5 ${186 + more * 0.2} 26 199 50C${186 + more * 0.2} 74 ${160 + more * 0.6} 95 ${128 + more} 97H0Z" fill="#26302f"/><path d="M0 7H${127 + more}C${157 + more * 0.6} 9 ${181 + more * 0.2} 28 193 50C${181 + more * 0.2} 72 ${157 + more * 0.6} 91 ${127 + more} 93H0Z" fill="var(--deck, #7c3f2e)"/>
   <path d="M0 13H${124 + more}M0 87H${124 + more}" stroke="#0003" stroke-width="1.5" fill="none"/><ellipse cx="${166 + more * 0.45}" cy="50" rx="${more ? 6 : 9}" ry="9" fill="#93a1a0" stroke="#26302f" stroke-width="2"/><path d="M${171 + more * 0.35} 47H188M${171 + more * 0.35} 53H188" stroke="#26302f" stroke-width="2.5"/></svg>`;
 
 // The hatches as keys, each where it really is on the deck. look(h) says how one stands: { on, off, kind, word }.
@@ -71,7 +72,7 @@ export function missileStation(el, run, act) {
   function list() {
     sites = known(run);
     $('.ms-targets').innerHTML = sites
-      .map(m => `<button class="con-key" data-t="${m.id}"><b></b><small></small></button>`)
+      .map(m => `<button class="con-key" data-t="${m.id}"><b></b><i class="net" hidden></i><small></small></button>`)
       .join('');
     targets = [...$('.ms-targets').children];
     on('.ms-targets [data-t]', d => ((game.target = sites.find(m => m.id === d.t)), draw()), el);
@@ -80,10 +81,18 @@ export function missileStation(el, run, act) {
   function next() {
     const was = run.hatches[game.hatch],
       left = run.hatches.filter(h => h.state === 'ready'),
-      h = left.find(h => !!h.long === !!was.long) || left[0];
+      h = left.find(h => !!h.long === !!was.long && !!h.big === !!was.big) || left.find(h => !!h.long === !!was.long) || left[0];
     if (h) game.hatch = h.i;
   }
   const put = (e, key, v) => e[key] !== v && (e[key] = v);
+  // What the ship's network calls a contact. Ships without one leave it out.
+  const net = (e, m) => {
+    const says = m ? called(m) : '';
+    put(e, 'hidden', !says);
+    put(e, 'textContent', says);
+    if (e.dataset.says !== says) e.dataset.says = says;
+    put(e, 'title', m ? sources(m) : '');
+  };
   let scale = 0,
     needle = null;
   function draw() {
@@ -97,6 +106,7 @@ export function missileStation(el, run, act) {
     targets.forEach((b, i) => {
       const s = sites[i];
       put(b.firstChild, 'textContent', s.name);
+      net(b.children[1], s.dead ? null : s);
       put(b.lastChild, 'textContent', s.dead ? 'Destroyed' : km(range(run, s)) + (s.must || run.mission.hold ? '' : ', extra'));
       put(
         b,
@@ -110,7 +120,7 @@ export function missileStation(el, run, act) {
       const q = run.hatches[b.dataset.h];
       const o = q.state === 'out' && broken(q.i),
         crew = o && o === run.damage.out[0]; // the repair crew is there now
-      put(b, 'className', o ? 'out' + (crew ? ' crew' : '') : q.state !== 'ready' ? q.state : (q.long ? 'long' : '') + (q === h ? ' on' : ''));
+      put(b, 'className', o ? 'out' + (crew ? ' crew' : '') : q.state !== 'ready' ? q.state : (q.big ? 'long big' : q.long ? 'long' : '') + (q === h ? ' on' : ''));
       put(
         b.lastChild,
         'textContent',

@@ -3,12 +3,13 @@ import * as A from '../audio.js';
 import { calm } from '../settings.js';
 
 // Paint the steel: a fine hammered texture, a few scratches, and chips down to the red primer. The picture repeats.
-// era: 1 for an old desk, 2 for one fresh from the yard, 3 for the newest. Later ones have been knocked about less.
-export function paint(era = 1) {
+// era: 1 for an old desk, 2 for one fresh from the yard, 3 for the newest. Later ones have been knocked about less. side: whose.
+export function paint(era = 1, side = 'red') {
   const N = 512,
     c = document.createElement('canvas'),
     g = c.getContext('2d');
   c.width = c.height = N;
+  const west = side === 'blue'; // chips go through grey primer to bare metal
   let sd = 11;
   const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   // Draw something at a random spot, and again on the far side, so the edges join up.
@@ -52,9 +53,9 @@ export function paint(era = 1) {
       g.fill();
     };
     wrapped(() => {
-      blob(1.25, '#a9bfb8aa');
-      blob(1, '#7c3f2e');
-      blob(0.5, '#5a2c20');
+      blob(1.25, west ? '#b9c6cfaa' : '#a9bfb8aa');
+      blob(1, west ? '#4a5157' : '#7c3f2e');
+      blob(0.5, west ? '#a7adaf' : '#5a2c20');
     });
   }
   document.documentElement.style.setProperty('--paint-tile', `url(${c.toDataURL()})`);
@@ -90,11 +91,11 @@ export function dial(host, { label, unit = '', max, big = max / 4, red, quick = 
     lamps = deg => (deg <= -125 ? '' : `M${spot(-125, 45)}A45 45 0 ${deg > 55 ? 1 : 0} 1 ${spot(deg, 45)}`);
   host.innerHTML = `<svg class="con-dial" viewBox="0 0 120 120" role="img">
     <circle cx="60" cy="60" r="59" fill="#141c1b"/><circle cx="60" cy="60" r="56.5" fill="#8b9691"/><circle cx="60" cy="60" r="54" fill="#151412"/>
-    <g class="lamps" fill="none" stroke-width="7" stroke-dasharray="3 0.927"><path d="${lamps(125)}" stroke="#ffb44d26"/><path class="lit" stroke="#ffb44d"/></g>
+    <g class="lamps" fill="none" stroke-width="7" stroke-dasharray="3 0.927"><path d="${lamps(125)}" stroke="var(--wire)" opacity=".15"/><path class="lit" stroke="var(--wire)"/></g>
     <g class="face" fill="none" stroke="#ebe3cb">${face.replace(/<text/g, '<text fill="#ebe3cb" stroke="none" text-anchor="middle" font-family="Oswald,Arial Narrow,Arial" font-weight="600"')}<path class="zone" d="${zone ? arc(zone) : ''}" stroke="#d8452b" stroke-width="4.5"/></g>
     <g class="what" fill="#ebe3cb" text-anchor="middle" font-family="PT Sans,Arial"><text x="60" y="109" font-size="10.5" font-weight="700">${label}</text></g>
-    <text class="read" x="60" y="98" font-size="18" fill="#ffb44d" text-anchor="middle" font-family="Oswald,Arial Narrow,Arial" font-weight="600"></text>
-    <g class="needle"><path d="M58.6 72L60 19L62.4 72Z" fill="#000" opacity=".45" transform="translate(1.6 2.2)"/><path d="M57.8 70L59 17L61 17L62.2 70Z" fill="#ff8a3a"/><circle cx="60" cy="60" r="7" fill="#2d2c29" stroke="#55534c"/></g>
+    <text class="read" x="60" y="98" font-size="18" fill="var(--wire)" text-anchor="middle" font-family="Oswald,Arial Narrow,Arial" font-weight="600"></text>
+    <g class="needle"><path d="M58.6 72L60 19L62.4 72Z" fill="#000" opacity=".45" transform="translate(1.6 2.2)"/><path d="M57.8 70L59 17L61 17L62.2 70Z" fill="var(--needle)"/><circle cx="60" cy="60" r="7" fill="#2d2c29" stroke="#55534c"/></g>
     <path d="M20 38A46 46 0 0 1 84 18A60 60 0 0 0 20 38Z" fill="#fff" opacity=".09"/></svg>`;
   const svg = host.firstChild,
     needle = svg.querySelector('.needle'),

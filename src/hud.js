@@ -3,9 +3,9 @@ import * as T from 'three';
 import { $, km, frame } from './ui.js';
 import { game, save } from './game.js';
 import { cam } from './camera.js';
-import { part } from './data/weapons.js';
+import { is } from './data/weapons.js';
 import { floorAt, spot } from './sim/land.js';
-import { guess, lineTo } from './sim/flight.js';
+import { guess, knows, lineTo } from './sim/flight.js';
 
 frame.over.insertAdjacentHTML(
   'beforeend',
@@ -28,6 +28,11 @@ const EYES = {
     look: 'grayscale(1) invert(1) sepia(.75) saturate(1.7) contrast(1.35) brightness(.92)',
   },
   match: { grain: 0, look: 'saturate(.65) contrast(1.15)' },
+  // The Western ones are white where the Eastern ones are brown.
+  tube: { grain: 0.22, look: 'grayscale(1) contrast(1.5) brightness(1.08) blur(.8px)' },
+  zoom: { grain: 0.03, look: 'grayscale(1) contrast(1.4) brightness(1.06)' },
+  ear: { grain: 0.14, look: 'grayscale(1) contrast(1.15) brightness(.72)' }, // it listens: the picture is only there for you
+  scene: { grain: 0, look: 'grayscale(.7) contrast(1.3) brightness(1.04)' },
 };
 let eye = null;
 // Outside view or sensor view. f: the missile you are looking from, if any.
@@ -37,12 +42,12 @@ export function eyes(f) {
   $('#fly').className = f ? (nose ? 'show nose' : 'show') : '';
   if (!f) say('');
   eye = nose ? EYES[f.b.eye] || EYES.sharp : null;
-  $('#fly').classList.toggle('crude', nose && f.b.eye === 'old');
+  $('#fly').classList.toggle('crude', nose && is('eye', f.b.eye) === 'old');
   $('#grain').style.opacity = eye ? eye.grain : 0;
   frame.canvas.style.filter = eye ? eye.look : '';
 }
 export function tick(f) {
-  const clear = part('eye', f.b.eye).clear,
+  const clear = knows(f),
     { w, h } = frame.size(),
     L = lineTo(f);
   P.set(...guess(f)).project(cam);
@@ -69,7 +74,8 @@ export function tick(f) {
   if (eye) $('#grain').style.opacity = f.cut ? 0.65 : eye.grain; // too far away, or jammed
   if (eye)
     $('#grain').style.backgroundPosition = `${(Math.random() * 220) | 0}px ${(Math.random() * 220) | 0}px`;
-  if (f.stall) say('Too slow, falling', 'hot');
+  if (f.mute > 0) say('Noise on. They have lost it.');
+  else if (f.stall) say('Too slow, falling', 'hot');
   else if (f.guns) say('Guns!', 'hot');
   else if (f.inc.some(i => !i.fooled)) say('Missile coming', 'hot');
   else if (game.struck > 0) say('The ship is hit', 'hot');

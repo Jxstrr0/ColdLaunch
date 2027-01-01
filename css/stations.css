@@ -12,7 +12,7 @@
 .ms-targets .down { text-decoration: line-through; }
 /* A small lamp on each target key: lit when the chosen missile can get there. */
 .ms-targets small::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: #4b4038; box-shadow: 0 0 0 1.5px #1d1b18; }
-.ms-targets .near small::before { background: #ff9d2e; box-shadow: 0 0 0 1.5px #1d1b18, 0 0 7px 1px #ff9d2e; }
+.ms-targets .near small::before { background: var(--near); box-shadow: 0 0 0 1.5px #1d1b18, 0 0 7px 1px var(--near); }
 
 .ms-mid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 11px; align-items: center; min-height: 0; }
 .ms-mid .range { height: 100%; aspect-ratio: 1; max-height: 160px; min-height: 0; display: grid; align-items: center; }
@@ -51,9 +51,9 @@
 }
 .ms-hatches button:active:not(:disabled)::before { translate: 0 2px; }
 .ms-hatches small { display: block; white-space: nowrap; margin-top: 3px; font: 700 13px/1 'PT Sans', Arial, sans-serif; letter-spacing: -0.02em; }
-.ms-hatches .long { --lid: #b84f38; color: #fff; }
-.ms-hatches .on { color: var(--ink); box-shadow: 0 0 0 2px #14100e, 0 0 14px 3px #ffb44db0; }
-.ms-hatches .on::before { background: radial-gradient(ellipse at 50% 40%, #ffe9b8, var(--amber) 80%); box-shadow: inset 0 2px 3px #7a4300aa; }
+.ms-hatches .long { --lid: var(--lid-long, #b84f38); color: #fff; }
+.ms-hatches .on { color: var(--ink); box-shadow: 0 0 0 2px #14100e, 0 0 14px 3px rgb(var(--glow) / 0.69); }
+.ms-hatches .on::before { background: radial-gradient(ellipse at 50% 40%, var(--lit-hi), var(--amber) 80%); box-shadow: inset 0 2px 3px rgb(var(--press) / 0.67); }
 /* A bigger ship has more hatches, so the keys run further aft and leave the range to the dial. */
 .ms-hatches.many { inset: 9% 16% 9% 1%; gap: 8px 5px; }
 .ms-mid:has(.many) { grid-template-columns: minmax(0, 1fr) 104px; }
@@ -63,7 +63,7 @@
 /* Fired: the lid is thrown right back, and stays there. */
 .ms-hatches .opening, .ms-hatches .empty { color: #b8ab94; cursor: default; }
 .ms-hatches .opening::before, .ms-hatches .empty::before { transform: rotateX(99deg); }
-.ms-hatches .opening { background: radial-gradient(ellipse at 50% 60%, #ffcf7a, #b5480f 55%, #140a05); color: #fff; }
+.ms-hatches .opening { background: radial-gradient(ellipse at 50% 60%, var(--cue), #b5480f 55%, #140a05); color: #fff; }
 .ms-hatches .loading::before { filter: brightness(0.6); }
 
 /* Hit: the lid is scorched, crossed out and stuck. An amber edge means the repair crew is at it. */
@@ -142,7 +142,7 @@
 #guide .gd-chips { display: none; }
 #guide .gd-take { right: 13px; bottom: 52px; }
 #guide .gd-take { zoom: var(--big, 1); }
-#ask .gd-ask { position: static; max-width: none; margin: 0; padding: 7px 10px 9px; display: flex; flex-wrap: wrap; gap: 5px 9px; align-items: baseline; justify-content: space-between; color: var(--amber); background: var(--glass); border-radius: 5px; box-shadow: 0 0 0 2px #14201f, 0 0 11px 1px #ffb44d80; }
+#ask .gd-ask { position: static; max-width: none; margin: 0; padding: 7px 10px 9px; display: flex; flex-wrap: wrap; gap: 5px 9px; align-items: baseline; justify-content: space-between; color: var(--amber); background: var(--glass); border-radius: 5px; box-shadow: 0 0 0 2px #14201f, 0 0 11px 1px rgb(var(--glow) / 0.5); }
 #ask .gd-ask[hidden] { display: none; }
 #ask .gd-ask .con-key { flex: 1 1 0; margin: 0; min-height: 44px; font-size: 16px; padding: 3px 6px 6px; }
 #ask .gd-ask > small { flex: none; }

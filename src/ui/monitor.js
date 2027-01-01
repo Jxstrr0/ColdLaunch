@@ -17,6 +17,8 @@ const SETS = [
     [336, 224, 0.06],
     [480, 320, 0.015],
   ],
+  // the darkest and the lightest it can show: amber in the East, white in the West
+  TINT = { red: [[0.07, 0.035, 0.01], [1, 0.74, 0.4]], blue: [[0.03, 0.032, 0.03], [0.96, 0.95, 0.89]] },
   EVERY = 2; // it only takes a new picture every second frame
 
 export function makeMonitor(frame) {
@@ -36,9 +38,11 @@ export function makeMonitor(frame) {
         bad: { value: 0 },
         hiss: { value: 0 },
         lines: { value: 0 },
+        dark: { value: new T.Vector3() },
+        light: { value: new T.Vector3() },
       },
       vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-      fragmentShader: `uniform sampler2D film; uniform float t, bad, hiss, lines; varying vec2 v;
+      fragmentShader: `uniform sampler2D film; uniform float t, bad, hiss, lines; uniform vec3 dark, light; varying vec2 v;
         float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }
         void main(){
           vec2 c = v - .5, p = .5 + c * (1. + dot(c, c) * hiss * 1.6);
@@ -49,7 +53,7 @@ export function makeMonitor(frame) {
           g *= 1. - (.04 + hiss) * (1. - sin(v.y * lines * 3.1416));
           g += hiss * .5 * smoothstep(.12, .0, abs(fract(v.y + t * .17) - .5)); // a pale band rolls down a badly tuned set
           g *= 1. - dot(c, c) * 1.1;
-          gl_FragColor = vec4(mix(vec3(.07, .035, .01), vec3(1., .74, .4), clamp(g, 0., 1.)), 1.);
+          gl_FragColor = vec4(mix(dark, light, clamp(g, 0., 1.)), 1.);
           #include <colorspace_fragment>
         }`,
     }),
@@ -96,6 +100,9 @@ export function makeMonitor(frame) {
       film.setSize(w, h);
       glass.uniforms.hiss.value = hiss;
       glass.uniforms.lines.value = h;
+      const [dark, light] = TINT[frame.side];
+      glass.uniforms.dark.value.set(...dark);
+      glass.uniforms.light.value.set(...light);
       frame.el.classList.add('watching');
       measure();
     },

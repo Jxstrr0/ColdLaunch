@@ -1,7 +1,7 @@
 // The flying station: what the missile is doing, and the two things you can tell it. Steering is a drag in the window.
 import { dial } from '../ui/console.js';
 import { floorAt } from '../sim/land.js';
-import { lineTo } from '../sim/flight.js';
+import { lineTo, knows } from '../sim/flight.js';
 import { part, power } from '../data/weapons.js';
 
 // act: dive() sends it down or calls it off, use() sets off the extra.
@@ -33,7 +33,7 @@ export function pilotStation(el, act) {
         kmh = Math.round((f.v * 3.6) / 10) * 10,
         left = Math.max(0, (f.fuel / power(f.b).burn) * 100),
         g = part('gadget', f.b.gadget),
-        clear = part('eye', f.b.eye).clear;
+        clear = knows(f);
       height(Math.min(300, f.y), Math.round(up) + ' m');
       height.red(clear && f.floor < 9999 ? f.floor : undefined);
       speed(Math.min(800, kmh), kmh + '');
