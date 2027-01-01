@@ -150,6 +150,9 @@ export function makeFrame(host = document.body) {
       p.lastChild.textContent = line;
       p.classList.add('on');
     },
+    get talking() {
+      return at('radio').classList.contains('on');
+    },
     // Once a frame: light the tab of any station that needs you.
     tick() {
       for (const s of stations.values()) s.tab.classList.toggle('alert', s !== now && !!s.alert?.());
