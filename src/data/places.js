@@ -171,7 +171,7 @@ const PLACES = {
   // Our own jammer is in the middle, and its noise reaches the straight lines to both of theirs.
   w7: {
     route: standOff(9000, -600, 2000),
-    answer: [reply('redship', 'skimmer', 6), reply('ostrapair', 'diver', 4, 'target-hit', 'ostra')],
+    answer: [reply('redship', 'skimmer', 4), reply('ostrapair', 'diver', 3, 'target-hit', 'ostra')],
     ostra: { z: -1150, L: 2000, seed: 1.1, radar: { r: 2200 }, most: 3, back: 1900 },
     tarnours: { z: 250, L: 1700, seed: 3.3, jamr: 1520 },
     ostrapair: { z: 1650, L: 1950, seed: 5.6, back: 1900 },
@@ -199,7 +199,7 @@ const PLACES = {
     ours2: { L: 420, z: -400, heading: -1.57, tough: 1 },
     ours1: { L: 240, z: 500, heading: -1.57, tough: 1 },
     fast1: { L: 180, z: 2700, heading: -1.57, radar: { r: 1800 }, most: 3, guns: 0.9, tough: 1 },
-    fast2: { L: 380, z: 3800, heading: -1.57, radar: { r: 1800 }, most: 3, guns: 0.9, tough: 1 },
+    fast2: { L: 260, z: 3500, heading: -1.57, radar: { r: 1800 }, most: 3, guns: 0.9, tough: 1 },
   },
   w11: {
     route: passage(27000),
