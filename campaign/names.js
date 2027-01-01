@@ -2,7 +2,7 @@ import { part } from '../src/data/weapons.js';
 
 // Every invented name in the story, in one place. Mission files write {boat}, {lost}, {west} and so on, and the
 // name is filled in when the mission opens, so changing a name here changes it everywhere.
-// Kelbo picked these one by one on 31 December 2026, except escort, shore, expert and the Western missiles, which are stand-ins until he does.
+// Kelbo picked these one by one on 31 December 2026.
 export const NAMES = {
   east: 'Karsova',
   west: 'Halmere',
@@ -25,7 +25,7 @@ export const NAMES = {
   blueFull: 'Alice Renwick',
   blueradar: 'Pryce',
   blueradarFull: 'Owen Pryce',
-  shore: 'Steeple', // shore command, as Fonar is for the East
+  shore: 'Candlewick', // shore command, as Fonar is for the East
   expert: 'Tolliver',
   expertFull: 'Robin Tolliver',
   bigblue: part('frame', 'kingbolt').name,
