@@ -32,7 +32,6 @@ const shot = n => p.screenshot({ path: `${out}/${n}.png` }),
 await p.evaluate(async () => {
   const R = await import('/src/sim/research.js'),
     S = await import('/src/screens/research.js');
-  (await import('/src/ui/console.js')).paint();
   window.lab = R.newLab();
   lab.data = 7;
   for (const i of ['big', 'heavy', 'sharp', 'decoy']) lab.own.push(i);

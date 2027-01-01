@@ -8,7 +8,6 @@ import { leadOn } from '../src/sim/defence.js';
 import { SHIPS } from '../src/data/ships.js';
 import { BASIC } from '../src/data/weapons.js';
 import { range } from './range-mission.js';
-import { paint } from '../src/ui/console.js';
 import { makeGunStation } from '../src/screens/gun.js';
 const ask = new URLSearchParams(location.search),
   shot = (kind, delay) => ({ on: 'start', from: kind === 'drone' ? undefined : 'radar', kind, delay }),
@@ -27,7 +26,6 @@ const view = document.querySelector('#view'),
   size = () => (R.setPixelRatio(Math.min(devicePixelRatio, 2)), R.setSize(view.clientWidth, view.clientHeight, false), (cam.aspect = view.clientWidth / view.clientHeight), cam.updateProjectionMatrix());
 addEventListener('resize', size);
 size();
-paint();
 const gun = makeGunStation(document.querySelector('#station'), { view });
 let run,
   built,
