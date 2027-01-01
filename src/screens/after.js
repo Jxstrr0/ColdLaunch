@@ -3,19 +3,21 @@ import { game, go } from '../game.js';
 import { $, sheet, on } from '../ui.js';
 import { circle } from '../camera.js';
 import { floorAt, spot } from '../sim/land.js';
-import { WHY, side, verdict } from '../charts.js';
+import { side } from '../charts.js';
+import { whySlip, remedy } from '../ui/why.js';
 import { tumble, forget } from '../show.js';
 import { armed } from '../sim/mission.js';
 import { bridge } from './bridge.js';
 import { loadout } from './loadout.js';
 let t = 0,
   f = null,
-  card = false;
+  card = false,
+  back = null; // where the card leads, if not to the missiles
 export const after = {
   name: 'after',
   desk: true,
   enter(q) {
-    [f, t, card] = [q, 0, false];
+    [f, t, card, back] = [q, 0, false, null];
     sheet('');
   },
   leave() {
@@ -32,17 +34,28 @@ export const after = {
   },
   camera: () => circle(f, t, 6),
 };
+// The same card later on, when you ask about one you were not watching.
+export const asked = {
+  name: 'asked',
+  desk: true,
+  enter(q) {
+    [f, t, back] = [q.f, 3, q.back];
+    why();
+  },
+  frame: dt => (t += dt * 0.5),
+  camera: () => circle(f, t, 6),
+};
 function why() {
-  card = true;
+  card = f.read = true;
   game.paused = true; // the ship waits while you read
-  const win = f.end === 'hit';
+  const win = f.end === 'hit',
+    fix = remedy(f, game.run.hatches);
   sheet(
-    `<h1 class="con-plate">${WHY[f.end][0]}</h1><p class="slip">${verdict(f)}</p>
-    <div class="con-screen chart"><canvas id="chart" role="img" aria-label="Side view of the flight: the land, the height where radar could see you, and your path"></canvas></div>
-    <div class="con-screen strip"><span>${f.taught.first && !win ? 'Learned something new' : 'Learned'}</span><b>${f.taught.got} data</b></div>`,
-    `${armed(game.run) ? `<button class="con-key" id="refit">${win ? 'Refit' : 'Change the next one'}</button>` : ''}<button class="con-key red" id="bk">Back to the ship</button>`,
+    `<div class="why-top"><h1 class="con-plate">${f.why.title}</h1><span class="con-plate">${f.taught.first && !win ? 'Learned' : 'Worth'} ${f.taught.got} data</span></div>${whySlip(f)}
+    <div class="con-screen chart"><canvas id="chart" role="img" aria-label="Side view of the flight: the land, where radar could see you, where guns could reach, and your path"></canvas></div>`,
+    `${armed(game.run) ? `<button class="con-key" id="refit">${win ? 'Refit' : fix ? `Try the ${fix.name}<small>on the next one</small>` : 'Change the next one'}</button>` : ''}<button class="con-key red" id="bk">Back to the ship</button>`,
   );
   side($('#chart'), f);
-  on('#bk', () => go(bridge));
-  on('#refit', () => go(loadout, true));
+  on('#bk', back || (() => go(bridge)));
+  on('#refit', () => go(loadout, fix || true));
 }

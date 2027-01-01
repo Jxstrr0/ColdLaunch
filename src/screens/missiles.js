@@ -9,6 +9,7 @@ import { part, faults, stageOf } from '../data/weapons.js';
 import { game } from '../game.js';
 import { on, km } from '../ui.js';
 import { called, sources } from '../ui/ink.js';
+import { puzzle } from '../ui/why.js';
 
 // How far a launch has got, on the lamps beside the range dial: what each says, and when it comes on.
 const STEPS = [['Open', 0], ['Out', LAUNCH.pop], ['Lit', LAUNCH.light], ['Clear', LAUNCH.clear]];
@@ -39,6 +40,7 @@ export function hatchBoard(hatches, look) {
 
 // act: fire(hatch, target, plan) sends one off and says true if it went; route(hatch, target) opens the chart for one that
 // needs its route drawn; refit() and home() are the other two keys.
+// why(f) says why a missile failed.
 // What is picked is in game.target and game.hatch.
 export function missileStation(el, run, act) {
   el.className = 'ms';
@@ -58,7 +60,8 @@ export function missileStation(el, run, act) {
     steps = [...$('.ms-seq').querySelectorAll('.con-lamp')],
     hull = dial($('.ms-hull'), { label: 'Hull', max: run.kit.hull, big: run.kit.hull / 2, red: [0, 2] });
   // Tap a broken hatch to send the repair crew there first. Any other gets picked.
-  on('.ms-hatches [data-h]', d => (run.hatches[d.h].state === 'out' ? mend(run, broken(+d.h)) : (game.hatch = +d.h), draw()), el);
+  // One whose missile never arrived says why.
+  on('.ms-hatches [data-h]', d => (puzzle(run, run.hatches[d.h]) ? act.why(puzzle(run, run.hatches[d.h])) : run.hatches[d.h].state === 'out' ? mend(run, broken(+d.h)) : (game.hatch = +d.h), draw()), el);
   on('#home', act.home, el);
   on('#refit', act.refit, el);
   on('#way', () => ((ways[game.target.id] = wayTo(game.target) === 'low' ? 'top' : 'low'), draw()), el);
@@ -126,15 +129,16 @@ export function missileStation(el, run, act) {
     hatches.forEach(b => {
       const q = run.hatches[b.dataset.h];
       const o = q.state === 'out' && broken(q.i),
+        lost = puzzle(run, q),
         crew = o && o === run.damage.out[0]; // the repair crew is there now
-      put(b, 'className', o ? 'out' + (crew ? ' crew' : '') : q.state !== 'ready' ? q.state : (q.big ? 'long big' : q.long ? 'long' : '') + (q === h ? ' on' : ''));
+      put(b, 'className', o ? 'out' + (crew ? ' crew' : '') : q.state !== 'ready' ? q.state + (lost ? ' why' : '') : (q.big ? 'long big' : q.long ? 'long' : '') + (q === h ? ' on' : ''));
       put(
         b.lastChild,
         'textContent',
-        o ? (crew ? Math.ceil(o.left) + ' s' : 'Out') : q.state === 'loading' ? Math.ceil(q.wait) + ' s' : WORD[q.state] || km(reach(q.b)),
+        o ? (crew ? Math.ceil(o.left) + ' s' : 'Out') : q.state === 'loading' ? Math.ceil(q.wait) + ' s' : lost ? 'Why?' : WORD[q.state] || km(reach(q.b)),
       );
-      b.disabled = q.state !== 'ready' && !o;
-      b.setAttribute('aria-label', o ? `Hatch ${q.i + 1} is out. ${crew ? 'The crew is repairing it' : 'Send the repair crew here first'}` : `Hatch ${q.i + 1}, ${b.lastChild.textContent}`);
+      b.disabled = q.state !== 'ready' && !o && !lost;
+      b.setAttribute('aria-label', o ? `Hatch ${q.i + 1} is out. ${crew ? 'The crew is repairing it' : 'Send the repair crew here first'}` : lost ? `Missile from hatch ${q.i + 1}: ${lost.why.title}. See why` : `Hatch ${q.i + 1}, ${b.lastChild.textContent}`);
     });
     // The red part of the dial is where this missile falls short.
     const max = [4, 8, 16, 32, 64, 100].find(n => n * 1000 >= Math.max(far, 3000)) || 100;
