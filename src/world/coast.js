@@ -331,6 +331,17 @@ function fall(m) {
   if (v.scorch) v.scorch.visible = true;
   for (const g of v.guns) (g.tip || g).rotation.z = 0.16; // nobody is aiming them now
 }
+/** Put a target back to how it stood at another time. gone: how many seconds after it was finished, or null if it was not. */
+export function rewind(m, gone) {
+  const v = views.get(m);
+  if (!v) return;
+  if (gone !== null) return void (fall(m), (v.burning = 60 - gone));
+  v.main.visible = true;
+  v.rub.visible = false;
+  if (v.scorch) v.scorch.visible = false;
+  for (const g of v.guns) (g.tip || g).rotation.z = 0;
+  v.burning = 0;
+}
 // Where a site's guns fire from, picked at random.
 export function muzzle(m, out) {
   const g = views.get(m)?.guns || m.guns3d;

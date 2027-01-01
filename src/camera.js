@@ -27,6 +27,17 @@ const size = () => {
   cam.updateProjectionMatrix();
 };
 frame.onsize(size);
+/** Take a picture at a size of its own: take() draws it, and the copy comes back on a canvas. wide, high: in dots. */
+export function snap(wide, high, take) {
+  R.setPixelRatio(1);
+  R.setSize(wide, high, false);
+  cam.aspect = wide / high;
+  take();
+  const c = Object.assign(document.createElement('canvas'), { width: wide, height: high });
+  c.getContext('2d').drawImage(R.domElement, 0, 0);
+  size();
+  return c;
+}
 // A phone that struggles gets a softer picture rather than a jerky one.
 onLook(({ soft, dots }) => {
   share = dots;
@@ -74,10 +85,10 @@ function halve(t) {
 export const feel = { quake: 0, shake: 0 };
 const V = new T.Vector3(),
   aim = new T.Vector3(),
-  look = new T.Vector3(),
-  jog = k => (Math.random() - 0.5) * k * set.shake;
+  look = new T.Vector3();
+export const jog = k => (Math.random() - 0.5) * k * set.shake;
 export const mix = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
-const lens = (fov, c = cam) => {
+export const lens = (fov, c = cam) => {
   c.fov = fov;
   c.updateProjectionMatrix();
   c.up.set(0, 1, 0);

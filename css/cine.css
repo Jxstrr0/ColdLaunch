@@ -1,0 +1,20 @@
+/* A replay (src/reel.js) or the camera (src/photo.js) has the window: everything that is usually written over it is put away. */
+#frame.filming :is(#over, #status, #radio, #looks, #tv) { display: none; }
+#frame.photo #window canvas#c { cursor: grab; }
+#frame.photo #window canvas#c:active { cursor: grabbing; }
+/* What will be in the picture. The rest of the window is dimmed. */
+#crop { position: absolute; inset: 0; margin: auto; box-shadow: 0 0 0 200vmax #0b0f12b8; pointer-events: none; z-index: 2; }
+#crop[hidden] { display: none; }
+#crop::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; }
+#crop.flash::after { animation: shutter 0.35s ease-out; }
+@keyframes shutter { from { opacity: 0.85; } }
+@media (prefers-reduced-motion: reduce) { #crop.flash::after { animation: none; } }
+.ph { gap: 8px; }
+.ph .ph-row .con-key { min-height: 44px; font-size: 16px; }
+.ph .faders { grid-template-columns: auto minmax(0, 1fr); gap: 0 14px; }
+.ph .faders span { display: none; }
+#ph-run { touch-action: none; -webkit-touch-callout: none; }
+.ph-print { margin: 2px auto; padding: 9px; background: #efe9da; box-shadow: 0 3px 8px #0009; border-radius: 2px; max-width: 100%; }
+.ph-print img { display: block; max-width: 100%; max-height: 42vh; -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; }
+/* A phone on its side: one line leaves more room for what the crew say. */
+@media (max-height: 480px) { #watch small { display: none; } }
