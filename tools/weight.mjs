@@ -4,7 +4,7 @@
 // scene without a graphics chip, so only compare one scene with another, or before with after. "first" is
 // the first frame, and "new paints" is how many shaders it had to stop for: ideally none after the start.
 //
-// Aims for a phone: playable within 3.7 MB, a scene under 250,000 triangles and 120 draws, pictures under 130 MB.
+// Aims for a phone: playable within 2 MB as it is sent (squeezed, as GitHub Pages does it), a scene under 250,000 triangles and 120 draws, pictures under 130 MB.
 import { openGame } from './page.mjs';
 const [, , what = 'all', which = '1,3,far', look = 'full'] = process.argv,
   kb = n => Math.round(n / 1024) + ' kB';

@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { floorAt, spot } from './sim/land.js';
 import { from, ship, kit, heightAt, scene, onModel, prepare } from './world/index.js';
+import { loader } from './world/models.js';
 import { $, calm, frame } from './ui.js';
 import { onLook } from './quality.js';
 import { searching } from './sim/guidance.js';
@@ -46,29 +47,32 @@ export function warm(what = scene) {
   R.compile(what, cam, scene);
   R.setRenderTarget(null);
 }
-// A model has arrived. Hand its pictures to the graphics chip one at a time, so nothing
-// stutters. On a phone some pictures are halved, because you never see them big enough to tell: every missile's, the Western
-// side's shore targets', and the boat's and the cruiser's when they are targets and not the ship you are on.
+// A model has arrived. Hand its pictures to the graphics chip one at a time, each unpacked beforehand, so nothing stutters.
+// Some models come with pictures of half the size, to be seen sooner, and the full ones follow (tools/blender/split.py). On a phone
+// some keep the small ones, because you never see them big enough to tell: every missile, the Western side's shore targets, and
+// the boat and the cruiser when they are targets and not the ship you are on.
 const phone = Math.min(screen.width, screen.height) < 600,
-  rest = () => new Promise(done => setTimeout(done, 30));
+  rest = () => new Promise(done => setTimeout(done, 30)),
+  unpacked = image => image?.decode?.().catch(() => {});
 const SMALLER = /(kolun|verstak|zhernov|drover|tollgate|kingbolt|shore_west)\.glb/;
-onModel(async (model, url, aboard) => {
+onModel(async (model, url, aboard, big) => {
   const maps = new Set();
   model.traverse(o => o.material && Object.values(o.material).forEach(v => v?.isTexture && maps.add(v)));
-  if (phone && (SMALLER.test(url) || (!aboard && /(boat|cruiser)\.glb/.test(url)))) for (const t of maps) halve(t);
+  const small = !big || (phone && (SMALLER.test(url) || (!aboard && /(boat|cruiser)\.glb/.test(url)))),
+    full = new Map(small ? [] : [...maps].filter(t => big[t.name]).map(t => [t, loader.picture(big[t.name], aboard).catch(() => null)]));
   await rest(); // whoever asked for it has it now, and has set it up
   warm(model);
-  for (const t of maps) R.initTexture(t), await rest();
+  for (const t of maps) await unpacked(t.image), R.initTexture(t), await rest();
+  for (const [t, coming] of full) {
+    const image = await coming;
+    if (!image) continue; // the small one will do
+    t.dispose(); // its place on the chip has the old size
+    t.image = image;
+    t.needsUpdate = true;
+    R.initTexture(t);
+    await rest();
+  }
 });
-function halve(t) {
-  const c = document.createElement('canvas');
-  c.width = t.image.width / 2;
-  c.height = t.image.height / 2;
-  const to = c.getContext('2d');
-  to.imageSmoothingQuality = 'high';
-  to.drawImage(t.image, 0, 0, c.width, c.height);
-  t.image = c;
-}
 
 // Shaking: quake is a bang nearby, shake is the missile being thrown about.
 export const feel = { quake: 0, shake: 0 };
