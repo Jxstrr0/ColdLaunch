@@ -26,7 +26,7 @@ import { trackStation } from './track.js';
 import { makeGuide } from './guide.js';
 import { openChart } from './chart.js';
 import { loadout } from './loadout.js';
-import { after } from './after.js';
+import { after, asked } from './after.js';
 import * as teach from '../teach.js';
 
 const LAST = 6, // seconds before the end that the monitor comes on
@@ -175,9 +175,10 @@ function setUp() {
     fire: shoot,
     route,
     refit: () => go(loadout, true),
+    why,
     home: () => turnHome(run),
   });
-  track = trackStation(rooms.track, run, { watch });
+  track = trackStation(rooms.track, run, { watch, why });
   guide = makeGuide(over, { run, watch, screen: hud.at });
   frame.el.querySelector('#ask').replaceChildren(over.querySelector('.gd-ask'));
 }
@@ -203,6 +204,11 @@ function shoot(i, m, plan) {
   game.f = null;
   change();
   return true;
+}
+// Why one that failed did, and then back to where you were.
+function why(f) {
+  const at = frame.now;
+  go(asked, { f, back: () => (go(bridge), goTo(at)) });
 }
 // Draw the route first. Missiles with the same brain can share it, so several can go at once.
 function route(i, m) {
@@ -296,7 +302,7 @@ function change() {
   hud.eyes(game.f);
   frame.tab('fly', {
     off: !run.flights.length,
-    gone: !run.hatches.some(h => h.state !== 'empty' && stageOf(h.b) === 1) && !run.flights.some(hands),
+    gone: !run.hatches.some(h => h.state !== 'empty' && stageOf(h.b) === 1) && !run.flights.some(f => hands(f) || f.uses), // flares and the kick are set off there, whoever is flying
   });
   frame.tab('gun', { gone: !run.gun.mounts.length });
   frame.tab('track', { gone: !run.hatches.some(h => stageOf(h.b) > 1) });
@@ -309,7 +315,7 @@ function monitor(dt) {
     // Let the blast fill the picture first, then say what it was. The next one in doesn't wait for long.
     ended += dt;
     if (!watched.told && ended > BLAST)
-      (tv.stamp(/hit|hurt|fooled/.test(watched.end) ? 'Hit' : 'Missed', /hit|hurt/.test(watched.end)),
+      (tv.stamp(/hit|hurt|fooled/.test(watched.end) ? 'Hit' : watched.why.short, /hit|hurt/.test(watched.end)),
         (watched.told = true));
     if (tv.on && !(ended > BLAST + 0.7 && run.flights.some(close))) return;
     watched = null;

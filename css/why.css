@@ -1,0 +1,13 @@
+/* Why a shot missed: what happened, then what to do about it. Used by the card after a flight and by the debrief. */
+.why p + p { margin-top: 8px; }
+.why p + p b { margin-right: 7px; color: #9c2412; }
+.why b { font: 600 16px/1.2 Oswald, 'Arial Narrow', Arial, sans-serif; }
+/* What it was called, and what it taught, side by side. */
+.why-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+/* An empty hatch whose missile failed: press it to find out why. */
+#station .ms-hatches .why { color: var(--ink); cursor: pointer; background: radial-gradient(ellipse at 50% 40%, var(--lit-hi), var(--amber) 85%); }
+#station .ms-hatches .why small { display: block; font-weight: 700; }
+#station .ms-hatches.many .why { font-size: 15px; }
+#station .ms-hatches.many .why small { margin-top: 1px; font-size: 11px; }
+.ts-list .why { color: #a3200c; }
+.ts-list .why small { text-decoration: underline; text-underline-offset: 2px; }
