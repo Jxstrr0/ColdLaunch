@@ -1,5 +1,5 @@
 // Turns what happens in a mission into things you see and hear: hatches, launches, missiles in the air, bangs, radio.
-import { Vector3 } from 'three';
+import { Euler, Quaternion, Vector3 } from 'three';
 import * as W from './world/index.js';
 import * as A from './audio.js';
 import { gunners, land, spot } from './sim/land.js';
@@ -42,9 +42,10 @@ export function frame(run, dt) {
   A.closing(Math.min(...run.threats.map(q => (q.k.hurt && !q.end ? q.d / q.k.speed : 99))), dt);
   for (const h of run.hatches) if (h.state === 'loading') loading.add(h);
     else if (loading.delete(h)) A.load();
-  for (const h of run.hatches) if (h.state !== 'opening') W.hatch(h.i, h.state === 'empty' ? 1 : h.state === 'out' ? 0.12 : 0);
+  lids(run, h => h.began, run.t, dt);
   for (const l of run.launches) if (l.t > 0) lift(run, l, dt);
   tape.sea(run);
+  for (const e of run.ev) if (e.on === 'flying') leave(run, e.f);
   for (const f of run.flights) air(f, dt, run);
   if (!game.f || game.f.end) A.air(0, 0.1);
   for (const e of run.ev) happen(run, e);
@@ -53,76 +54,155 @@ export function frame(run, dt) {
   shells = run.gun?.fired || 0;
 }
 
-// The launch: hatch open, cold pop, tip over towards the target, light up, gone.
+const ease = k => ((k = Math.max(0, Math.min(1, k))), k * k * (3 - 2 * k)),
+  STAYS = 3, // seconds a hatch stands open and smoking once its missile has gone
+  E = new Euler(0, 0, 0, 'YZX'),
+  TIPPED = new Quaternion(),
+  Q = new Quaternion(),
+  UP = new Vector3(0, 1, 0),
+  ajar = new Map(); // hatch -> how it smokes, and whether it has banged shut yet
+/** Every hatch, at t on the patrol's clock. began: says when one last started to open, if it has. */
+export function lids(run, began, t, dt) {
+  for (const h of run.hatches) {
+    const at = t - (began(h) ?? Infinity),
+      gone = at - LAUNCH.pop,
+      spent = gone > 0 && (gone < 20 || h.state !== 'ready'), // until a spare has gone in
+      k = W.launch.lidAt(at, LAUNCH.pop + STAYS);
+    W.hatch(h.i, k || (h.state === 'out' ? 0.12 : 0), spent);
+    if (!(at > 0 && gone < STAYS + 1.2)) {
+      ajar.delete(h.i);
+      continue;
+    }
+    const s = ajar.get(h.i) || {};
+    ajar.set(h.i, s);
+    if (at > 0.03 && !s.clank) ((s.clank = true), at < 0.5 && A.hatch(run.ship));
+    if (dt > 0 && at > 0.15 && gone < STAYS + 0.4) W.launch.breath(s, dt, W.hatchAt(h.i), gone < 0.9 ? 0.07 : 0.12 + 0.07 * gone);
+    if (gone > STAYS + 1.1 && !s.shut) ((s.shut = true), A.shut(run.ship));
+  }
+}
+// Hand a missile over from its launch to its flight.
+function leave(run, f) {
+  const l = [...seenBy.keys()].find(q => q.h?.i === f.hatch && q.from);
+  if (!l) return;
+  tape.leave(run, f, l);
+  handOver(l, f);
+}
+// The launch: hatch open, cold pop, a beat in the air with the engine dark, tip over towards the target, light up, gone.
 export function lift(run, l, dt) {
   const t = l.t,
-    i = l.h.i;
+    i = l.h.i,
+    { launch } = W;
   let s = seenBy.get(l);
-  if (!s) seenBy.set(l, (s = { m: W.makeMissile(l.h.b) })), (s.m.group.visible = false);
-  W.hatch(i, Math.min(1, t / 0.45));
-  if (t > 0.1 && !s.clank) (s.clank = true), A.hatch(run.ship);
-  if (t > 0.12 && t < LAUNCH.pop + 0.9) W.launch.breath(s, dt, W.hatchAt(i));
-  if (!l.from) return;
-  const p = l.from,
-    y0 = (s.y0 ??= W.hatchAt(i).y),
-    bx = Math.cos(l.bear),
-    bz = Math.sin(l.bear),
-    up = Math.min(1, (t - LAUNCH.pop) / 1.05),
-    tip = Math.min(1, Math.max(0, (t - 1.65) / 0.5)),
-    go = Math.max(0, t - LAUNCH.light),
+  if (!s) seenBy.set(l, (s = { m: W.makeMissile(l.h.b), t: 0 }));
+  const g = s.m.group,
     tube = W.hatchTube(i),
     big = tube ? 1.45 : 1, // the ones in the side tubes are twice the missile
-    h = tube ? (s.h ??= -W.ship.rotation.y) : l.bear; // a side tube throws it ahead of the ship
+    mouth = W.hatchAt(i);
+  if (!l.from || !s.out) {
+    // It stands in its hatch, and leans as she does.
+    const way = V.set(tube ? 0.966 : 0, tube ? 0.259 : 1, 0).applyQuaternion(W.ship.quaternion);
+    s.axis = way.toArray();
+    s.h = -W.ship.rotation.y;
+    if (tube) s.stood = new Quaternion().setFromEuler(E.set(W.ship.rotation.x, -s.h, Math.asin(way.y)));
+    else s.stood = new Quaternion().setFromUnitVectors(UP, way).multiply(Q.setFromEuler(E.set(0, -(l.bear ?? s.h), Math.PI / 2)));
+    const deep = (s.m.nose || 5.2 * big) + 1; // its nose waits a metre down
+    s.p = [mouth.x, mouth.y, mouth.z].map((a, n) => a - s.axis[n] * deep);
+    g.position.fromArray(s.p);
+    g.quaternion.copy(s.stood);
+    s.m.fold(1);
+  }
+  if (!l.from) return s.m.glare();
+  const out = t - LAUNCH.pop,
+    go = t - LAUNCH.light;
   if (!s.out) {
-    s.out = s.m.group.visible = true;
-    A.eject(p);
-    W.launch.eject(W.hatchAt(i), tube ? [Math.cos(h) * 0.97, 0.26, Math.sin(h) * 0.97] : [0, 1, 0], big);
-    feel.quake = 0.25;
+    s.out = true;
+    s.t = LAUNCH.pop;
+    s.wings = tube; // a side tube throws it ahead, lower and harder, so its wings have to carry it at once
+    // she carries it along, as it was moving with her
+    const { kit, damage, mission, ship } = run,
+      way = kit.speed * (damage?.pace ?? 1) * (mission.pace ?? 1);
+    s.v = [Math.cos(ship.heading) * way, 0, Math.sin(ship.heading) * way];
+    A.eject(l.from);
+    launch.eject(mouth, s.axis, big);
+    W.jolt(i, big);
+    feel.quake = Math.max(feel.quake, 0.28);
   }
-  const far = go * go * 62,
-    x = p.x + bx * far,
-    z = p.z + bz * far,
-    y = y0 + 1 + (30 - y0) * (1 - (1 - up) ** 2) - (up === 1 && !go ? (t - 1.8) * 2 : 0);
-  const ease = tip * tip * (3 - 2 * tip);
-  if (tube) {
-    // out of a side tube: thrown ahead of the ship, nose a little up, then round to the target
-    const out = 26 * (1 - (1 - up) ** 2) * (1 - Math.min(1, go)),
-      turn = Math.atan2(Math.sin(l.bear - h), Math.cos(l.bear - h));
-    s.m.group.position.set(x + Math.cos(h) * out, y, z + Math.sin(h) * out);
-    s.m.group.rotation.set(0, -(h + turn * ease), (Math.PI / 12 + Math.sin(up * Math.PI) * 0.35) * (1 - ease) + 0.12 * ease);
-  } else {
-    s.m.group.position.set(x, y, z);
-    s.m.group.rotation.set(0, -l.bear, Math.PI / 2 - ease * (Math.PI / 2 - 0.12));
+  // Its nose comes round from the way out of the hatch to the way to the target, still a little up when the engine lights.
+  const tip = launch.tipAt(out),
+    rise = 0.36 - 0.28 * ease(go / (LAUNCH.clear - LAUNCH.light));
+  TIPPED.setFromEuler(E.set(0, -l.bear, rise));
+  g.quaternion.slerpQuaternions(s.stood, TIPPED, tip);
+  const nose = V.set(1, 0, 0).applyQuaternion(g.quaternion).toArray();
+  for (; s.t < t - 1e-6; ) {
+    const d = Math.min(1 / 60, t - s.t);
+    launch.stepThrow(s, d, s.t - LAUNCH.pop, s.t - LAUNCH.light, nose, s.axis);
+    s.t += d;
   }
-  s.m.fold(1 - Math.min(1, Math.max(0, (up - 0.35) / 0.4))); // fins snap out once it's clear of the hatch
+  g.position.fromArray(s.p);
+  s.m.fold(1 - ease((out - 0.55) / 0.3)); // fins snap out once it's clear of the hatch
   s.m.burn(go > 0 ? 1.7 + Math.max(0, 0.9 - go * 2) : 0);
   s.m.glare();
   // Where its two ends are, and which way its fire points.
-  const g = s.m.group,
-    back = V.set(-1, 0, 0).applyQuaternion(g.quaternion).toArray(),
-    at = d => [x0(0) + back[0] * d, x0(1) + back[1] * d, x0(2) + back[2] * d],
-    x0 = k => g.position.getComponent(k),
-    tail = -s.m.tail;
-  if (up < 1 && dt > 0) W.launch.rise(s, ...at(tail), (2 * (30 - y0) * (1 - up)) / 1.05, W.hatchAt(i), big);
+  const back = nose.map(v => -v),
+    tail = -s.m.tail,
+    at = d => s.p.map((a, n) => a + back[n] * d),
+    up = (s.p[0] - mouth.x) * s.axis[0] + (s.p[1] - mouth.y) * s.axis[1] + (s.p[2] - mouth.z) * s.axis[2]; // how far its middle is out of the hatch
+  s.seen = up > 0;
+  if (up > tail && go < 0 && dt > 0) launch.rise(s, ...at(tail), s.v[1], mouth, big);
   // A kick at the nose starts it turning, and one the other way stops it.
-  const side = tube ? [-Math.sin(h), 0, Math.cos(h)] : [-bx, 0, -bz];
-  if (tip > 0 && !s.push) (s.push = true), W.launch.nudge(...at(-tail * 0.8), side, big);
-  if (tip > 0.8 && !s.stop) (s.stop = true), W.launch.nudge(...at(-tail * 0.8), tube ? side.map(v => -v) : [0, -1, 0], big);
+  const side = tube ? [-Math.sin(s.h), 0, Math.cos(s.h)] : [-Math.cos(l.bear), 0, -Math.sin(l.bear)];
+  if (tip > 0 && !s.push) (s.push = true), launch.nudge(...at(-tail * 0.8), side, big), A.jet(l.from);
+  if (tip > 0.8 && !s.stop) (s.stop = true), launch.nudge(...at(-tail * 0.8), tube ? side.map(v => -v) : [0, -1, 0], big), A.jet(l.from);
+  if (go > -0.25 && !s.bare) (s.bare = true), s.m.shed('cover', false, s.v);
   if (go > 0 && !s.lit) {
     s.lit = true;
-    A.light(p);
-    feel.quake = 0.5;
-    W.launch.ignite(...at(tail), back, big);
+    A.light(l.from);
+    feel.quake = Math.max(feel.quake, 0.5);
+    launch.ignite(...at(tail), back, big);
   }
-  if (go > 0) W.launch.boost(s, ...at(tail), back, big);
+  if (go > 0) launch.boost(s, ...at(tail), back, big);
 }
 
-/** From its launch to its flight. Its smoke carries on from where the launch left it. */
+/** From its launch to its flight. Its smoke carries on from where the launch left it, and so does the missile: the flight starts
+ *  a little further on, so what you see hangs back at first and catches up. late says how far back, and how fast that changes. */
 export function handOver(l, f) {
-  const { m, go } = seenBy.get(l);
+  const { m, go, p, v, left } = seenBy.get(l),
+    c = Math.cos(f.pitch) * f.v,
+    way = [c * Math.cos(f.yaw), Math.sin(f.pitch) * f.v, c * Math.sin(f.yaw)],
+    late = left && { t: 0, by: p.map((a, i) => a - [f.x, f.y, f.z][i] + way[i] * f.t), v: v.map((a, i) => a - way[i]) };
   drop(f);
-  seenBy.set(f, { m, roll: 0, gun: 0, smoke: go?.smoke });
+  seenBy.set(f, { m, roll: 0, gun: 0, smoke: go?.smoke, late });
   seenBy.delete(l);
+}
+const LATE = 2; // seconds to catch up
+/** You are about to ride along with it, so it is where it is. */
+export function catchUp(f) {
+  const s = seenBy.get(f);
+  if (!s?.late) return;
+  s.late = null;
+  s.m.point(f, s.roll);
+}
+// How far back it is drawn now.
+function lag(s, dt) {
+  if (!s.late) return [0, 0, 0];
+  const { by, v } = s.late,
+    k = (s.late.t += dt) / LATE;
+  if (k >= 1) return (s.late = null), [0, 0, 0];
+  const a = (2 * k - 3) * k * k + 1,
+    b = ((k - 2) * k + 1) * k * LATE;
+  return by.map((d, i) => d * a + v[i] * b);
+}
+/** What the outside camera should look at: { p, w: how much, near: how close }, for each missile on its way out. */
+export function thrown() {
+  const all = [];
+  for (const [q, s] of seenBy) {
+    const t = q.h ? q.t : s.late ? LAUNCH.clear + s.late.t : 99, // seconds since its hatch began to open
+      w = ease(t / 0.5) * (1 - ease((t - LAUNCH.light - 0.5) / 2));
+    if (w > 0) all.push({ p: q.h && !s.seen ? W.hatchAt(q.h.i) : s.m.group.position, w, near: ease(t / 0.45) * (1 - ease((t - LAUNCH.pop - 0.15) / 1)) });
+  }
+  // one after another: the camera stays back once the first has gone, or it would never be still
+  for (const q of all) q.near *= 1 - 0.75 * Math.max(0, ...all.filter(o => o !== q).map(o => o.w));
+  return all;
 }
 // A missile in the air. Only the one you are watching makes noise. run: the mission to write it down in, unless it is a replay.
 export function air(f, dt, run) {
@@ -143,7 +223,10 @@ export function air(f, dt, run) {
   }
   s.roll = f.roll ?? mix(s.roll, mine && !f.dive ? thumb().x * 0.9 : 0, 5, dt);
   if (f.roll === undefined && f.guns && f.is.gadget === 'jink') s.roll = mix(s.roll, 1.3 * Math.sign(Math.sin(f.t * 5)), 9, dt); // throwing itself about
+  if (f === game.f && !star) s.late = null; // you are riding along with it
+  const [lx, ly, lz] = lag(s, dt);
   s.m.point(f, s.roll);
+  s.m.group.position.add(V.set(lx, ly, lz));
   s.m.fly(f, dt, s.roll); // the booster drops, the wings open, the fins steer
   const fire = f.kick > 0 ? 2.2 : f.fuel > 0 ? 1 : 0;
   if (run) tape.air(run, f, s.roll, fire);
@@ -155,7 +238,7 @@ export function air(f, dt, run) {
   const c = Math.cos(f.pitch),
     k = s.m.tail - 0.8;
   // thick at first, while the booster is still burning out, then each engine's own; an air breather leaves next to nothing
-  if (fire && dt > 0) W.cruise(s, f.b.motor, f.t, f.kick > 0, f.x + k * c * cy, f.y + k * Math.sin(f.pitch), f.z + k * c * sy, [-c * cy * 12, -Math.sin(f.pitch) * 12, -c * sy * 12]);
+  if (fire && dt > 0) W.cruise(s, f.b.motor, f.t, f.kick > 0, f.x + lx + k * c * cy, f.y + ly + k * Math.sin(f.pitch), f.z + lz + k * c * sy, [-c * cy * 12, -Math.sin(f.pitch) * 12, -c * sy * 12]);
   if (f.y < 20 && land(f.m, f.x, f.z) < 0) W.skim((s.low ||= {}), f.x, f.z, f.yaw, f.v, f.y);
   // hit and hurting: it burns and trails black
   if (f.hp < 0.6) {
@@ -204,10 +287,6 @@ function happen(run, e) {
   if (!run.demo) hear(e);
   DEFENCE[e.on]?.(e, run);
   if (e.on === 'flying') {
-    // hand the missile over from its launch to its flight
-    const l = [...seenBy.keys()].find(q => q.h?.i === e.f.hatch && q.from);
-    if (l) tape.leave(run, e.f, l);
-    if (l) handOver(l, e.f);
     e.f.eyes = run.sites.filter(m => m.radar && !m.dead); // for the side view afterwards
     e.f.teeth = gunners(run.sites);
     if (!run.demo) save.flown++;

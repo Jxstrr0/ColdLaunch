@@ -67,11 +67,11 @@ const SCENES = {
   launch: () => {
     const run = FX.start(); for (let i = 0; i < 100; i++) M.stepRun(run, 1 / 60), run.ev.length = 0;
     M.fire(run, 1, run.sites[0]); M.fire(run, 2, run.sites[0]);
-    return FX.film({ run, at: () => run.ship, times: [0.6, 0.85, 1.05, 1.4, 1.75, 2.05, 2.2, 2.35, 2.6, 2.9, 3.2, 3.8], each: dt => { M.stepRun(run, dt); FX.S.frame(run, dt); }, look: t => C.offTheBow(t), flights: run.flights });
+    return FX.film({ run, at: () => run.ship, times: [0.2, 0.6, 0.85, 1, 1.2, 1.6, 2, 2.35, 2.55, 2.7, 3, 3.4, 3.9, 4.4, 5, 5.8], each: dt => { M.stepRun(run, dt); FX.S.frame(run, dt); }, look: t => C.offTheBow(t, undefined, FX.S.thrown()), flights: run.flights });
   },
   side: () => {
     const run = FX.start(); M.fire(run, 1, run.sites[0]);
-    return FX.film({ run, at: () => run.ship, times: [0.9, 1.6, 2.25, 2.6, 3, 4], cols: 3, each: dt => { M.stepRun(run, dt); FX.S.frame(run, dt); }, look: () => { W.from(20, 14, 75, C.cam.position); C.cam.lookAt(W.from(18, 20, 0)); }, flights: run.flights });
+    return FX.film({ run, at: () => run.ship, times: [0.85, 1.05, 1.5, 2, 2.4, 2.6, 3, 3.5, 4.2], cols: 3, each: dt => { M.stepRun(run, dt); FX.S.frame(run, dt); }, look: () => { W.from(20, 14, 75, C.cam.position); C.cam.lookAt(W.from(18, 20, 0)); }, flights: run.flights });
   },
   // Every kind of trail at once, one above the other, from beside them. TIMES picks how old.
   trails: () => {
@@ -93,7 +93,7 @@ const SCENES = {
   },
   splash: () => {
     const run = FX.start(), s = run.ship; let on = false; FX.sun = null;
-    return FX.film({ run, at: () => s, times: [0.2, 0.4, 0.7, 1, 1.4, 1.8, 2.4, 4], each: (dt, t) => { if (!on && t > 0.1) on = true, [[14, -30, 1.5], [-6, 26, 2]].forEach(([a, b, k]) => { const q = W.from(a, 0, b); W.splash(q.x, q.z, k); }); M.stepRun(run, dt); FX.S.frame(run, dt); }, look: t => C.offTheBow(t) });
+    return FX.film({ run, at: () => s, times: [0.2, 0.4, 0.7, 1, 1.4, 1.8, 2.4, 4], each: (dt, t) => { if (!on && t > 0.1) on = true, [[14, -30, 1.5], [-6, 26, 2]].forEach(([a, b, k]) => { const q = W.from(a, 0, b); W.splash(q.x, q.z, k); }); M.stepRun(run, dt); FX.S.frame(run, dt); }, look: t => C.offTheBow(t, undefined, FX.S.thrown()) });
   },
   flak: () => {
     const run = FX.start(), s = run.ship; FX.sun = null; let n = 0;
@@ -102,18 +102,18 @@ const SCENES = {
   fly: () => {
     const run = FX.start(); M.fire(run, 1, run.sites[0]); FX.sun = null; const f = () => run.flights[0];
     let was = null;
-    return FX.film({ run, at: () => run.ship, flights: run.flights, times: [3.3, 3.6, 4.2, 5, 6, 8], cols: 3, each: dt => { M.stepRun(run, dt, f(), { x: 0, y: -0.25, held: true }); GAME.game.f = f() || null; FX.S.frame(run, dt); if (f() && !was) C.behind(was = f()); }, look: t => { if (f()) C.chase(f(), 0, 1 / 60), FX.sun = [f().x, f().y, f().z]; else C.offTheBow(t); } });
+    return FX.film({ run, at: () => run.ship, flights: run.flights, times: [3.3, 3.6, 4.2, 5, 6, 8], cols: 3, each: dt => { M.stepRun(run, dt, f(), { x: 0, y: -0.25, held: true }); GAME.game.f = f() || null; FX.S.frame(run, dt); if (f() && !was) C.behind(was = f()); }, look: t => { if (f()) C.chase(f(), 0, 1 / 60), FX.sun = [f().x, f().y, f().z]; else C.offTheBow(t, undefined, FX.S.thrown()); } });
   },
   // The big missile out of a side tube.
   tube: () => {
     const run = FX.late({ build: { frame: 'kochan', motor: 'long', head: 'heavy' } });
     M.fire(run, 10, run.sites[0]);
-    return FX.film({ run, at: () => run.ship, flights: run.flights, times: [0.6, 0.85, 1.1, 1.5, 1.95, 2.25, 2.6, 3.1], each: dt => FX.step(run, dt), look: t => C.offTheBow(t) });
+    return FX.film({ run, at: () => run.ship, flights: run.flights, times: [0.6, 0.85, 1.1, 1.5, 1.95, 2.25, 2.6, 3.1], each: dt => FX.step(run, dt), look: t => C.offTheBow(t, undefined, FX.S.thrown()) });
   },
   salvo: () => {
     const run = FX.late({ build: { frame: 'topolka', motor: 'long' } });
     for (const i of [4, 5, 6, 7]) M.fire(run, i, run.sites[0]);
-    return FX.film({ run, at: () => run.ship, flights: run.flights, times: [1.2, 2.3, 3.2, 4.1, 5, 5.9, 7, 9], each: dt => FX.step(run, dt), look: t => C.offTheBow(t) });
+    return FX.film({ run, at: () => run.ship, flights: run.flights, times: [1.2, 2.3, 3.2, 4.1, 5, 5.9, 7, 9], each: dt => FX.step(run, dt), look: t => C.offTheBow(t, undefined, FX.S.thrown()) });
   },
   // Air defence: off the two-armed launchers, then the cold one out of the deck. Seen from off the side.
   rails: () => FX.sam('sam1', [0.05, 0.15, 0.35, 0.7, 1.2, 2]),
@@ -127,7 +127,7 @@ const SCENES = {
   // Nothing but the ship and the sea.
   sail: () => {
     const run = FX.late(); FX.sun = null;
-    return FX.film({ run, at: () => run.ship, times: [2, 2.6, 3.2, 3.8, 4.4, 5, 5.6, 6.2], each: dt => FX.step(run, dt), look: t => C.offTheBow(t) });
+    return FX.film({ run, at: () => run.ship, times: [2, 2.6, 3.2, 3.8, 4.4, 5, 5.6, 6.2], each: dt => FX.step(run, dt), look: t => C.offTheBow(t, undefined, FX.S.thrown()) });
   },
   // The bow, from the side, for the spray.
   bow: () => {

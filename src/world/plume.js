@@ -78,7 +78,7 @@ const COLD = { c: '#f1f1ee', to: '#c3c4c0' };
  */
 export function gasBurst(at, dir, k = 1) {
   const [dx, dy, dz] = dir, q = Math.sqrt(k), lie = deck(at), lots = 1 / q;
-  lamp(at.x, at.y + 0.5, at.z, 1.7, 9 * k, 0.5, '#d98a55');
+  lamp(at.x, at.y + 0.5, at.z, 0.7, 6 * k, 0.5, '#d98a55');
   flash(at.x, at.y - 0.3, at.z, 1.5 * k, 0.35, '#c9763f', 1);
   // up round the missile, hardest at first
   for (let i = 0; i < 26 * lots; i++) {

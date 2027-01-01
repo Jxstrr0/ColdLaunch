@@ -15,7 +15,7 @@ export const prepare = renderer => (sea.prepare(renderer), sky.mirror(renderer))
 export { dock, leave, docked } from './harbour.js';
 export { wreck, ready as shoreReady } from './coast.js';
 export const landReady = Promise.all([plants.ready, groundReady]);
-export { ship, kit, setShip, hatch, hatchAt, hatchTube, from } from './ship.js';
+export { ship, kit, setShip, hatch, hatchAt, hatchTube, jolt, from } from './ship.js';
 export { onModel } from './models.js';
 export { makeMissile } from './missile.js';
 export { loadMissile } from './missile-model.js';

@@ -9,10 +9,51 @@ import { gasBurst, column, ignition } from './plume.js';
 const up = (a, b) => a + Math.random() * (b - a),
   GAS = { c: '#eceae4', to: '#c4c0b7' };
 
-/** The hatch is swinging open: thin vapour spills over the edge. at: the hatch's mouth. */
-export function breath(s, dt, at) {
+/**
+ * How a missile goes: thrown out by gas, slowing as it climbs, hanging for a beat with its engine dark, tipped over by little jets,
+ * then away. p: its middle. v: its speed. Times are seconds since the pop.
+ * It is stepped, not worked out from a formula, so each part carries on at just the speed the last one left it with.
+ */
+export const THROW = { speed: 28, pull: 15, tip: 1, tipped: 1.62 };
+/** How far open a hatch is, t seconds after it began to move: a hard snap that bounces, then shut again at the end. */
+export const lidAt = (t, shut) => {
+  if (t <= 0) return 0;
+  if (t < 0.28) return (t / 0.28) ** 2;
+  if (t < shut) return 1 + 0.075 * Math.exp((0.28 - t) * 7) * Math.sin((t - 0.28) * 22);
+  const k = (t - shut) / 1.1;
+  return k < 1 ? 1 - k * k : k > 1.5 ? 0 : 0.045 * Math.exp((1 - k) * 9) * Math.abs(Math.sin((k - 1) * 15)); // slams, and lifts a little
+};
+/** How far round it has tipped, 0 to 1: kicked into the turn, carried round, and stopped a touch too late. */
+export const tipAt = t => {
+  const k = (t - THROW.tip) / (THROW.tipped - THROW.tip);
+  if (k <= 0) return 0;
+  if (k < 1) return k < 0.25 ? (k * k) / 0.375 : k < 0.75 ? (k - 0.125) / 0.75 : 1 - (1 - k) ** 2 / 0.375;
+  return 1 + 0.045 * Math.sin(Math.min(1, (k - 1) / 0.7) * Math.PI);
+};
+/** One step of it. t: seconds since the pop. go: since the engine lit, or less. way: where its nose points. axis: the way out of its hatch.
+ *  s: { p, v, wings: from a side tube }. */
+export function stepThrow(s, dt, t, go, way, axis) {
+  const { p, v } = s,
+    hard = THROW.speed * (s.wings ? 1.3 : 1);
+  if (!s.left) {
+    // The gas gets hold of it almost at once.
+    s.left = true;
+    for (let i = 0; i < 3; i++) v[i] += axis[i] * hard * 0.5;
+  }
+  if (t < 0.12) for (let i = 0; i < 3; i++) v[i] += (axis[i] * hard * 0.5 * dt) / 0.12;
+  const lift = Math.min(1, Math.max(0, go) / 0.5); // once it is moving, its wings hold it
+  v[1] -= THROW.pull * (s.wings ? 0.15 : 1) * (1 - lift) * dt;
+  if (s.wings && go < 0) for (let i = 0; i < 3; i++) v[i] *= 1 - 0.4 * dt;
+  if (go > 0) {
+    const push = 46 * Math.min(1, 0.25 + go / 0.2);
+    for (let i = 0; i < 3; i++) v[i] += way[i] * push * dt;
+  }
+  for (let i = 0; i < 3; i++) p[i] += v[i] * dt;
+}
+/** The hatch stands open: thin vapour spills over the edge. at: the hatch's mouth. slow: seconds between puffs. */
+export function breath(s, dt, at, slow = 0.07) {
   if ((s.breath = (s.breath || 0) - dt) > 0) return;
-  s.breath = 0.07;
+  s.breath = slow;
   emit({ ...GAS, x: at.x + rv(1), y: at.y, z: at.z + rv(1), v: [rv(4), up(1, 3), rv(4)], r: 0.45, grow: 2.6, life: up(1, 1.7), cover: 0.4, drag: 2.4 });
 }
 /** The gas charge goes. dir: the way out of the hatch. k: how big a missile, where 1 is one of the small ones. */
