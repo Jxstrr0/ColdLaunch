@@ -6,7 +6,7 @@
 //   danger(run, f)      0 to 1, with f the missile you are riding. No sound in here, so tools/score.test.mjs can ask it
 import { game, save, screen } from './game.js';
 import { lineTo } from './sim/flight.js';
-import { LAUNCH } from './sim/mission.js';
+import { LAUNCH, shelled, danger as shelling } from './sim/mission.js';
 import { rack } from './audio.js';
 import { set } from './settings.js';
 
@@ -35,6 +35,7 @@ export function danger(run, f) {
     if (mine && (q.guns || q.lock > 0.5)) up(0.62 + 0.34 * near);
   }
   for (const q of run.threats) if (q.k.hurt && !q.end) up(0.5 + 0.5 * soon(q.d / Math.max(60, q.k.speed), 3, 24));
+  if (shelled(run)) up(0.24 + 0.24 * shelling(run)); // their guns can reach her
   if (damage.out.length) up(0.28);
   if (run.hull <= 2) up(0.36);
   return d;
