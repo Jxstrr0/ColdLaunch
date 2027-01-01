@@ -2,6 +2,8 @@
 plated shapes, real-looking optics and nozzles, and the last step, which bakes it all into one set of pictures.
 
 Outside shape and paint only. The nose points along +x, 1 unit is 1 metre, z is up (the exporter turns it to the game's y).
+Radii, heights and spans are written at a handy size, and slim() draws every one of them in towards the centre line at the end, by
+the number given to make(). Lengths stay. What is drawn on a Sheet (stencils, hatches, screws) is in finished metres.
 Every part is a node named "slot.id" (head.heavy, fins.big ...), which src/world/missile-model.js shows or hides, plus
 "base", "booster" (drops off behind) and "cover" (comes off the nose). Notes on a node, read by the game:
     rear   it sits on the motor, so a longer motor carries it further back
@@ -24,7 +26,7 @@ TMP = f'/tmp/missile-bake/{os.getpid()}'   # so several can bake at once
 os.makedirs(OUT, exist_ok=True); os.makedirs(TMP, exist_ok=True)
 TAU = math.tau
 MATS, SOCKETS, WEIGHT = {}, {}, {}   # paints by name; what each paint is made of; how much picture each chart gets
-state = dict(dense=1, chart=0, n=0)
+state = dict(dense=1, chart=0, slim=1)
 def dense(k): state['dense'] = k     # the parts made from now on get this much more of the picture than others
 
 
@@ -85,7 +87,7 @@ def material(name, col, rough=.6, metal=0, wear=.6, dirt=1, sheet=None, soot=Non
     colour = N.mix(N.times(N.step(streak, .5, .72), .34 * dirt), colour, lin(LOOK['streak']))
     colour = N.mix(N.times(N.step(wisp, .58, .74), .2 * dirt), colour, lin(LOOK['streak']))
     colour = N.mix(N.times(shut, .8), colour, lin(LOOK['corner']))
-    bev = N.new('ShaderNodeBevel', samples=8); bev.inputs[0].default_value = .02
+    bev = N.new('ShaderNodeBevel', samples=8); bev.inputs[0].default_value = .01
     dot = N.new('ShaderNodeVectorMath', operation='DOT_PRODUCT'); N.link(bev.outputs[0], dot.inputs[0]); N.link(geo.outputs['True Normal'], dot.inputs[1])
     edge = N.times(N.step(dot.outputs['Value'], .992, .92), N.step(N.noise(p, 7), .38, .58))
     chip = N.times(N.step(fine, .63, .68), N.step(blot, .5, .62), .7)
@@ -97,9 +99,9 @@ def material(name, col, rough=.6, metal=0, wear=.6, dirt=1, sheet=None, soot=Non
     r = N.math('ADD', N.blend(deep, rough, .38), N.math('ADD', N.times(N.math('SUBTRACT', blot, .5), .35), N.times(shut, .25)))
     if grain:   # rough cast or hand-brushed metal
         g = N.noise(p, 60, (1, .2, .2) if grain > 1 else (1, 1, 1), 2); colour = N.mix(.35, colour, N.mix(1, colour, g, 'OVERLAY'))
-    if hot:     # straw, then violet, then blue, then grey scale at the lip
+    if hot:     # the faint colours heat leaves: straw, brown, then dark grey scale at the lip
         x0, L = hot; t = N.math('ADD', N.math('DIVIDE', N.math('SUBTRACT', X, x0), L), N.times(N.math('SUBTRACT', N.noise(p, 4), .5), .5))
-        for a, z, c, q in ((1.15, .8, '#a98a52', .7), (.85, .6, '#7d5566', .75), (.62, .36, '#4f5b78', .75), (.4, .02, '#3a3430', .92)): colour = N.mix(N.times(N.step(t, a, z), q), colour, lin(c))
+        for a, z, c, q in ((1.15, .8, '#8d8068', .5), (.85, .6, '#6f6460', .5), (.62, .36, '#565a60', .5), (.4, .02, '#35312e', .9)): colour = N.mix(N.times(N.step(t, a, z), q), colour, lin(c))
         r = N.math('ADD', r, N.times(N.step(t, .5, 0), .3)); shine = N.times(shine, N.math('SUBTRACT', 1, N.times(N.step(t, .45, 0), .6)))
     if soot is not None:
         k = N.times(N.step(N.math('ADD', X, N.times(streak, -.9)), soot + 1.1, soot - .5), .8); colour = N.mix(k, colour, lin('#17130f')); r = N.blend(k, r, .9); shine = N.times(shine, N.math('SUBTRACT', 1, k))
@@ -132,9 +134,9 @@ def font(name, px):
 class Sheet:
     """Wrapped round a body, at S pixels a metre: x along it, y round it. The seam runs under the belly. Sides are given as
     'left', 'top', 'right', or a number from 0 to 1 going round from the seam."""
-    S, deep, NEUTRAL = 260, .03, 150
+    S, deep, NEUTRAL = 360, .008, 150
     def __init__(s, name, x0, x1, R):
-        s.x0, s.x1, s.R, s.name = x0, x1, R, name; s.w, s.h = int((x1 - x0) * s.S), int(TAU * R * s.S); s.start()
+        s.x0, s.x1, s.R, s.name = x0, x1, R, name; s.w, s.h = int((x1 - x0) * s.S), int(TAU * R * state['slim'] * s.S); s.start()
     def start(s):
         size = (s.w, s.h); s.height = Image.new('L', size, s.NEUTRAL); s.tint = Image.new('L', size, 236); s.marks = Image.new('RGBA', size, (0, 0, 0, 0)); s.dirt = Image.new('RGBA', size, (40, 34, 28, 0))
         s.H, s.T, s.D = ImageDraw.Draw(s.height), ImageDraw.Draw(s.tint), ImageDraw.Draw(s.dirt); s.rnd = random.Random(s.name); s.done = None
@@ -146,52 +148,47 @@ class Sheet:
     def Y(s, side): return s.h * (1 - {'left': .25, 'top': .5, 'right': .75}[side]) if isinstance(side, str) else s.h * (1 - side)
     def flip(s, at): return at == 'right' or not isinstance(at, str) and at > .5
     def down(s, y): return 1 if y > s.h / 2 else -1        # which way a drip runs
-    def groove(s, pts, w=.02, dark=150):
-        q = max(2, int(w * s.S)); s.H.line(pts, fill=30, width=q); s.D.line(pts, fill=(30, 27, 24, dark), width=max(2, q - 1))
-    def bolt(s, x, y, r=.02, up=True):
-        k = r * s.S; s.H.ellipse([x - k, y - k, x + k, y + k], fill=250 if up else 60); s.D.ellipse([x - k - 1, y - k - 1, x + k + 1, y + k + 1], outline=(30, 27, 24, 120), width=2)
-    def panels(s, xs, rows, by=.06):
+    def groove(s, pts, w=.008, dark=105):
+        q = max(2, int(w * s.S)); s.H.line(pts, fill=30, width=q); s.D.line(pts, fill=(30, 27, 24, dark), width=max(1, q - 1))
+    def bolt(s, x, y, r=.009, up=False):
+        k = r * s.S; s.H.ellipse([x - k, y - k, x + k, y + k], fill=220 if up else 90); s.D.ellipse([x - k, y - k, x + k, y + k], outline=(30, 27, 24, 80), width=1)
+    def panels(s, xs, rows, by=.035):
         """Every plate a slightly different shade, as they never quite match."""
         for a, b in zip(xs, xs[1:]):
             for i in range(rows): s.T.rectangle([s.X(a), i * s.h / rows, s.X(b), (i + 1) * s.h / rows], fill=int(236 * (1 - by * s.rnd.random())))
     def ring(s, x, bolts=0, weld=False):
         if weld:   # a raised, lumpy bead, hand made
-            for i in range(0, s.h, 5): k = s.rnd.uniform(.014, .024) * s.S; s.H.ellipse([s.X(x) - k, i - 4, s.X(x) + k, i + 5], fill=s.rnd.randint(205, 255))
-            s.D.line([s.X(x), 0, s.X(x), s.h], fill=(60, 44, 34, 70), width=int(.05 * s.S)); return
+            for i in range(0, s.h, 5): k = s.rnd.uniform(.007, .01) * s.S; s.H.ellipse([s.X(x) - k, i - 4, s.X(x) + k, i + 5], fill=s.rnd.randint(185, 215))
+            s.D.line([s.X(x), 0, s.X(x), s.h], fill=(60, 48, 38, 45), width=int(.02 * s.S)); return
         s.groove([s.X(x), 0, s.X(x), s.h])
         for i in range(bolts):
             y = (i + .5) / bolts * s.h
-            for d in (-.065, .065): s.bolt(s.X(x + d), y)
-            if s.rnd.random() < .3: s.run(x + .065, y, s.rnd.uniform(.1, .35))
-    def along(s, a, b, at, rivets=.16):
-        y = s.Y(at); s.groove([s.X(a), y, s.X(b), y], .015, 110)
+            for d in (-.03, .03): s.bolt(s.X(x + d), y)
+            if s.rnd.random() < .12: s.run(x + .03, y, s.rnd.uniform(.05, .2))
+    def along(s, a, b, at, rivets=.11):
+        y = s.Y(at); s.groove([s.X(a), y, s.X(b), y], .006, 85)
         if rivets:
             n = int((b - a) / rivets)
-            for i in range(1, n): s.bolt(s.X(a + (b - a) * i / n), y + .04 * s.S, .011)
-    def run(s, x, y, long, col=(74, 52, 36), wide=.02):
+            for i in range(1, n): s.bolt(s.X(a + (b - a) * i / n), y + .022 * s.S, .006)
+    def run(s, x, y, long, col=(70, 58, 46), wide=.01):
         """Something has leaked or rusted here, and the rain has drawn it down."""
         f, X = s.down(y), s.X(x); n = int(long * s.S)
-        for i in range(0, n, 2): k = 1 - i / n; w = wide * s.S * (.5 + .5 * k); s.D.line([X - w, y + i * f, X + w, y + i * f], fill=(*col, int(95 * k)), width=2)
-    def hatch(s, x, at, w=.5, h=.3, screws=True, proud=False):
+        for i in range(0, n, 2): k = 1 - i / n; w = wide * s.S * (.5 + .5 * k); s.D.line([X - w, y + i * f, X + w, y + i * f], fill=(*col, int(55 * k)), width=2)
+    def hatch(s, x, at, w=.4, h=.16):
         a, b, y, k = s.X(x), s.X(x + w), s.Y(at), h * s.S / 2; box = [a, y - k, b, y + k]
-        if proud: s.H.rounded_rectangle(box, 12, fill=190)
-        s.T.rounded_rectangle(box, 12, fill=int(236 * s.rnd.uniform(.88, 1)))
-        s.H.rounded_rectangle(box, 12, outline=30, width=int(.018 * s.S)); s.D.rounded_rectangle(box, 12, outline=(30, 27, 24, 150), width=int(.014 * s.S))
-        if screws:
-            g, nx, ny = .045 * s.S, max(2, round(w / .17)), max(2, round(h / .17))
-            for i in range(nx):
-                for yy in (y - k + g, y + k - g): s.bolt(a + g + (b - a - 2 * g) * i / (nx - 1), yy, .014, False)
-            for j in range(1, ny - 1):
-                for xx in (a + g, b - g): s.bolt(xx, y - k + g + (2 * k - 2 * g) * j / (ny - 1), .014, False)
-        for _ in range(s.rnd.randint(0, 2)): s.run(s.rnd.uniform(x + .05, x + w - .05), y + k * s.down(y), s.rnd.uniform(.15, .5))
-    def patch(s, x, at, w, h, col, a=150):
-        """Touched up by hand, in paint that was nearly the right colour."""
-        im = Image.new('RGBA', (s.w, s.h), (0, 0, 0, 0)); ImageDraw.Draw(im).rounded_rectangle([s.X(x), s.Y(at) - h * s.S / 2, s.X(x + w), s.Y(at) + h * s.S / 2], 20, fill=(*hexed(col), a)); s.marks.alpha_composite(im.filter(ImageFilter.GaussianBlur(5)))
+        s.T.rounded_rectangle(box, 9, fill=int(236 * s.rnd.uniform(.94, 1)))
+        s.H.rounded_rectangle(box, 9, outline=30, width=int(.008 * s.S)); s.D.rounded_rectangle(box, 9, outline=(30, 27, 24, 105), width=2)
+        g, nx, ny = .018 * s.S, max(2, round(w / .09)), max(2, round(h / .09))
+        for i in range(nx):
+            for yy in (y - k + g, y + k - g): s.bolt(a + g + (b - a - 2 * g) * i / (nx - 1), yy, .006)
+        for j in range(1, ny - 1):
+            for xx in (a + g, b - g): s.bolt(xx, y - k + g + (2 * k - 2 * g) * j / (ny - 1), .006)
+        if s.rnd.random() < .5: s.run(s.rnd.uniform(x + .05, x + w - .05), y + k * s.down(y), s.rnd.uniform(.08, .25))
     def band(s, a, b, col, y0=0, y1=1): s.soft([s.X(a), s.h * (1 - y1), s.X(b), s.h * (1 - y0)], col)
     def soft(s, box, col): ImageDraw.Draw(s.marks).rectangle(box, fill=(*hexed(col), 245))
-    def text(s, words, x, at, size=.2, col='#a5301f', face='LiberationSans-Bold.ttf', stencil=True, turn=0):
+    def text(s, words, x, at, size=.08, col='#2b2e2e', face='LiberationSans-Bold.ttf', stencil=True, turn=0):
         f = font(face, int(size * s.S)); l, t, r, b = f.getbbox(words); im = Image.new('RGBA', (r - l + 8, b - t + 8), (*hexed(col), 0)); d = ImageDraw.Draw(im); d.text((4 - l, 4 - t), words, fill=col, font=f)
-        if stencil and size > .11:   # the little bridges that hold a stencil together
+        if stencil and size > .07:   # the little bridges that hold a stencil together
             a = np.array(im); c = 4
             for ch in words:
                 w = f.getlength(ch)
@@ -203,19 +200,19 @@ class Sheet:
         if s.flip(at): im = im.rotate(180)
         s.stamp(im, x, at)
     def stamp(s, im, x, at): s.marks.alpha_composite(im, (int(max(0, min(s.w - im.width, s.X(x) - im.width / 2))), int(max(0, min(s.h - im.height, s.Y(at) - im.height / 2)))))
-    def note(s, lines, x, at, size=.05, col='#2a2d2e', box=False):
+    def note(s, lines, x, at, size=.03, col='#2a2d2e', box=False):
         """A block of small print: nobody reads it, but it is what makes a thing look made."""
-        f = font('LiberationSans-Bold.ttf', max(9, int(size * s.S))); wide = int(max(f.getlength(l) for l in lines)) + 14; tall = int(len(lines) * size * s.S * 1.25) + 12; im = Image.new('RGBA', (wide, tall), (*hexed(col), 0)); d = ImageDraw.Draw(im)
+        f = font('LiberationSans-Bold.ttf', max(8, int(size * s.S))); wide = int(max(f.getlength(l) for l in lines)) + 14; tall = int(len(lines) * size * s.S * 1.25) + 12; im = Image.new('RGBA', (wide, tall), (*hexed(col), 0)); d = ImageDraw.Draw(im)
         for i, l in enumerate(lines): d.text((7, 5 + i * size * s.S * 1.25), l, fill=col, font=f)
-        if box: d.rectangle([1, 1, wide - 2, tall - 2], outline=col, width=3)
+        if box: d.rectangle([1, 1, wide - 2, tall - 2], outline=col, width=2)
         s.stamp(im.rotate(180) if s.flip(at) else im, x, at)
-    def triangle(s, x, at, k=.13, col='#a5301f'):
-        d = ImageDraw.Draw(s.marks); X, Y, q = s.X(x), s.Y(at), k * s.S; f = -1 if s.flip(at) else 1; d.polygon([(X, Y - q * f), (X + q, Y + q * .8 * f), (X - q, Y + q * .8 * f)], outline=col, width=int(.025 * s.S)); d.line([X, Y - q * .35 * f, X, Y + q * .25 * f], fill=col, width=int(.025 * s.S))
-    def arrow(s, x, at, long=.3, col='#a5301f', way=1):
-        d = ImageDraw.Draw(s.marks); X, Y, L, q = s.X(x), s.Y(at), long * s.S * way, .035 * s.S; d.line([X, Y, X + L, Y], fill=col, width=int(.022 * s.S)); d.polygon([(X + L, Y - q * 1.5), (X + L + q * 2.2 * way, Y), (X + L, Y + q * 1.5)], fill=col)
-    def cross(s, x, at, r=.09, col='#24282a'):
+    def triangle(s, x, at, k=.04, col='#8a3528'):
+        d = ImageDraw.Draw(s.marks); X, Y, q = s.X(x), s.Y(at), k * s.S; f = -1 if s.flip(at) else 1; d.polygon([(X, Y - q * f), (X + q, Y + q * .8 * f), (X - q, Y + q * .8 * f)], outline=col, width=3); d.line([X, Y - q * .35 * f, X, Y + q * .25 * f], fill=col, width=2)
+    def arrow(s, x, at, long=.14, col='#2b2e2e', way=1):
+        d = ImageDraw.Draw(s.marks); X, Y, L, q = s.X(x), s.Y(at), long * s.S * way, .014 * s.S; d.line([X, Y, X + L, Y], fill=col, width=3); d.polygon([(X + L, Y - q * 1.5), (X + L + q * 2.2 * way, Y), (X + L, Y + q * 1.5)], fill=col)
+    def cross(s, x, at, r=.03, col='#24282a'):
         """Where to lift it, or what it weighs about: a quartered circle."""
-        d = ImageDraw.Draw(s.marks); X, Y, q = s.X(x), s.Y(at), r * s.S; d.ellipse([X - q, Y - q, X + q, Y + q], outline=col, width=int(.016 * s.S)); d.pieslice([X - q, Y - q, X + q, Y + q], 0, 90, fill=col); d.pieslice([X - q, Y - q, X + q, Y + q], 180, 270, fill=col)
+        d = ImageDraw.Draw(s.marks); X, Y, q = s.X(x), s.Y(at), r * s.S; d.ellipse([X - q, Y - q, X + q, Y + q], outline=col, width=2); d.pieslice([X - q, Y - q, X + q, Y + q], 0, 90, fill=col); d.pieslice([X - q, Y - q, X + q, Y + q], 180, 270, fill=col)
     def images(s):
         if s.done: return s.done
         s.done = {}
@@ -225,29 +222,29 @@ class Sheet:
 
 class Plate(Sheet):
     """The same, laid flat on a fin or a wing: x along it, and up is towards its tip."""
-    deep = .025
+    deep = .006
     def __init__(s, name, x0, x1, top):
-        s.x0, s.x1, s.top, s.name = x0 - .05, x1 + .05, top + .05, name; s.w, s.h = int((s.x1 - s.x0) * s.S), int((s.top + .1) * s.S); s.start()
+        s.x0, s.x1, s.top, s.name = x0 - .05, x1 + .05, top + .05, name; s.w, s.h = int((s.x1 - s.x0) * s.S), int((s.top + .1) * state['slim'] * s.S); s.start()
     def place(s, N, p):
         uv = N.new('ShaderNodeUVMap', uv_map='flat'); x, y, _ = N.xyz(uv.outputs[0]); o = N.new('ShaderNodeCombineXYZ')
         N.link(N.math('DIVIDE', N.math('SUBTRACT', x, s.x0), s.x1 - s.x0), o.inputs[0]); N.link(N.math('DIVIDE', N.math('ADD', y, .1), s.top + .1), o.inputs[1]); return o.outputs[0]
     def Y(s, z): return s.h * (1 - (z + .1) / (s.top + .1))
     def flip(s, at): return False
     def down(s, y): return 1
-    def rib(s, a, b, rivets=.12):
+    def rib(s, a, b, rivets=.08):
         """A line of rivets from a to b, each (x, z), with the plates' edge beside it."""
-        (x0, z0), (x1, z1) = a, b; L = math.hypot(x1 - x0, z1 - z0); s.groove([s.X(x0), s.Y(z0), s.X(x1), s.Y(z1)], .014, 120); nx, nz = (z1 - z0) / L * .045, -(x1 - x0) / L * .045
+        (x0, z0), (x1, z1) = a, b; L = math.hypot(x1 - x0, z1 - z0); s.groove([s.X(x0), s.Y(z0), s.X(x1), s.Y(z1)], .006, 85); nx, nz = (z1 - z0) / L * .022, -(x1 - x0) / L * .022
         for i in range(1, int(L / rivets)):
             t = i * rivets / L
-            for k in (1, -1): s.bolt(s.X(x0 + (x1 - x0) * t + nx * k), s.Y(z0 + (z1 - z0) * t + nz * k), .011)
+            for k in (1, -1): s.bolt(s.X(x0 + (x1 - x0) * t + nx * k), s.Y(z0 + (z1 - z0) * t + nz * k), .006)
 
 class Wrap(Sheet):
     """Round a flat-sided body, like a label: each face gets its own stretch, so nothing on it is bent. Faces, from below and
     going up the left side: 0 bottom, 1 lower left, 2 upper left, 3 top, 4 upper right, 5 lower right."""
-    deep = .025
+    deep = .006
     def __init__(s, name, x0, x1, W, T, B, E):
-        c = corners(W, T, B, E); d = [math.dist(c[i], c[(i + 1) % 6]) for i in range(6)]; s.round = sum(d); s.at = [sum(d[:i]) / s.round for i in range(7)]; s.mid = [(a + b) / 2 for a, b in zip(s.at, s.at[1:])]; s.tall = d
-        s.x0, s.x1, s.name = x0, x1, name; s.w, s.h = int((x1 - x0) * s.S), int(s.round * s.S); s.start()
+        c = corners(W, T, B, E); d = [math.dist(c[i], c[(i + 1) % 6]) for i in range(6)]; s.round = sum(d); s.at = [sum(d[:i]) / s.round for i in range(7)]; s.mid = [(a + b) / 2 for a, b in zip(s.at, s.at[1:])]; s.tall = [v * state['slim'] for v in d]
+        s.x0, s.x1, s.name = x0, x1, name; s.w, s.h = int((x1 - x0) * s.S), int(s.round * state['slim'] * s.S); s.start()
     def place(s, N, p):
         uv = N.new('ShaderNodeUVMap', uv_map='flat'); x, y, _ = N.xyz(uv.outputs[0]); o = N.new('ShaderNodeCombineXYZ'); N.link(N.math('DIVIDE', N.math('SUBTRACT', x, s.x0), s.x1 - s.x0), o.inputs[0]); N.link(N.math('DIVIDE', y, s.round), o.inputs[1]); return o.outputs[0]
     def teeth(s, a, b, k=.09):
@@ -256,12 +253,12 @@ class Wrap(Sheet):
         for i in range(n): t = (i + .5) / n; q += [(a[0] + (b[0] - a[0]) * t + nx * k * s.S, a[1] + (b[1] - a[1]) * t + ny * k * s.S), (a[0] + (b[0] - a[0]) * (i + 1) / n, a[1] + (b[1] - a[1]) * (i + 1) / n)]
         return q
     def saw(s, x):
-        for a, b in zip(s.at, s.at[1:]): s.groove(s.teeth((s.X(x), s.h * (1 - a)), (s.X(x), s.h * (1 - b))), .016, 140)
+        for a, b in zip(s.at, s.at[1:]): s.groove(s.teeth((s.X(x), s.h * (1 - a)), (s.X(x), s.h * (1 - b))), .008, 105)
     def door(s, x, face, w, h, off=0):
         """A hatch whose ends are saw teeth, so nothing flat looks back at a radar."""
-        y = s.h * (1 - s.mid[face]) + off * s.S; k = h * s.S / 2; a, b = s.X(x), s.X(x + w); q = s.teeth((a, y - k), (a, y + k), .05) + s.teeth((b, y + k), (b, y - k), .05) + [(a, y - k)]; s.T.polygon(q, fill=int(236 * s.rnd.uniform(.88, .99))); s.groove(q, .014, 150)
-        for i in range(1, int(w / .16)):
-            for d in (-k + .04 * s.S, k - .04 * s.S): s.bolt(a + i * .16 * s.S, y + d, .011, False)
+        y = s.h * (1 - s.mid[face]) + off * s.S; k = h * s.S / 2; a, b = s.X(x), s.X(x + w); q = s.teeth((a, y - k), (a, y + k), .05) + s.teeth((b, y + k), (b, y - k), .05) + [(a, y - k)]; s.T.polygon(q, fill=int(236 * s.rnd.uniform(.94, 1))); s.groove(q, .007, 105)
+        for i in range(1, int(w / .1)):
+            for d in (-k + .02 * s.S, k - .02 * s.S): s.bolt(a + i * .1 * s.S, y + d, .006)
 
 def corners(W, T, B, E):
     """The six corners of a flat-sided body, in the order Wrap counts its faces. Each is (y, z)."""
@@ -417,6 +414,19 @@ def cross(name, parent, outline, mats, x, r, n=4, turn=math.pi / 4, fold=('x', 1
             L, W, H, c = root; mid = x + (outline[0][0] + outline[1][0]) / 2
             house = twin(house, parent=arm) if house else block(f'{name}.house', (L, W, H), c, arm, (mid, 0, r - H * .1), .03, (.75, .75))
 
+def ogive(x0, tip, R, full=.8):
+    """The curve of a nose: how wide it is at each x, from a body of radius R at x0 to nothing at the tip. A lower full is blunter."""
+    return lambda x: R * max(0, 1 - max(0, (x - x0) / (tip - x0)) ** 2) ** full
+
+def along(f, a, b, mat, n=6):
+    """Rings for lathe() that follow such a curve from a to b."""
+    return [(x, f(x), mat) for x in (a + (b - a) * i / n for i in range(n + 1))]
+
+def reach(f, r, lo, hi):
+    """Where a nose has narrowed to r."""
+    for _ in range(40): mid = (lo + hi) / 2; lo, hi = (mid, hi) if f(mid) > r else (lo, mid)
+    return lo
+
 def dome(name, r, x, mat, parent, n=24, long=1, start=0, rows=7):
     return lathe(name, [(x + r * long * math.sin(t), r * math.cos(t), mat) for t in [start + (math.pi / 2 - start) * i / rows for i in range(rows + 1)]], parent, n=n)
 
@@ -466,6 +476,19 @@ def join(objs, name):
         if o.data.users > 1: o.data = o.data.copy()
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.join(); objs[0].name = name; objs[0].select_set(False); return objs[0]
+
+
+def slim(root, k):
+    """Draw everything in towards the centre line: y and z by k, x not at all. Hinges stay hinges, so what folds still folds."""
+    S = Matrix.Diagonal((1, k, k)); bpy.context.view_layer.update(); all_ = [root, *root.children_recursive]; was = {o: o.matrix_world.copy() for o in all_}; now, done = {}, {}
+    for o in all_:   # parents come before their children
+        turn = was[o].to_3x3(); now[o] = Matrix.Translation(S @ was[o].translation) @ turn.to_4x4(); o.matrix_basis = now[o.parent].inverted() @ now[o] if o.parent else now[o]
+        if o.type == 'MESH':
+            m = (turn.inverted() @ S @ turn).to_4x4(); key = (o.data, tuple(round(v, 3) for r in m for v in r)); old = o.data
+            if key not in done: done[key] = old.copy() if any(d is old for d, _ in done) else old
+            o.data = done[key]
+        if 'jets' in o: o['jets'] = [v * (k if i % 4 else 1) for i, v in enumerate(o['jets'])]
+    for (_, m), me in done.items(): me.transform(Matrix([m[i:i + 4] for i in (0, 4, 8, 12)])); me.update()
 
 
 # ---------------------------------------------------------------- unwrap, bake, export
@@ -573,8 +596,8 @@ def shade(path):
     text = json.dumps(doc, separators=(',', ':')).encode(); text += b' ' * (-len(text) % 4); rest = raw[20 + n:]
     open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 20 + len(text) + len(rest)) + struct.pack('<I4s', len(text), b'JSON') + text + rest)
 
-def make(name, build, size):
-    bpy.ops.wm.read_factory_settings(use_empty=True); MATS.clear(); SOCKETS.clear(); WEIGHT.clear(); state.update(dense=1, chart=0); root = build(); bpy.context.view_layer.update(); gather(root); bpy.context.view_layer.update(); bake(name, size)
+def make(name, build, size, thin=1):
+    bpy.ops.wm.read_factory_settings(use_empty=True); MATS.clear(); SOCKETS.clear(); WEIGHT.clear(); state.update(dense=1, chart=0, slim=thin); root = build(); slim(root, thin); bpy.context.view_layer.update(); gather(root); bpy.context.view_layer.update(); bake(name, size)
     f = os.path.join(OUT, name + '.glb')
     bpy.ops.export_scene.gltf(filepath=f, export_format='GLB', export_image_format='WEBP', export_image_quality=88, export_extras=True, export_yup=True, export_animations=False, export_tangents=False, export_attributes=False)
     shade(f); tris = {o.name: sum(len(p.vertices) - 2 for q in [o, *o.children_recursive] if q.type == 'MESH' for p in q.data.polygons) for o in root.children}

@@ -80,8 +80,12 @@ Notes on a node tell the game how it moves. The full list is at the top of `miss
 `fold_z` (how a fin lies down), `when` (`fins` open at the hatch, `wings` once the booster has gone, `intake` last), `jets` (where
 fire comes out) and `rear` (it moves back with a longer motor).
 
-Outside shape and paint only. Folded, the body has to clear a 2 m hatch. The Magistrate is for the 2.6 m hatches, and the
-Zhernov, in the cruiser's side tubes, has a body 2.3 m across with its spine and folded wings standing a little proud of that.
+Outside shape and paint only. They should look like something in an old photograph, not a toy: one dull colour each, smooth noses,
+thin fins, small stencils, soot and wear. No bright bands, big numbers or names. The parts are drawn a little stout and `slim()`
+pulls them in at the end, by the amount in `THIN` at the foot of each script, so measure widths with `missilelook.mjs`.
+
+Folded, the body has to clear a 2 m hatch. From the centre line the widest are the Zhernov at 1.2 m (it lives in the cruiser's side
+tubes) and the Magistrate at 0.7 m (in the 2.6 m hatches).
 Afterwards run `squeeze.py` on the files, then `split.py`.
 
 ## The barrels you look along
