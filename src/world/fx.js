@@ -7,6 +7,7 @@ import { land } from '../sim/land.js';
 import * as smoke from './smoke.js';
 import * as glow from './glow.js';
 import * as flame from './flame.js';
+import { look } from '../quality.js';
 export { ready, load } from './smoke.js';
 const { emit, lamp } = smoke,
   { flash, spark } = glow,
@@ -58,7 +59,8 @@ export function blast(x, y, z, k = 1, cols = ['#8a887a', '#66704f', '#b8321f']) 
   const g = floorOf(x, z),
     low = y - g < 9 * k,
     sea = wet(x, z),
-    n = v => Math.max(1, Math.round(v));
+    n = v => Math.max(1, Math.round(v)),
+    lots = look.film ? 1 : 0.6; // a phone gets fewer puffs, as each one laid over another costs it time
   flash(x, y, z, 34 * k, 0.16, '#ffd9a0', 5);
   flash(x, y, z, 15 * k, 0.5, '#ff9a4a', 2.5);
   lamp(x, y + 3 * k, z, 9, 60 * k, 1.1);
@@ -67,34 +69,34 @@ export function blast(x, y, z, k = 1, cols = ['#8a887a', '#66704f', '#b8321f']) 
     floor = low ? g : -999;
   emit({ ...FIRE, x, y: y + 2.5 * k, z, r: 8.5 * k, grow: 0.75, life: 1.7 + 0.35 * k, heat: 1.2, rise: 3.5 * k, turn: rv(0.7), floor });
   emit({ ...FIRE, x: x + Math.cos(way) * 3 * k, y: y + 6 * k, z: z + Math.sin(way) * 3 * k, v: [Math.cos(way) * 7 * k, 9 * k, Math.sin(way) * 7 * k], r: 6.6 * k, grow: 0.95, life: 1.8 + 0.3 * k, heat: 1.15, rise: 5 * k, drag: 1.5, wait: 0.07, turn: rv(1), floor });
-  for (let i = 0; i < n(5.5 * Math.min(1.3, k)); i++) {
+  for (let i = 0; i < n(5.5 * lots * Math.min(1.3, k)); i++) {
     const a = way + 1 + i * 2.4 + rv(0.9),
       q = R(),
       d = (2.5 + q * 7) * k;
     emit({ ...FIRE, x: x + Math.cos(a) * d, y: y + up(-1, 5) * k, z: z + Math.sin(a) * d, v: [Math.cos(a) * (7 + q * 9) * k, up(2, 14) * k, Math.sin(a) * (7 + q * 9) * k], r: (5.6 - q * 3.2) * k * up(0.85, 1.15), grow: up(0.6, 1), life: up(1, 2.2), heat: up(0.9, 1.1), rise: up(2, 5) * k, drag: 2.2, wait: q * 0.16 + R() * 0.14, turn: rv(3), floor });
   }
   // The cloud it leaves: a stem that is drawn up, and a head that rolls out on top of it.
-  for (let i = 0; i < n(6 * k); i++) {
-    const h = i / (6 * k),
+  for (let i = 0; i < n(6 * lots * k); i++) {
+    const h = i / (6 * lots * k),
       out = h > 0.6 ? 9 : 5;
     emit({ x: x + rv(out * k), y: y + (2 + h * 12) * k, z: z + rv(out * k), v: [rv(out * 1.3 * k), (6 + h * 13) * k, rv(out * 1.3 * k)], r: up(3, 4.2) * (1 + h * 0.45) * k, grow: 1.5, life: up(3.8, 6.4), c: '#25211e', to: '#6a655e', cover: 0.8, rise: 2.6 * k, drag: 1, wait: 0.6 + h * 0.5 + R() * 0.4, floor });
   }
   if (low && sea) splash(x, z, 0.8 + k * 0.5, true);
   else if (low) {
     // Earth thrown up in spouts, higher on one side than the other.
-    for (let i = 0; i < n(5 * k); i++) {
+    for (let i = 0; i < n(5 * lots * k); i++) {
       const a = R() * 6.28,
         d = up(2, 8) * k;
       emit({ film: 'spray', up: true, lean: rv(0.5), x: x + Math.cos(a) * d, y: g - 0.5, z: z + Math.sin(a) * d, v: [Math.cos(a) * 5, 0, Math.sin(a) * 5], r: up(3, 5.2) * k * (1 + 0.35 * Math.cos(a - way)), grow: 0.3, life: up(1.3, 2.2), c: '#4b4132', to: '#85795f', cover: 0.9, drag: 1, from: up(1, 4), wait: 0.02 + R() * 0.1, floor: g });
     }
     // The shock running out along the ground, lifting a thin skirt of dust, and the thick dust rolling after it.
-    for (let i = 0; i < n(13 * k); i++) {
-      const a = (i / n(13 * k)) * 6.28 + rv(0.3),
+    for (let i = 0; i < n(13 * lots * k); i++) {
+      const a = (i / n(13 * lots * k)) * 6.28 + rv(0.3),
         s = up(66, 84) * Math.sqrt(k);
       emit({ x: x + Math.cos(a) * 5 * k, y: g + 0.8 * k, z: z + Math.sin(a) * 5 * k, v: [Math.cos(a) * s, 0, Math.sin(a) * s], r: up(0.9, 1.5) * k, grow: 2.4, life: up(0.9, 1.5), c: '#b5a88c', to: '#c4bba6', cover: 0.4, drag: 2.5, floor: g });
     }
-    for (let i = 0; i < n(8 * k); i++) {
-      const a = (i / n(8 * k)) * 6.28 + rv(0.6),
+    for (let i = 0; i < n(8 * lots * k); i++) {
+      const a = (i / n(8 * lots * k)) * 6.28 + rv(0.6),
         s = up(16, 42) * Math.sqrt(k);
       emit({ x: x + Math.cos(a) * 3 * k, y: g + 1.5 * k, z: z + Math.sin(a) * 3 * k, v: [Math.cos(a) * s, up(1, 9), Math.sin(a) * s], r: up(1.7, 3.3) * k, grow: 2.3, life: up(2, 4), c: '#a3957a', to: '#b9b09c', cover: 0.62, drag: 2.4, floor: g });
     }
