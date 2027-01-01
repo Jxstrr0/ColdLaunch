@@ -14,14 +14,18 @@ const MAX = 1100,
   buf = new T.InstancedInterleavedBuffer(data, SIZE).setUsage(T.DynamicDrawUsage),
   live = []; // the puffs in the air, in no order
 // Which film a puff plays, and how many frames each one has.
-const FILM = { burst: 0, smoke: 1, spray: 2 },
-  FRAMES = [16, 32, 32];
+// blaze is a whole explosion in one piece. It has pictures of its own, which come later: has.blaze says when.
+const FILM = { burst: 0, smoke: 1, spray: 2, blaze: 3 },
+  FRAMES = [16, 32, 32, 36];
+export const has = { blaze: false };
 /** Smoke goes where the wind takes it. Metres a second, the same way the sea's streaks run. */
 export const wind = { x: -3.6, y: 0.5, z: -2.4 };
 
 const U = {
   a: { value: null },
   b: { value: null },
+  a2: { value: null },
+  b2: { value: null },
   sunAt: { value: sky.dir },
   sunCol: { value: new T.Color() },
   over: { value: new T.Color() },
@@ -41,9 +45,10 @@ const material = new T.ShaderMaterial({
   vertexShader: `
 attribute vec4 at, how, tint, more;
 uniform vec3 sunAt; uniform vec4 lampAt[${LAMPS}]; uniform vec3 lampCol[${LAMPS}];
-varying vec4 uvs; varying vec3 vSun, vUp, vLamp, vLit, vTint, vFade; varying vec2 vEdge;
+varying vec4 uvs; varying vec3 vSun, vUp, vLamp, vLit, vTint, vFade; varying vec3 vEdge;
 #include <fog_pars_vertex>
 vec2 cell(float film, float f, vec2 c){
+  if (film > 2.5) return (vec2(mod(f, 6.), floor(f / 6.)) + .5 + c * vec2(.5, -.5)) / 6.;
   float n = film < .5 ? 8. : 16.; vec2 q = (vec2(mod(f, n), floor(f / n)) + .5 + c * vec2(.5, -.5)) / n;
   return vec2(q.x, q.y * 2. + (film < .5 ? 0. : .25 + film * .25));
 }
@@ -55,7 +60,7 @@ void main(){
   float c = cos(how.y), s = sin(how.y);
   vec3 r = (R * c + U * s) * more.y, u = U * c - R * s, f = normalize(cross(R, U));
   vec3 p = at.xyz + at.w * (r * position.x + u * (position.y + (more.z > .5 ? .93 : 0.)));
-  float n = min(floor(how.x), more.x < .5 ? 14. : 30.); vec2 q = position.xy;
+  float n = min(floor(how.x), more.x < .5 ? 14. : more.x > 2.5 ? 34. : 30.); vec2 q = position.xy;
   uvs = vec4(cell(more.x, n, q), cell(more.x, n + 1., q));
   vSun = vec3(dot(sunAt, r), dot(sunAt, u), dot(sunAt, f)); vUp = vec3(r.y, u.y, f.y);
   // The fires nearby, added up into one light from one side.
@@ -64,11 +69,12 @@ void main(){
     vec3 d = lampAt[i].xyz - at.xyz; float l = length(d) + .01, k = lampAt[i].w * lampAt[i].w; k = k / (k + l * l * 6.); k *= k;
     vLit += lampCol[i] * k; way += d / l * k * (lampCol[i].r + .001);
   }
+  if (more.x > 2.5) vLit *= .3; // it is as tall as a house, so a fire at its foot only lights some of it
   way = normalize(way + f * .0005); vLamp = vec3(dot(way, r), dot(way, u), dot(way, f));
   vTint = tint.rgb;
   // Puffs right in front of the lens fade, and puffs sink softly into the water or the ground.
   float near = smoothstep(2., 15., far - at.w * .4);
-  vFade = vec3(how.z * near, how.w, clamp(how.x - n, 0., 1.)); vEdge = vec2((p.y - tint.w) / min(4., .4 * at.w + .3), more.w);
+  vFade = vec3(how.z * near, how.w, clamp(how.x - n, 0., 1.)); vEdge = vec3((p.y - tint.w) / min(4., .4 * at.w + .3), more.w, more.x);
   vec4 mvPosition = viewMatrix * vec4(p, 1.);
   // Drawn a little nearer than it is, so it wraps round what it touches instead of being sliced by it.
   vec4 pulled = mvPosition; pulled.xyz *= 1. - min(.5, at.w * .4 / far);
@@ -77,21 +83,24 @@ void main(){
   #include <fog_vertex>
 }`,
   fragmentShader: `
-uniform sampler2D a, b; uniform vec3 sunCol, over, under;
-varying vec4 uvs; varying vec3 vSun, vUp, vLamp, vLit, vTint, vFade; varying vec2 vEdge;
+uniform sampler2D a, b, a2, b2; uniform vec3 sunCol, over, under;
+varying vec4 uvs; varying vec3 vSun, vUp, vLamp, vLit, vTint, vFade; varying vec3 vEdge;
 #include <common>
 #include <fog_pars_fragment>
 float from(vec3 d, vec3 p, float low, float front, float back){
   vec3 k = d * d; return k.x * (d.x > 0. ? p.r : p.g) + k.y * (d.y > 0. ? p.b : low) + k.z * (d.z > 0. ? front : back);
 }
 void main(){
-  vec3 p = mix(texture2D(a, uvs.xy).rgb, texture2D(a, uvs.zw).rgb, vFade.z), q = mix(texture2D(b, uvs.xy).rgb, texture2D(b, uvs.zw).rgb, vFade.z);
+  vec3 p, q;
+  if (vEdge.z > 2.5) p = mix(texture2D(a2, uvs.xy).rgb, texture2D(a2, uvs.zw).rgb, vFade.z), q = mix(texture2D(b2, uvs.xy).rgb, texture2D(b2, uvs.zw).rgb, vFade.z);
+  else p = mix(texture2D(a, uvs.xy).rgb, texture2D(a, uvs.zw).rgb, vFade.z), q = mix(texture2D(b, uvs.xy).rgb, texture2D(b, uvs.zw).rgb, vFade.z);
   // Thinning gas breaks into wisps before it goes.
   float cover = max(0., q.g - vEdge.y) / max(.05, 1. - vEdge.y); cover *= vFade.x * smoothstep(0., 1., vEdge.x);
   float mid = (p.r + p.g + p.b + q.r) * .25, front = .25 + .75 * mid, back = .3 + .3 * (1. - q.g);
   vec3 light = sunCol * from(vSun, p, q.r, front, back) + mix(under, over, .5 + .5 * from(vUp, p, q.r, mid, mid) - .25) * (.55 + .6 * mid);
   light += vLit * from(vLamp, p, q.r, front, back + .3);
   float hot = max(0., q.b * q.b * 3. * vFade.y - .035);
+  if (vEdge.z > 2.5) hot *= .3 + 1.05 * smoothstep(.1, .5, mid); // the big one is deeply creased, and the creases are dark
   gl_FragColor = vec4(vTint * light, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -132,6 +141,17 @@ export const ready = Promise.all(
     }),
   ),
 ).catch(e => (console.warn('The smoke pictures did not load.', e), (puffs.visible = false)));
+
+// The whole explosion, once there is something to sail on. Until it is here, and if it never comes, fx.js builds one from smaller balls.
+ready.then(async () => {
+  await loader.turn();
+  const pics = await Promise.all(['a', 'b'].map(n => new T.TextureLoader().loadAsync(new URL(`../../assets/fx/blast-${n}${look.film ? '-big' : ''}.webp`, import.meta.url).href)));
+  pics.forEach((t, i) => {
+    t.flipY = false;
+    U[i ? 'b2' : 'a2'].value = t;
+  });
+  has.blaze = true;
+}).catch(e => console.warn('The big explosion did not load.', e));
 
 const ENOUGH = 2.1; // times over that smoke may fill the picture
 let thick = 0; // how many times over it does now

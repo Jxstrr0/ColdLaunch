@@ -11,6 +11,7 @@ import { grand } from '../quality.js';
 import { canFill, filled, fill, onFill, addable } from '../app.js';
 import * as code from '../save-code.js';
 import * as A from '../audio.js';
+import { reportPage } from './trial.js';
 
 // A fader: its setting, its name, and how a number from 0 to 10 becomes the setting. 5 is as it was made, 10 is twice that.
 const tenth = [n => n / 10, v => v * 10],
@@ -19,7 +20,7 @@ const fader = (key, label, [to, from] = tenth) => ({ key, label, to, from });
 // A switch: what it says when it is on, and when it is off.
 const flick = (key, label, on, off) => ({ key, label, on, off });
 const TABS = {
-  sound: ['Sound', [fader('all', 'Everything'), fader('voices', 'Voices'), fader('sound', 'Weapons'), fader('sea', 'Sea and wind')]],
+  sound: ['Sound', [fader('all', 'Everything'), fader('voices', 'Voices'), fader('sound', 'Weapons'), fader('music', 'Music'), fader('sea', 'Sea and ship')]],
   controls: [
     'Controls',
     [
@@ -75,7 +76,7 @@ export function settings(box, done, ashore = false) {
     for (const b of tabs) b.classList.toggle('on', b.dataset.set === id), b.setAttribute('aria-selected', b.dataset.set === id);
     page.innerHTML = '';
     id === 'save' ? savePage(page) : controls(page, TABS[id][1]);
-    if (id === 'picture') pictureMore(page);
+    if (id === 'picture') pictureMore(page, ashore, () => show('picture'));
     if (id === 'words') wordsMore(page);
   };
   for (const b of tabs) b.onclick = () => show(b.dataset.set);
@@ -154,7 +155,8 @@ const row = (...keys) => {
 };
 let redraw = null;
 onFill(() => redraw?.isConnected && redraw.draw());
-function pictureMore(page) {
+function pictureMore(page, ashore, back) {
+  page.append(row(key('Speed report', 'How smoothly it runs here', () => reportPage(page, ashore, back))));
   if (canFill) page.append((redraw = toggle({ key: 'fill', label: 'Full screen', on: 'Escape brings the window back', off: 'In a window', state: filled, act: fill })));
 }
 function wordsMore(page) {
