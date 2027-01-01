@@ -9,8 +9,7 @@ import { INK } from './ink.js';
 const SPEED = 15, // how fast the paper runs, in pixels a second
   TOP = 320, // metres at the top of the paper. The low part is stretched, because that is where it matters
   LINES = [0, 25, 100, 300],
-  PEN = 30, // how far the pen is from the right edge
-  EDGE = 12; // the strip with the holes
+  PEN = 30; // how far the pen is from the right edge
 const PAPER = {
   red: { back: '#e9dfc4', rule: '#b9653f55', hole: '#2a241b', land: '#a99878', pen: '#26324a', hot: '#c5260f', word: '#5b4a33' },
   blue: { back: '#f0f0e8', rule: '#6f8ea355', hole: '#22272b', land: '#aab4b6', pen: '#1d4f86', hot: '#cf2a14', word: '#4a5660' },
@@ -51,6 +50,7 @@ export function makeTape(host) {
       g = c.getContext('2d'),
       desk = host.closest('[data-era]')?.dataset || {},
       paper = desk.era !== '3',
+      EDGE = H < 90 ? 8 : 12, // the strip with the holes
       P = paper ? PAPER[desk.side] || PAPER.red : glass(),
       foot = H - EDGE - 3,
       X = t => W - PEN - (f.t - t) * SPEED,
@@ -97,7 +97,11 @@ export function makeTape(host) {
       g.fillText(n.word, x + 4, EDGE + 11 + row * 12);
     }
     g.fillStyle = P.word;
-    for (const y of LINES.slice(1)) g.fillText(y + (y === 300 ? ' m' : ''), 5, Y(y) - 2);
+    let free = H; // on a narrow strip, only the ones with room
+    for (const y of LINES.slice(1)) {
+      if (Y(y) > free - 13 || (y === 100 && Y(y) - Y(300) < 13)) continue;
+      g.fillText(y + (y === 300 ? ' m' : ''), 5, (free = Y(y) - 2));
+    }
     if (paper) {
       // the holes that pull it along, then the roller's shade at each end
       g.fillStyle = P.hole;
