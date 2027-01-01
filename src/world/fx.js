@@ -20,6 +20,7 @@ const { emit, lamp } = smoke,
 const under = (x, z) => (coast ? land(coast, x, z) : -20),
   wet = (x, z) => under(x, z) < 0,
   floorOf = (x, z) => Math.max(0.2, under(x, z));
+export { wet, floorOf };
 
 /** A plain puff of smoke, for anything that only needs one. */
 export const puff = (x, y, z, r, life, c = '#f3efe4', to = '#cfc8b8', v, grow = 2.2) => emit({ x, y, z, r, life, c, to, v, grow });

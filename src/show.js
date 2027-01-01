@@ -144,6 +144,7 @@ export function air(f, dt, run) {
   s.roll = f.roll ?? mix(s.roll, mine && !f.dive ? thumb().x * 0.9 : 0, 5, dt);
   if (f.roll === undefined && f.guns && f.is.gadget === 'jink') s.roll = mix(s.roll, 1.3 * Math.sign(Math.sin(f.t * 5)), 9, dt); // throwing itself about
   s.m.point(f, s.roll);
+  s.m.fly(f, dt, s.roll); // the booster drops, the wings open, the fins steer
   const fire = f.kick > 0 ? 2.2 : f.fuel > 0 ? 1 : 0;
   if (run) tape.air(run, f, s.roll, fire);
   f.ev.length = 0;
