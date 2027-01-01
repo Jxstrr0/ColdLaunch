@@ -10,9 +10,9 @@
 //   err, drift   how far off an unclear camera's idea of the target is (metres), and how much it pulls to one side
 export const WEST = {
   frame: [
-    { id: 'drover', name: 'Drover', kg: 0, hatch: 'any', base: 27, limit: 64, push: 800, legs: 1.1, cost: 0, say: 'Small and light. Short legs' },
-    { id: 'tollgate', name: 'Tollgate', kg: 0, hatch: 'long', base: 52, limit: 92, push: 1950, legs: 10, sly: 4.5, cost: 0, story: true, needs: ['pilot'], say: 'Slim, slow and very long-legged. Needs a long hatch' },
-    { id: 'kingbolt', name: 'Kingbolt', kg: 0, hatch: 'big', base: 96, limit: 112, push: 3600, legs: 17, sly: 11, cost: 0, story: true, needs: ['tollgate', 'maps'], say: 'Angled all over, so radar slides off it. It thinks for itself' },
+    { id: 'drover', name: 'Bailiff', kg: 0, hatch: 'any', base: 27, limit: 64, push: 800, legs: 1.1, cost: 0, say: 'Small and light. Short legs' },
+    { id: 'tollgate', name: 'Wayfarer', kg: 0, hatch: 'long', base: 52, limit: 92, push: 1950, legs: 10, sly: 4.5, cost: 0, story: true, needs: ['pilot'], say: 'Slim, slow and very long-legged. Needs a long hatch' },
+    { id: 'kingbolt', name: 'Magistrate', kg: 0, hatch: 'big', base: 96, limit: 112, push: 3600, legs: 17, sly: 11, cost: 0, story: true, needs: ['tollgate', 'maps'], say: 'Angled all over, so radar slides off it. It thinks for itself' },
   ],
   motor: [
     { id: 'rocket', name: 'Rocket', kg: 16, burn: 20, cost: 0, say: 'Short legs, and you carry plenty' },
