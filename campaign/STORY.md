@@ -110,8 +110,8 @@ Mission w12 is the East's last night seen from the other ship. What the player s
 - `{engineer}` is never called he or she, so any name fits.
 - `red/` and `blue/`: one file per mission, plus everyday radio lines, lessons and each act's endings.
 - A mission with `hold: true` is won by lasting it out without firing, and nobody turns home early.
-- Western lines have no recordings yet, so they are only read.
+- On the Western side the first act, its endings and the everyday lines are recorded. The later acts are only read for now. The names of Western recordings start with `w-`, because both sides have a `captain` and a `radar`.
 - `when` on a radio line can only ask about earlier missions, because the lines are picked when the mission opens.
 - `node tools/campaign.mjs` plays every way through the story and checks the lines.
-- Every line has a recording in `assets/voices`, named by `clip()` in `campaign.js` from who speaks and the exact words. Change a single letter and the line is shown but no longer heard, until it is recorded again (that costs credits, so ask Kelbo first). `node tools/voice-lines.mjs` lists the ones that are silent. The recordings are packed one file to a mission: save a new one as `assets/voices/<clip name>.mp3` and run `node tools/voice-pack.mjs`. A line meant to have no voice is marked `quiet: true`.
+- Every Eastern line has a recording in `assets/voices`, named by `clip()` in `campaign.js` from who speaks and the exact words. Change a single letter and the line is shown but no longer heard, until it is recorded again (that costs credits, so ask Kelbo first). `node tools/voice-lines.mjs` lists the ones that are silent. The recordings are packed one file to a mission: save a new one as `assets/voices/<clip name>.mp3` and run `node tools/voice-pack.mjs`. A line meant to have no voice is marked `quiet: true`.
 - The boat's radio callsign is Ryabina, and the crew keep it on the {cruiser}.

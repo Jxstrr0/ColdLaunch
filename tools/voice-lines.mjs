@@ -9,7 +9,10 @@ export function allLines() {
   const out = new Map();
   for (const [side, pre] of [['red', ''], ['blue', 'w']]) {
     const R = named(C.CAMPAIGNS[side]);
-    const add = where => l => out.has(C.clip(l)) || out.set(C.clip(l), { clip: C.clip(l), who: l.who, say: l.say, quiet: l.quiet, side, where: pre + where });
+    const add = where => l => {
+      const clip = C.clip(l, side);
+      if (!out.has(clip)) out.set(clip, { clip, who: l.who, say: l.say, quiet: l.quiet, side, where: pre + where });
+    };
     for (const [event, lines] of Object.entries(R.everyday)) lines.forEach(add('everyday ' + event));
     Object.values(C.LESSONS[side]).forEach(add('everyday lesson'));
     R.sunk.flat().forEach(add('everyday sunk'));
@@ -34,7 +37,7 @@ if (process.argv[1]?.endsWith('voice-lines.mjs')) {
     files = new Set(Object.values(JSON.parse(fs.readFileSync(new URL('../assets/voices/index.json', import.meta.url)))).flat().map(c => c[0])),
     show = l => console.log(`${l.clip} | ${l.where} | ${l.say}`);
   if (process.argv[2] === 'all') lines.forEach(show);
-  // The Western crew has no voices yet, so its lines are only counted.
+  // Only the first act of the Western side is recorded so far, so the rest of its lines are only counted.
   const blue = lines.filter(l => l.side === 'blue' && !l.quiet && !files.has(l.clip)),
     silent = lines.filter(l => l.side === 'red' && !l.quiet && !files.has(l.clip)),
     spare = [...files].filter(f => !lines.some(l => l.clip === f));

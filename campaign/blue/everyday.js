@@ -1,5 +1,5 @@
 // Lines for things that happen on every patrol. Used in turn once a mission's own lines have been said.
-// The marks mean the same as in red/everyday.js: near, far, hand, self. None of these are recorded.
+// The marks mean the same as in red/everyday.js: near, far, hand, self.
 const v = (say, only) => ({ who: 'captain', say, ...only }), d = (say, only) => ({ who: 'radar', say, ...only });
 const near = { near: true }, far = { far: true }, hand = { hand: true }, self = { self: true };
 export const everyday = {

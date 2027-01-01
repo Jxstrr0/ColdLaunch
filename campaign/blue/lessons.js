@@ -1,5 +1,5 @@
 // How to play, told by the Western crew. The same ids as red/lessons.js, which explains them.
-const line = who => say => ({ who, say, quiet: true }), v = line('captain'), d = line('radar'), z = line('expert');
+const line = who => say => ({ who, say }), v = line('captain'), d = line('radar'), z = line('expert');
 export const lessons = {
   fire: v('I drive, you shoot. Cape Velnik is in reach. Press Fire.'),
   dive: v('Nearly there. Now press Dive.'),

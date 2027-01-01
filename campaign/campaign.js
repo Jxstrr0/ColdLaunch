@@ -83,9 +83,10 @@ function everyday(mission, event, self) {
 export const onAir = mission => [...mission.radio, ...Object.keys(CAMPAIGNS[mission.side].everyday).flatMap(e => everyday(mission, e))];
 
 // The name of a line's recording in assets/voices. It is made from who speaks and the exact words, so a line that is
-// rewritten loses its recording and is only shown, never heard saying something else.
-export function clip({ who, say }) {
+// rewritten loses its recording and is only shown, never heard saying something else. Both sides have a captain and a
+// radar operator, and now and then they say the same words, so the Western recordings are marked with a w.
+export function clip({ who, say }, side) {
   let h = 2166136261;
   for (const c of say) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
-  return who + '-' + h.toString(36);
+  return (side === 'blue' ? 'w-' : '') + who + '-' + h.toString(36);
 }
