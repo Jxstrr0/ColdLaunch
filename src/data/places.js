@@ -182,8 +182,8 @@ const PLACES = {
     open: true,
     route: [[-7600, -3200], [-6400, -1400], [-4300, 900], [-4100, 2700], [-6000, 4500]],
     answer: [reply('esc1', 'skimmer', 6), reply('esc2', 'diver', 5, 'target-hit', 'esc1'), reply('esc1', 'skimmer', 5, 'target-hit', 'esc2')],
-    esc1: { course: [[-1500, 1200], [0, 2800], [1500, 1200], [0, -400]], guns: 4 },
-    esc2: { course: [[1500, 1200], [0, -400], [-1500, 1200], [0, 2800]], guns: 4 },
+    esc1: { course: [[-1500, 1200], [0, 2800], [1500, 1200], [0, -400]], guns: 3 },
+    esc2: { course: [[1500, 1200], [0, -400], [-1500, 1200], [0, 2800]], guns: 3 },
     towing: { L: 0, z: 1200, heading: 0.7, tough: 1 },
   },
   // So far out that only the big missile gets there.

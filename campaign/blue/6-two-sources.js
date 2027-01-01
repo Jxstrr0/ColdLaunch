@@ -16,7 +16,7 @@ export default {
       { who: 'captain', say: 'Two of them are racing about like warships. The third is doing about the speed of a wedding. Listen before you spend, Weapons.' },
     ],
     intel: [
-      { say: 'Two Eastern frigates, fast and well armed.', sure: true },
+      { say: 'Two Eastern frigates with good guns. Send two missiles together, or none.', sure: true },
       { say: 'A third contact, large and slow.', sure: true },
       { say: 'Three warships, confirmed by two sources.', sure: false, truth: 'The third is the Kolodets, a salvage ship.' },
     ],
