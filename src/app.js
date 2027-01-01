@@ -24,7 +24,7 @@ export const onFill = fn => document.addEventListener('fullscreenchange', fn);
 let lock = null,
   asking = false;
 async function stayAwake() {
-  const want = set.awake && !!screen.desk && !document.hidden;
+  const want = set.awake && !!(screen.desk || screen.awake) && !document.hidden;
   if (asking || want === !!lock || !navigator.wakeLock) return;
   asking = true;
   try {

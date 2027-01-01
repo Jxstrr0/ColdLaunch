@@ -44,7 +44,7 @@ export function dial(host, { label, unit = '', max, big = max / 4, red, quick = 
     <g class="needle"><path d="M58.6 72L60 19L62.4 72Z" fill="#000" opacity=".45" transform="translate(1.6 2.2)"/><path d="M57.8 70L59 17L61 17L62.2 70Z" fill="var(--needle)"/><circle cx="60" cy="60" r="7" fill="#2d2c29" stroke="#55534c"/></g>
     ${GLASS}
     <g class="crack" fill="none" stroke="#f4f0e2" stroke-width=".9" opacity=".75"><path d="M84 30L72 36L66 48L48 57L39 73M84 30L90 43L87 59L97 74M84 30L101 38M84 30L74 17M84 30L93 19M72 36L60 33L44 38M87 59L78 68L77 82"/><path d="M84 30L72.6 37L66.8 49" stroke="#000" opacity=".5"/><circle cx="84" cy="30" r="2.2" fill="#f4f0e2"/></g>
-    <circle class="alarm" cx="60" cy="60" r="51" fill="none" stroke="#ff4a2c" stroke-width="5"/></svg>`;
+    <path class="alarm" d="M${spot(-153, 51)}A51 51 0 1 1 ${spot(153, 51)}" fill="none" stroke="#ff4a2c" stroke-width="5"/></svg>`;
   const svg = host.firstChild,
     needle = svg.querySelector('.needle'),
     read = svg.querySelector('.read');
