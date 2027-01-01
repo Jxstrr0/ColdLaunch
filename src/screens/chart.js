@@ -99,7 +99,10 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
     };
     const NAMES = (g.font = '600 14px Oswald, "Arial Narrow", sans-serif');
     const taken = [mark(X(plan.dest), Y(plan.dest), 10), ...shown.map(m => mark(X(told(m)), Y(told(m)), 5))];
-    for (const m of [...shown].sort((a, b) => (b === site) - (a === site))) {
+    const sorted = [...shown].sort((a, b) => (b === site) - (a === site));
+    // one you were ordered to sink looks like all the others
+    const tone = m => (called(m) ? inkOf(m) : m.friendly && !m.ordered ? INK.friend : INK.lit);
+    for (const m of sorted) {
       const p = told(m);
       g.strokeStyle = INK.danger;
       g.lineWidth = 1.2;
@@ -115,8 +118,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
       }
       g.strokeStyle = INK.lit;
       if (m.off) ring(p, m.off, [3, 3], INK.lit + '26');
-      // one you were ordered to sink looks like all the others
-      g.fillStyle = called(m) ? inkOf(m) : m.friendly && !m.ordered ? INK.friend : INK.lit;
+      g.fillStyle = tone(m);
       g.beginPath();
       if (m.kind === 'ship') g.ellipse(X(p), Y(p), 8, 3.5, turned(m.heading), 0, 7);
       else g.rect(X(p) - 5, Y(p) - 5, 10, 10);
@@ -137,16 +139,27 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
         g.stroke();
         g.restore();
       }
-      // its name, wherever there is room for it
-      const at = nameSpot(taken, X(p), Y(p), g.measureText(m.name || '').width, W, H, [-13, 24, -29, 40, 56]);
-      if (!at) continue;
-      g.strokeStyle = INK.glass;
-      g.lineWidth = 4;
-      g.strokeText(m.name || '', at.x, at.y);
-      g.fillText(m.name || '', at.x, at.y);
-      if (m === site) labels(g, taken, [[m, X(p), Y(p)]], W, H), (g.font = NAMES);
     }
-    labels(g, taken, shown.filter(m => m !== site).map(m => [m, X(told(m)), Y(told(m))]), W, H);
+    // with the network's labels there is more to read, so there the words go over the route and keep off its turns
+    const labelled = shown.some(m => called(m));
+    // each name, wherever there is room for it
+    const names = () => {
+      g.font = NAMES;
+      for (const m of sorted) {
+        const p = told(m),
+          at = nameSpot(taken, X(p), Y(p), g.measureText(m.name || '').width, W, H, [-13, 24, -29, 40, 56], labelled);
+        if (!at) continue;
+        g.fillStyle = tone(m);
+        g.strokeStyle = INK.glass;
+        g.lineWidth = 4;
+        g.strokeText(m.name || '', at.x, at.y);
+        g.fillText(m.name || '', at.x, at.y);
+        if (m === site) labels(g, taken, [[m, X(p), Y(p)]], W, H), (g.font = NAMES);
+      }
+      labels(g, taken, shown.filter(m => m !== site).map(m => [m, X(told(m)), Y(told(m))]), W, H);
+    };
+    if (labelled) taken.push(...plan.points.map(p => mark(X(p), Y(p), 9)));
+    else names();
     // your route
     const pts = [ship, ...plan.points, plan.dest];
     g.strokeStyle = INK.mine;
@@ -173,6 +186,7 @@ export function openChart(el, { run, site, build, most = 1 }, done) {
     g.moveTo(dx + 9, dy - 9);
     g.lineTo(dx - 9, dy + 9);
     g.stroke();
+    if (labelled) names();
     g.fillStyle = INK.mine;
     g.beginPath();
     g.moveTo(X(ship), Y(ship) - 11);

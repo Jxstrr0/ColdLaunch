@@ -31,7 +31,7 @@ await run(0.5);
 await shot('port');
 await tap('#next'), await run(0.3);
 await shot('briefing');
-await tap('#next'), await run(0.5);
+while ((await p.evaluate(() => GAME.view)) !== 'loadout') await p.evaluate(() => document.querySelector('#next')?.click()), await run(1); // an act opens with a few more cards
 await shot('loadout');
 await tap('#research');
 await shot('research');
