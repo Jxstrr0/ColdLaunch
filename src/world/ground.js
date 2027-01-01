@@ -60,18 +60,22 @@ uniform sampler2DArray soil; uniform sampler2D worn, blotch; varying float vWood
 vec4 kind(float n, vec2 at) { return texture(soil, vec3(at, n)); }
 // The same laid on a slope. Each patch of hill gets the picture square on, from whichever of a few fixed directions it faces
 // best, so nothing is stretched however steep it is. Where two meet, the higher stones of each show through.
-float turnAt, tipAt; vec2 turnBy, tipBy; vec3 acrossDot, upDot; // and how far it is from one dot of the screen to the next
+// Even directions are always looked up first and odd ones second, so one only gives way to another where it doesn't show. Then the chip can tell by
+// itself how sharp a picture each dot needs. Being told (textureGrad) takes it several times as long.
+vec2 turnAt, tipAt, turnBy, tipBy;
 void face(vec3 up) {
   float turn = atan(up.z, up.x) * 1.27324 + 8., tip = acos(clamp(up.y, -1., 1.)) * 2.54648; // eighths of a circle, quarters of upright
-  turnAt = floor(turn); tipAt = floor(tip); float a = smoothstep(.37, .63, turn - turnAt), b = smoothstep(.37, .63, tip - tipAt); turnBy = vec2(1. - a, a); tipBy = vec2(1. - b, b);
+  vec2 at = floor(vec2(turn, tip)), k = smoothstep(.37, .63, vec2(turn, tip) - at), odd = mod(at, 2.);
+  turnAt = odd.x > .5 ? vec2(at.x + 1., at.x) : vec2(at.x, at.x + 1.); turnBy = odd.x > .5 ? vec2(k.x, 1. - k.x) : vec2(1. - k.x, k.x);
+  tipAt = odd.y > .5 ? vec2(at.y + 1., at.y) : vec2(at.y, at.y + 1.); tipBy = odd.y > .5 ? vec2(k.y, 1. - k.y) : vec2(1. - k.y, k.y);
 }
 vec4 wrap(float n, float size) {
-  vec3 p = vAt / size, px = acrossDot / size, py = upDot / size; vec4 c = vec4(0.); float all = 0.;
+  vec3 p = vAt / size; vec4 c = vec4(0.); float all = 0.;
   for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
-    float w = turnBy[i] * tipBy[j]; if (w < .01) continue;
-    float tip = tipAt + float(j), turn = tip < .5 ? 0. : mod(turnAt + float(i), 8.), a = turn * .785398, b = tip * .392699;
-    vec3 along = vec3(-sin(a), 0., cos(a)), down = vec3(cos(a) * cos(b), -sin(b), sin(a) * cos(b));
-    vec4 q = textureGrad(soil, vec3(dot(p, along) + turn * .37, dot(p, down) + tip * .61, n), vec2(dot(px, along), dot(px, down)), vec2(dot(py, along), dot(py, down)));
+    float tip = tipAt[j], turn = tip < .5 ? 0. : mod(turnAt[i], 8.), a = turn * .785398, b = tip * .392699, w = turnBy[i] * tipBy[j];
+    vec3 along = vec3(-sin(a), 0., cos(a)), down = vec3(cos(a) * cos(b), -sin(b), sin(a) * cos(b)); vec2 at = vec2(dot(p, along) + turn * .37, dot(p, down) + tip * .61);
+    if (w < .002) continue;
+    vec4 q = kind(n, at);
     w *= .04 + q.a * q.a * q.a * q.a; c += q * w; all += w;
   }
   return c / all;
@@ -80,7 +84,6 @@ vec4 wrap(float n, float size) {
     .replace(
       '#include <color_fragment>',
       `{
-  acrossDot = dFdx(vAt); upDot = dFdy(vAt);
   vec3 p = vAt, u = normalize(vUp); float far = length(cameraPosition - p), loose = step(vWood, -.5), close = smoothstep(260., 40., far);
   float big = texture2D(blotch, p.xz / 640.).b, mid = texture2D(blotch, p.zx / 137.).b;
   // Gullies: they lean the surface and steer what grows where, but the shape the flights are judged by stays as it is.
@@ -91,9 +94,13 @@ vec4 wrap(float n, float size) {
   #endif
   u = normalize(u - vec3(lean.x, 0., lean.y) * hill); upNow = u;
   float steep = mix(slope, 1. - u.y, .45);
-  vec4 turf = mix(kind(0., p.zx / 61.), kind(0., p.xz / 11.), .25 + .6 * close), crag = vec4(0., 0., 0., .7), stone = crag, grit = kind(3., p.zx / 7.);
+  // Each kind is only looked up where some of it could show. None of the numbers below can bring it back anywhere else.
+  float ledge = steep + (big - .5) * .07 + smoothstep(80., 190., p.y) * .04;
+  vec4 crag = vec4(0., 0., 0., .7), stone = crag, turf = crag, grit = crag;
+  if (loose < .5 && ledge < .19) turf = mix(kind(0., p.zx / 61.), kind(0., p.xz / 11.), .25 + .6 * close);
+  if (loose < .5 && p.y < 7.2) grit = kind(3., p.zx / 7.);
   // Rock is the dearest to paint, so flat ground, which shows none, goes without.
-  float ledge = steep + (big - .5) * .07 + smoothstep(80., 190., p.y) * .04; bool rock = loose > .5 || ledge > .02;
+  bool rock = loose > .5 || ledge > .02;
   if (rock) { face(normalize(vUp)); if (loose < .5) crag = wrap(1., 58.); }
   #ifdef FINE
   if (rock) crag = mix(crag, wrap(1., 173.), .15 + .5 * smoothstep(300., 1500., far));
