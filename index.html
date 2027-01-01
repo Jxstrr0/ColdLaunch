@@ -9,6 +9,14 @@
     />
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
     <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0d1419" />
+    <!-- On a home screen: its icon, its name, and no browser round it. -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/icon/icon-48.png" />
+    <link rel="apple-touch-icon" href="assets/icon/icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Cold Launch" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="stylesheet" href="css/fonts.css" />
     <link rel="stylesheet" href="css/console.css" />
     <link rel="stylesheet" href="css/game.css" />
@@ -48,6 +56,7 @@
     <link rel="modulepreload" href="./vendor/three/utils/BufferGeometryUtils.js" />
     <link rel="modulepreload" href="./src/world/ripples.js" />
     <link rel="modulepreload" href="./src/quality.js" />
+    <link rel="modulepreload" href="./src/settings.js" />
     <link rel="modulepreload" href="./src/world/coast.js" />
     <link rel="modulepreload" href="./src/world/fx.js" />
     <link rel="modulepreload" href="./src/world/smoke.js" />
@@ -125,11 +134,11 @@
     <link rel="modulepreload" href="./src/camera.js" />
     <link rel="modulepreload" href="./src/ui.js" />
     <link rel="modulepreload" href="./src/audio.js" />
-    <link rel="modulepreload" href="./src/settings.js" />
     <link rel="modulepreload" href="./src/ui/frame.js" />
     <link rel="modulepreload" href="./src/ui/ink.js" />
     <link rel="modulepreload" href="./src/ui/gauges.js" />
     <link rel="modulepreload" href="./src/ui/console.js" />
+    <link rel="modulepreload" href="./src/app.js" />
     <link rel="modulepreload" href="./src/film.js" />
     <link rel="modulepreload" href="./src/input.js" />
     <link rel="modulepreload" href="./src/show.js" />
@@ -158,6 +167,9 @@
     <link rel="modulepreload" href="./src/screens/adrift.js" />
     <link rel="modulepreload" href="./src/screens/title.js" />
     <link rel="modulepreload" href="./src/screens/menu.js" />
+    <link rel="modulepreload" href="./src/screens/settings.js" />
+    <link rel="modulepreload" href="./src/save-code.js" />
+    <link rel="modulepreload" href="./src/screens/handbook.js" />
     <link rel="modulepreload" href="./src/screens/debrief.js" />
     <link rel="modulepreload" href="./src/screens/lost.js" />
     <link rel="modulepreload" href="./src/keys.js" />
@@ -166,7 +178,17 @@
   <body>
     <div id="boot">
       <h1>Cold Launch</h1>
+      <i></i>
       <p id="bootmsg">Raising steam…</p>
+      <script>
+        // How much has arrived, out of about what it takes to put to sea.
+        const fill = setInterval(() => {
+          const boot = document.getElementById('boot');
+          if (!boot) return clearInterval(fill);
+          const got = performance.getEntriesByType('resource').reduce((a, r) => a + (r.decodedBodySize || 0), 0);
+          boot.style.setProperty('--got', Math.min(0.97, got / 3.8e6));
+        }, 120);
+      </script>
     </div>
     <canvas id="c" aria-label="3D view"></canvas>
     <main id="sheet" class="con-panel"></main>

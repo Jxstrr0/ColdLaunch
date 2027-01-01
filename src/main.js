@@ -5,13 +5,14 @@ import { stepRun } from './sim/mission.js';
 import { game, save, screen, go } from './game.js';
 import { R, cam, feel, onTarget, settle } from './camera.js';
 import { watch } from './quality.js';
+import { counted } from './app.js';
 import { shoot } from './film.js';
 import { turnNeedles } from './ui/console.js';
 import { inp, thumb, dive, extra } from './input.js';
 import * as show from './show.js';
 import * as radio from './radio.js';
 import { frame } from './ui.js';
-import { set } from './settings.js';
+import { set, onSet } from './settings.js';
 import { open } from './story.js';
 import { spot } from './sim/land.js';
 import { port } from './screens/port.js';
@@ -23,6 +24,8 @@ import { leap } from './screens/leap.js';
 import './screens/menu.js';
 import { turnGauges } from './ui/gauges.js';
 import './keys.js';
+
+onSet(() => document.documentElement.classList.toggle('big', set.big));
 
 const STEP = 1 / 60;
 let t = 0,
@@ -84,8 +87,10 @@ frame.onsize(() => last && draw());
 function loop(n) {
   requestAnimationFrame(loop);
   if (document.hidden) return void (last = n);
+  if (set.look === 'save' && n - last < 30) return; // every other picture
   const raw = (n - last) / 1000;
   last = n;
+  counted(n);
   watch(raw);
   if (!GAME.hold) tick(Math.min(0.05, raw || 0.016));
 }
@@ -109,7 +114,9 @@ const GAME = (window.GAME = {
 await W.setShip(open(save.story)?.ship || 'boat'); // or a plain one, if she can't load. The rest arrives while you read
 W.ready.then(() => document.documentElement.classList.add('worn')); // chips in the desk's paint: a big picture, so it comes last
 go(title);
-document.querySelector('#boot').remove();
+const boot = document.querySelector('#boot');
+boot.className = 'up'; // it fades
+setTimeout(() => boot.remove(), 700);
 requestAnimationFrame(n => {
   last = n;
   loop(n);

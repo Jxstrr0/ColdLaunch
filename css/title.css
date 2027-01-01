@@ -14,12 +14,74 @@
 .sailed b { display: block; font-weight: 600; }
 #menu { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 13px 0 calc(13px + env(safe-area-inset-bottom, 0px)); border-radius: 0; z-index: 7; }
 
+/* The start screen: the sea has the whole window, and the way in lies over the bottom of it. Keys here are dark plates, like the
+   view keys on the picture at sea, so the picture stays the brightest thing. */
+#frame.front.carded { grid-template: 100% / 100%; }
+.front #window, .front #sheet { grid-area: 1/1; }
+.front #window::after, .front .gauges { display: none; }
+#frame.front #sheet { align-self: end; z-index: 6; padding: 90px 9px calc(16px + env(safe-area-inset-bottom, 0px)); border: 0; border-image: none; box-shadow: none; color: #efe6cd; background: none; pointer-events: none; }
+/* Dark behind the words, but under her name. */
+.front #window::before { content: ''; position: absolute; z-index: 1; inset: 46% 0 0; background: linear-gradient(#0a101400, #0a1014c9 36%, #0a1014ee); pointer-events: none; }
+#frame:not(.front) #name { display: none; }
+.front #sheet button { pointer-events: auto; }
+.front #sheet .body { overflow: visible; padding-bottom: 2px; margin: 0; -webkit-mask: none; mask: none; gap: 9px; }
+.front #sheet .row { gap: 8px; }
+.front #sheet .con-key:not(.red) { --tall: 0px; min-height: 46px; padding: 4px 6px 5px; border: 0; border-image: none; border-radius: 5px; translate: none; flex: 1 1 auto; white-space: nowrap; font-size: 16px; color: #efe6cd; background: #1a1f22d9; box-shadow: inset 0 0 0 1px #ffffff26; transition: none; }
+.front #sheet .con-key:not(.red).on { color: #1f2322; background: #e9ddba; }
+.front #sheet .con-key:not(.red):active { background: #3a4348; }
+.front #sheet .keys .red { min-height: 62px; font-size: 26px; }
+.front .now { padding: 0 4px; font-size: 17px; text-shadow: 0 1px 4px #000c; }
+.front .now b { font: 600 19px/1.3 Oswald, 'Arial Narrow', Arial, sans-serif; }
+.front .now > :nth-child(n + 3) { opacity: 0.85; font-size: 16px; }
+@container (max-width: 499px) { .front #name svg { top: calc(30px + env(safe-area-inset-top, 0px)); width: min(76cqw, 46cqh); } }
+/* Beside her, where there is room. */
+@media (min-aspect-ratio: 1/1) {
+  #frame.front.carded { grid-template: 100% / 100%; }
+  #frame.front #sheet { align-self: stretch; justify-content: end; width: calc(470px + env(safe-area-inset-left, 0px)); padding: 20px 50px 40px calc(28px + env(safe-area-inset-left, 0px)); }
+  .front #window::before { inset: 0 40% 0 0; background: linear-gradient(90deg, #0a1014d9, #0a101499 45%, #0a101440 75%, #0a101400); }
+  .front #name svg { left: calc(41px * var(--big, 1)); top: 7cqh; width: min(calc(392px * var(--big, 1)), 62cqh); }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #frame.front #sheet { width: calc(410px + env(safe-area-inset-left, 0px)); padding: 10px 40px calc(12px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px)); gap: 7px; }
+  .front #sheet .body { gap: 7px; }
+  .front #sheet .con-key:not(.red) { min-height: 44px; }
+  .front #sheet .keys .red { min-height: 50px; }
+  .front #name svg { left: auto; right: 20px; top: 14px; width: 34cqh; }
+}
+
 /* The settings: each fader has its number on wheels beside it. */
 .faders { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 2px 4px; }
 .faders label { font: 600 17px/1.2 Oswald, 'Arial Narrow', Arial, sans-serif; }
 .faders .con-count { font-size: 19px; padding: 3px; background: #14100e; border-radius: 4px; }
-#set-words { margin: 4px 3px 0; padding-left: 44px; text-align: left; }
-#set-words b { font-weight: 600; }
+.set-tabs, .set-pick { display: flex; gap: 7px; padding: 2px 3px; }
+.set-tabs .con-key, .set-pick .con-key { flex: 1 1 auto; padding-inline: 4px; font-size: 16px; min-height: 46px; }
+/* The card keeps its size from tab to tab, so nothing jumps about under your thumb. */
+:is(#sheet, #menu):has(.set-page) .body { flex: 1 1 auto; margin-bottom: 0; }
+@media (max-aspect-ratio: 999/1000) { #frame:is(.carded, .stopped):has(.set-page) { grid-template-rows: minmax(0, 1fr) min(72%, 520px); } }
+.set-page { display: grid; gap: 11px; align-content: start; }
+.set-page .con-screen, .set-page .row { margin: 4px 6px; }
+.set-page .set-switch { margin: 0 3px; padding-left: 46px; text-align: left; min-height: 52px; }
+.set-page .set-switch b { font-weight: 600; }
+.set-note { min-height: 2.7em; align-content: center; }
+.set-code { width: auto; height: 92px; margin: 4px 6px; padding: 8px 10px; border: 0; border-radius: 4px; resize: none; font: 400 16px/1.35 ui-monospace, Menlo, monospace; word-break: break-all; color: #241f16; background: #e9dfc4; box-shadow: inset 0 2px 5px #0006; -webkit-user-select: text; user-select: text; }
+.set-code:focus-visible { outline: 3px solid #fff; }
+
+/* How to play, and the credits. */
+.hb ul { margin: 0; padding-left: 19px; display: grid; gap: 4px; }
+.hb-keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; align-items: baseline; }
+.hb-keys dd { margin: 0; }
+.hb-keys dt { white-space: nowrap; }
+kbd { display: inline-block; min-width: 24px; margin-right: 3px; padding: 1px 6px 2px; text-align: center; font: 600 15px/1.3 Oswald, 'Arial Narrow', Arial, sans-serif; color: #ebe3cb; background: #1d1b18; border-radius: 3px; }
+
+/* Bigger words, where there is room to scroll: on cards, in the menu and over the radio. */
+.big :is(#frame:not(.front) #sheet, #menu) .body { zoom: 1.18; }
+.big #radio { font-size: 19px; }
+.big #radio b { font-size: 18px; }
+/* The names on the coast don't follow the picture while the clock is stopped. */
+#frame.stopped #tags { display: none; }
+/* Pictures a second. */
+#fps { position: absolute; z-index: 4; left: 50%; bottom: 10px; translate: -50% 0; padding: 1px 8px 2px; font: 400 13px/1.3 'PT Sans', Arial, sans-serif; color: #ebe3cb; background: #14120fc0; border-radius: 3px; pointer-events: none; }
+#fps[hidden] { display: none; }
 
 /* Years go by. */
 #leap { position: absolute; inset: 0; display: grid; justify-items: center; grid-template-rows: 22% auto;  background: #0b0a0900; transition: background 0.8s; }

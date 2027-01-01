@@ -14,10 +14,11 @@ import { counter, dial } from '../ui/console.js';
 import { cover, covers } from '../sim/cover.js';
 import { radarOut } from '../sim/damage.js';
 import { feel } from '../camera.js';
+import { named } from '../input.js';
+import { set } from '../settings.js';
 import { INK } from '../ui/ink.js';
 import { gunAt, sway, nearest, leadOn, swing, inbound } from '../sim/defence.js';
 const P = new T.Vector3(),
-  calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
   FOV = 38,
   OVER = 1, // the eye's height over the barrels, in metres
   FAR = 2000, // metres from the middle of the scope to its rim
@@ -85,11 +86,12 @@ export function makeGunStation(el, { view }) {
   }
   const KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '];
   addEventListener('keydown', e => {
-    if (!run || !KEYS.includes(e.key) || e.target.closest?.('button, input')) return;
-    keys.add(e.key);
+    const key = named(e.key);
+    if (!run || !KEYS.includes(key) || e.target.closest?.('button, input')) return;
+    keys.add(key);
     e.preventDefault();
   });
-  addEventListener('keyup', e => keys.delete(e.key));
+  addEventListener('keyup', e => keys.delete(named(e.key)));
   addEventListener('blur', () => keys.clear());
   // The crew's interceptors: let them launch, or save them.
   $('.cover').onclick = () => run && (run.cover.free = !run.cover.free);
@@ -132,7 +134,7 @@ export function makeGunStation(el, { view }) {
       key = (a, b) => (keys.has(a) ? 1 : 0) - (keys.has(b) ? 1 : 0),
       kx = key('ArrowRight', 'ArrowLeft'),
       ky = key('ArrowUp', 'ArrowDown');
-    let k = ((FOV * Math.PI) / 180 / size.h) * 1.2,
+    let k = ((FOV * Math.PI) / 180 / size.h) * 1.2 * set.aim,
       px = 0,
       py = 0;
     // a little stickier when you are nearly on
@@ -147,8 +149,8 @@ export function makeGunStation(el, { view }) {
       py = (y / d) * push;
       knob.style.transform = `translate(${(x * reach).toFixed(1)}px,${(y * reach).toFixed(1)}px)`;
     }
-    G.want.yaw += thumb.dx * k + (kx * 0.5 + px * 1.1) * dt;
-    G.want.pitch -= thumb.dy * k + (-ky * 0.35 + py * 0.5) * dt;
+    G.want.yaw += thumb.dx * k + (kx * 0.5 + px * 1.1) * set.aim * dt;
+    G.want.pitch -= thumb.dy * k + (-ky * 0.35 + py * 0.5) * set.aim * dt;
     thumb.dx = thumb.dy = 0;
     thumb.t += dt;
     if (held || kx || ky || keys.has(' ')) (thumb.up = 0), (G.manned = true);
@@ -178,14 +180,14 @@ export function makeGunStation(el, { view }) {
         c = Math.cos(pitch),
         UP = OVER + (G.mounts[G.mount].eye || 0),
         dir = [c * Math.cos(yaw), Math.sin(pitch), c * Math.sin(yaw)],
-        shake = calm ? 0 : Math.max(feel.quake * 0.03, G.trigger && !G.hot && G.rounds > 0 ? 0.0032 : 0),
+        shake = set.shake * Math.max(feel.quake * 0.03, G.trigger && !G.hot && G.rounds > 0 ? 0.0032 : 0),
         j = () => (Math.random() - 0.5) * shake;
       if (cam.fov !== FOV) (cam.fov = FOV), cam.updateProjectionMatrix();
       cam.up.set(0, 1, 0);
       const back = 0.7 * c + UP * dir[1]; // level: a little behind the pivot. Barrels up: further back and lower
       cam.position.set(g.x - Math.cos(yaw) * back, g.y + UP * c - 0.7 * dir[1], g.z - Math.sin(yaw) * back);
       cam.lookAt(cam.position.x + dir[0], cam.position.y + dir[1] + j(), cam.position.z + dir[2] + j());
-      cam.rotateZ(calm ? 0 : 0.02 * Math.sin(run.t * 0.9));
+      cam.rotateZ(set.tilt ? 0.02 * Math.sin(run.t * 0.9) : 0);
     }
     cam.updateMatrixWorld();
     put('outside', outside, v => ($('.sight').style.display = v ? 'none' : ''));
