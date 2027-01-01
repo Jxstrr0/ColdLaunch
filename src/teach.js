@@ -50,7 +50,10 @@ export function look(run, f, station) {
   if (station !== 'missiles') return;
   if (run.hatches.some(h => puzzle(run, h))) teach('why');
   const h = run.hatches[game.hatch],
-    ready = h.state === 'ready' && reach(h.b) > range(run, game.target) + 40;
+    ready = h.state === 'ready' && reach(h.b) > range(run, game.target) + 40,
+    { guns, armour, radar, dead } = game.target;
   if (ready && newcomer()) teach('fire');
+  // before the first shot at a gun bunker, not after. (With a radar beside the guns, climbing is not the whole answer.)
+  if (ready && guns && armour && !radar && !dead && stageOf(h.b) < 3) teach('guns');
   if (h.state === 'ready' && stageOf(h.b) === 2) teach('way');
 }

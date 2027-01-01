@@ -52,6 +52,7 @@ export const LAUNCH = { pop: 0.75, light: 2.5, clear: 3.75 };
 const GAP = 1.6, // seconds between two hatches
   SHELLS = 7, // seconds between shells
   FAR = 3100, // past this, shells can't reach the ship
+  RANGING = 3, // a battery needs this many shells to find the range. The first is always short, and each one after is closer
   RELOAD = 25, // seconds to load a spare
   HOME = 7; // seconds from "turning for home" to the debrief
 
@@ -101,11 +102,11 @@ export const ready = run => run.hatches.filter(h => h.state === 'ready');
 export const known = run => run.sites.filter(m => !m.hidden);
 // Has the radar operator heard that site's radar yet? A ship's takes until the second leg, which is how you tell a dummy.
 export const heard = (run, m) => m.kind !== 'ship' || run.leg > 1;
-// How likely a site's next shell is to hit the ship. A coast on the alert starts shooting from much further out.
+// How likely a site's next shell is to hit the ship, once it has found the range. A coast on the alert starts shooting from much further out.
 const aimOf = (run, m) => {
   if (m.dead) return 0;
   const near = (m.shells || 0) * Math.max(0, Math.min(1, (FAR - range(run, m)) / 1000));
-  return m.farShells ? Math.max(near, 0.1) : near;
+  return m.farShells ? Math.max(near, 0.04) : near;
 };
 /** Can shells from a battery you know about reach the ship now? */
 export const shelled = run => run.home === null && run.sites.some(m => !m.hidden && aimOf(run, m) > 0);
@@ -209,11 +210,16 @@ function shore(run, dt) {
   }
   if ((run.shell -= dt) > 0) return;
   run.shell = SHELLS;
-  const target = run.sites.reduce((a, m) => (aimOf(run, m) > aimOf(run, a) ? m : a)),
-    p = aimOf(run, target);
+  // guns with a missile of yours coming at them have something better to shoot at, so attacking them also shields the ship
+  const aim = m => (run.flights.some(f => f.m === m) ? 0 : aimOf(run, m)),
+    target = run.sites.reduce((a, m) => (aim(m) > aim(a) ? m : a)),
+    p = aim(target);
   if (!p || run.home !== null || run.damage.lost !== null) return;
   target.hidden = false; // it just showed itself
-  if (Math.random() >= p) return run.ev.push({ on: 'splash', target });
+  const ranged = Math.min(1, (target.ranged || 0) / RANGING);
+  target.ranged = (target.ranged || 0) + 1;
+  if (Math.random() >= p * ranged) return run.ev.push({ on: 'splash', target });
+  target.ranged = 0; // the captain swerves after a hit, and they have to find the range again
   // it lands somewhere along her deck, more often on the side it came from
   const { long = 72, wide = 12 } = run.kit,
     from = Math.sin(Math.atan2(spot(target)[2] - run.ship.z, target.L - run.ship.x) - run.ship.heading),

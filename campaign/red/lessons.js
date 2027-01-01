@@ -14,5 +14,6 @@ export const lessons = {
   wait: v('Nobody has to watch it. Press Speed up.'),
   cover: d('Press Gun, and tap it on the scope. An interceptor will go up to meet it.'),
   why: { ...d('That one did not arrive. Press the hatch marked Why, and I will tell you.'), quiet: true },
+  guns: { ...v('Their guns cannot aim straight up. Climb, then dive steeply. That roof needs a heavy warhead.'), quiet: true },
   pack: z('Send two. One looks, the other stays low.'),
 };

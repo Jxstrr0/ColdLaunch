@@ -39,6 +39,8 @@ const PLANS = {
   'low light, then heavy from the top': { open: L, hard: H, when: 0.97, how: 'mix' },
   'same, two at once': { open: L, hard: H, when: 0.97, how: 'mix', most: 2 },
   'same, but fires late': { open: L, hard: H, when: 0.7, how: 'mix' },
+  'poor player': { open: L, hard: L, when: 0.9, how: 'none', slow: 25 }, // no idea yet, and half a minute of thinking between shots
+  'average player': { open: L, hard: H, when: 0.85, how: 'mix', slow: 12, slips: 0.5 }, // knows what to do, loses half of them anyway
   'ground hugger': extra('hug'),
   'decoys': extra('decoy'),
   'kick': extra('kick'),
@@ -120,19 +122,22 @@ function thumb(f, how) {
 }
 for (const [name, p] of Object.entries(STAGE > 2 ? LATE : PLANS)) {
   if (!name.includes(process.argv[5] || '')) continue;
-  const sum = { won: 0, all: 0, hull: 0, fired: 0, t: 0, stopped: 0, struck: 0, gun: 0, sunk: 0 },
+  const sum = { won: 0, all: 0, hull: 0, fired: 0, t: 0, stopped: 0, struck: 0, gun: 0, sunk: 0, shelled: 0, early: 0 },
     ends = {};
   for (let k = 0; k < TRIES; k++) {
     const mission = placed(open({ ...NEW, at: AT, facts: FACTS })),
       run = startRun(mission, STAGE > 2 ? lateLoads(p, SHIPS[mission.ship]) : loads(p, mission), { fit: FIT });
+    let idle = -99; // when something was last in the air
     const near = Math.max(...mission.route.map(r => r[0])); // as close as she ever gets
     while (!run.done && run.t < 1500) {
       const f = run.flights[Math.floor(run.t / 2) % (run.flights.length || 1)]; // two seconds with each
-      stepRun(run, 1 / 30, f, f && thumb(f, p.how));
+      stepRun(run, 1 / 30, f, f && thumb(f, f.slip ? 'none' : p.how));
       run.flights.forEach(extras);
       sum.gun += inbound(run) / 30;
       for (const e of run.ev) {
-        if (e.on === 'flying') e.f.aimed = e.f.m;
+        if (e.on === 'flying') (e.f.aimed = e.f.m), (e.f.slip = Math.random() < (p.slips || 0));
+        if (e.on === 'shiphit') sum.shelled++;
+        if (e.on === 'crippled') sum.early++;
         if (e.on === 'ask' && p.ask) tell(e.pack, e.f.aimed);
       }
       run.ev.length = 0;
@@ -140,7 +145,8 @@ for (const [name, p] of Object.entries(STAGE > 2 ? LATE : PLANS)) {
         salvo(run, p);
         continue;
       }
-      if (run.flights.length + run.launches.length >= (p.most || 1) || !p.when) continue;
+      if (run.flights.length + run.launches.length) idle = run.t;
+      if (run.flights.length + run.launches.length >= (p.most || 1) || !p.when || run.t - idle < (p.slow || 0)) continue;
       // wait until the ship is level with the inlet, so the missile flies up the water and not over the hills
       for (const m of known(run).filter(m => !m.dead && !m.friendly && !m.unarmed && Math.abs(m.z - run.ship.z) < 350).sort((a, b) => !!b.must - !!a.must)) {
         const h = ready(run).filter(h => !m.armour === (h.b.head !== mine(H).head) || p.open === p.hard).find(h => reach(h.b) * p.when > range(run, m) && (!h.long || m.armour || m.L - near > reach({ ...h.b, motor: basic(SIDE).motor }) * p.when));
@@ -161,5 +167,5 @@ for (const [name, p] of Object.entries(STAGE > 2 ? LATE : PLANS)) {
     for (const s of run.shots) ends[s.m.id + ' ' + s.end] = (ends[s.m.id + ' ' + s.end] || 0) + 1;
   }
   const a = v => (v / TRIES).toFixed(1);
-  console.log(`${name}: won ${sum.won}/${TRIES}, everything ${sum.all}, hull left ${a(sum.hull)}, sunk ${sum.sunk}, fired ${a(sum.fired)}, ${a(sum.t)} s, stopped ${a(sum.stopped)} and took ${a(sum.struck)} in ${a(sum.gun)} s of defending`, ends);
+  console.log(`${name}: won ${sum.won}/${TRIES}, everything ${sum.all}, hull left ${a(sum.hull)}, sunk ${sum.sunk}, fired ${a(sum.fired)}, ${a(sum.t)} s, stopped ${a(sum.stopped)} and took ${a(sum.struck)} in ${a(sum.gun)} s of defending, hit by ${a(sum.shelled)} shells and driven home by them ${sum.early} times`, ends);
 }
