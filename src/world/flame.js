@@ -5,12 +5,20 @@ import { noise } from './sea.js';
 import { spot } from './glow.js';
 import { lamp } from './smoke.js';
 
-const shape = new T.CylinderGeometry(1, 1, 1, 18, 14, true).rotateZ(Math.PI / 2).translate(-0.5, 0, 0), // from 0 back to -1
+const tongue = (round, along) => new T.CylinderGeometry(1, 1, 1, round, along, true).rotateZ(Math.PI / 2).translate(-0.5, 0, 0), // from 0 back to -1
+  FINE = tongue(18, 14),
+  ROUGH = tongue(8, 7), // for one far off
   clock = { value: 0 },
-  parts = {
+  // Every flame is drawn with this one paint, all its tongues at once. What makes each different comes with its shape: spot is where
+  // its nozzle is and how wide, now how hard it burns and its seed, and the rest is from KINDS, below.
+  paint = new T.ShaderMaterial({
+    uniforms: { time: clock, noise: { value: noise } },
     vertexShader: `
-uniform float k, wide, tall, time, seed, lash; uniform sampler2D noise; varying float t, rim; varying vec2 vN;
+attribute vec4 spot, col0, end0, how; attribute vec2 now;
+uniform float time; uniform sampler2D noise; varying float t, rim; varying vec2 vN; flat varying vec3 col, end, vHow; flat varying vec2 vNow;
 void main(){
+  float k = now.x, seed = now.y, wide = col0.w, tall = end0.w, lash = how.w;
+  col = col0.rgb; end = end0.rgb; vHow = how.xyz; vNow = now;
   t = -position.x; float a = atan(position.z, position.y);
   // Out of the nozzle it swells, then draws in to a point, and the further back the more it lashes about.
   float full = .6 + .4 * smoothstep(0., .14, t), R = wide * full * pow(1. - t, .62) * (.8 + .2 * min(k, 2.));
@@ -18,12 +26,13 @@ void main(){
   R *= 1. + lick * t * 1.6 * lash;
   float sway = (texture2D(noise, vec2(t * .25 - time * 1.1, seed * 3.)).b - .5) * t * t * wide * lash;
   vec3 p = vec3(-t * tall * k * (1. + lick * .3 * t), position.y * R + sway, position.z * R - sway * .6);
-  vec3 n = normalize(normalMatrix * vec3(.12, position.y, position.z)); vec4 v = modelViewMatrix * vec4(p, 1.);
+  vec3 n = normalize(normalMatrix * vec3(.12, position.y, position.z)); vec4 v = modelViewMatrix * vec4(p * spot.w + spot.xyz, 1.);
   rim = abs(dot(n, normalize(-v.xyz))); vN = vec2(a, t); gl_Position = projectionMatrix * v;
 }`,
     fragmentShader: `
-uniform float k, time, seed, core, beads, soft; uniform vec3 col, end; uniform sampler2D noise; varying float t, rim; varying vec2 vN;
+uniform float time; uniform sampler2D noise; varying float t, rim; varying vec2 vN; flat varying vec3 col, end, vHow; flat varying vec2 vNow;
 void main(){
+  float k = vNow.x, seed = vNow.y, core = vHow.x, beads = vHow.y, soft = vHow.z;
   float streak = texture2D(noise, vec2(vN.y * .7 - time * 3.1, seed + vN.x * .32)).b;
   // The bright diamonds that stand still in a hard fast flame, closer together and fainter as they go.
   float w = fract(t * beads * (1. + t * .5) - .25), bead = 1. + core * 2.6 * smoothstep(.42, 0., abs(w - .5)) * pow(rim, 2.) * exp(-t * 2.6);
@@ -36,7 +45,7 @@ void main(){
     depthWrite: false,
     side: T.DoubleSide,
     blending: T.AdditiveBlending,
-  };
+  });
 /** Every flame flickers off this. */
 export const tick = t => (clock.value = t % 50);
 const V = new T.Vector3();
@@ -74,12 +83,18 @@ const made = { booster: 1, rocket: 1, jet: 0.3, cool: 0.08, ram: 1 }; // how muc
  */
 export function makeFlame(size = 1, engine = 'rocket') {
   const group = new T.Group(),
-    U = { k: { value: 0 }, seed: { value: Math.random() } },
+    fire = new T.Mesh(FINE, paint),
+    seed = Math.random(),
     free = () => {
-      new Set(group.children.map(m => m.material)).forEach(m => m.dispose());
-      group.clear();
+      for (const g of [near, far]) if (g) (g.index = null), g.deleteAttribute('position'), g.dispose(); // those two belong to every flame
     };
-  let dim = 1;
+  fire.frustumCulled = false;
+  fire.renderOrder = 3;
+  fire.userData.shared = true;
+  group.add(fire);
+  let dim = 1,
+    near, // its tongues, and the same ones with fewer corners
+    far;
   /** A flame for each nozzle, { x, y, z, r } in the same terms as group's place, r being the inside of it. */
   const fit = (nozzles, kind, place = true) => {
     free();
@@ -88,21 +103,24 @@ export function makeFlame(size = 1, engine = 'rocket') {
       [x, y, z] = ['x', 'y', 'z'].map(mid);
     size = Math.max(...nozzles.map(q => q.r)) * 2;
     if (place) group.position.set(x + 0.12, y, z);
-    for (const { c, end, power, wide, long, lash, soft = 0, core = 0, beads = 1 } of KINDS[kind] || KINDS.rocket) {
-      const paint = new T.ShaderMaterial({
-        ...parts,
-        uniforms: { ...U, time: clock, noise: { value: noise }, col: { value: new T.Color(c).multiplyScalar(power) }, end: { value: new T.Color(end).multiplyScalar(power) }, wide: { value: wide }, tall: { value: long }, lash: { value: lash }, soft: { value: soft }, core: { value: core }, beads: { value: beads } },
-      });
-      for (const q of nozzles) {
-        const m = new T.Mesh(shape, paint);
-        m.position.set(q.x - x, q.y - y, q.z - z);
-        m.scale.setScalar(q.r * 2);
-        m.frustumCulled = false;
-        m.renderOrder = 3;
-        m.userData.shared = true;
-        group.add(m);
-      }
-    }
+    const all = (KINDS[kind] || KINDS.rocket).flatMap(K => nozzles.map(q => [q, K])),
+      each = (wide, fn) => new T.InstancedBufferAttribute(new Float32Array(all.flatMap(([q, K]) => fn(q, K))), wide),
+      colour = (c, power) => new T.Color(c).multiplyScalar(power).toArray(),
+      own = {
+        spot: each(4, q => [q.x - x, q.y - y, q.z - z, q.r * 2]),
+        col0: each(4, (q, { c, power, wide }) => [...colour(c, power), wide]),
+        end0: each(4, (q, { end, power, long }) => [...colour(end, power), long]),
+        how: each(4, (q, { core = 0, beads = 1, soft = 0, lash }) => [core, beads, soft, lash]),
+        now: each(2, () => [1, seed]),
+      };
+    [near, far] = [FINE, ROUGH].map(shape => {
+      const g = new T.InstancedBufferGeometry();
+      g.index = shape.index;
+      g.instanceCount = all.length;
+      for (const [k, v] of Object.entries({ position: shape.attributes.position, ...own })) g.setAttribute(k, v);
+      return g;
+    });
+    fire.geometry = near;
   };
   fit([{ x: 0, y: 0, z: 0, r: size / 2 }], engine, false);
   group.visible = false;
@@ -112,8 +130,13 @@ export function makeFlame(size = 1, engine = 'rocket') {
     // How hard it burns: 0 is out, 1 is cruising, 2 and more is a booster.
     set(k) {
       group.visible = k > 0;
-      U.k.value = k * (0.9 + Math.random() * 0.2);
+      const { now } = near.attributes,
+        hard = k * (0.9 + Math.random() * 0.2);
+      for (let i = 0; i < now.count; i++) now.setX(i, hard);
+      now.needsUpdate = true;
     },
+    /** Is it too far off to see its corners? */
+    rough: yes => (fire.geometry = yes ? far : near),
     // Its glare, and the light it throws on everything near. Once a frame, after the missile has moved.
     glare(k, seen = true) {
       if (k <= 0) return;

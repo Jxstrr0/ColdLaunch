@@ -65,7 +65,7 @@ export function warm(what = scene) {
 const phone = Math.min(screen.width, screen.height) < 600,
   rest = () => new Promise(done => setTimeout(done, 30)),
   unpacked = image => image?.decode?.().catch(() => {});
-const SMALLER = /(kolun|verstak|zhernov|drover|tollgate|kingbolt|shore_west|silos_red|silos_blue)\.glb/;
+const SMALLER = /(kolun|verstak|zhernov|drover|tollgate|kingbolt|shore|shore_west|silos_red|silos_blue)\.glb/;
 onModel(async (model, url, aboard, big) => {
   const maps = new Set();
   model.traverse(o => o.material && Object.values(o.material).forEach(v => v?.isTexture && maps.add(v)));

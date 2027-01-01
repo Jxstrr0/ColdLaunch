@@ -150,6 +150,8 @@ ready.then(async () => {
   const pics = await Promise.all(['a', 'b'].map(n => new T.TextureLoader().loadAsync(new URL(`../../assets/fx/blast-${n}${look.film ? '-big' : ''}.webp`, import.meta.url).href)));
   pics.forEach((t, i) => {
     t.flipY = false;
+    t.generateMipmaps = false; // soft, and never drawn much smaller than it is, so it can do without its smaller copies
+    t.minFilter = T.LinearFilter;
     U[i ? 'b2' : 'a2'].value = t;
   });
   has.blaze = true;

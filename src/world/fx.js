@@ -394,10 +394,8 @@ export function tick(dt, clock, flights, cam, high) {
     fire.glare(1.5);
     exhaust(s, q.x - q.dx * 6, q.y - q.dy * 6, q.z - q.dz * 6, 1.5, [-q.dx * 14, -q.dy * 14, -q.dz * 14]);
   });
-  // none to draw, but never hidden, or the chip would stop to make ready at the first launch
-  bits.count = B.some(p => p.l > 0) ? NB : 0;
-  for (let i = 0; i < bits.count; i++) {
-    const p = B[i];
+  let n = 0;
+  for (const p of B) {
     if (p.l > 0) {
       p.l -= dt;
       p.vy -= 26 * dt;
@@ -431,11 +429,12 @@ export function tick(dt, clock, flights, cam, high) {
       C.copy(p.c);
       C.r += e * 1.1;
       C.g += e * e * 0.26;
-      bits.setColorAt(i, C);
-    } else O.scale.setScalar(0);
-    O.updateMatrix();
-    bits.setMatrixAt(i, O.matrix);
+      bits.setColorAt(n, C);
+      O.updateMatrix();
+      bits.setMatrixAt(n++, O.matrix);
+    }
   }
+  bits.count = n; // none to draw, but never hidden, or the chip would stop to make ready at the first launch
   bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true;
   for (let i = Tq.length; i--; ) {
     const q = Tq[i];

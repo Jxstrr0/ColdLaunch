@@ -1,12 +1,12 @@
 // How heavy the game is: what it downloads, what it holds in graphics memory, and what each kind of scene asks for.
-// node tools/weight.mjs [load | scenes | all] [missions, such as 1,3,w5,far] [look: light, easy, high or full]
+// node tools/weight.mjs [load | scenes | all] [missions, such as 1,3,w5,far,salvo] [look: light, easy, high or full]
 // There is no phone here. Triangles, draws, bytes and memory are exact. "paint" is the time a processor takes to draw the
 // scene without a graphics chip, so only compare one scene with another, or before with after. "first" is
 // the first frame, and "new paints" is how many shaders it had to stop for: ideally none after the start.
 //
 // Aims for a phone: playable within 2 MB as it is sent (squeezed, as GitHub Pages does it), a scene under 250,000 triangles and 120 draws, pictures under 130 MB.
 import { openGame } from './page.mjs';
-const [, , what = 'all', which = '1,3,far', look = 'full'] = process.argv,
+const [, , what = 'all', which = '1,3,far,salvo', look = 'full'] = process.argv,
   kb = n => Math.round(n / 1024) + ' kB';
 
 if (what !== 'scenes') {
@@ -24,12 +24,12 @@ if (what !== 'scenes') {
   await tab.close();
 }
 
-// Runs in the page: sails to a mission, or to a cruiser in a storm for "far", and hands back a way to measure a frame.
+// Runs in the page: sails to a mission, or to a cruiser in a storm for "far" ("salvo" empties all her hatches), and hands back a way to measure a frame.
 async function board(m) {
   const [C, M, D, W, show, F] = await Promise.all(['camera', 'sim/mission', 'screens/bridge', 'world/index', 'show', 'sim/flight'].map(n => import(`/src/${n}.js`))),
     G = GAME.game;
   GAME.hold = GAME.blind = true;
-  if (m === 'far') {
+  if (m === 'far' || m === 'salvo') {
     const mi = {
         id: 'far', side: 'red', ship: 'cruiser', stage: 3, light: 'storm', sea: 'heavy', route: [[-6000, -400], [-6000, 2600]], radio: [],
         targets: [
@@ -104,6 +104,14 @@ async function board(m) {
     h = run.hatches.find(q => (run.kit.long > 100 ? q.i === 4 : q.long));
   step(3);
   out.push(frame('at sea'));
+  if (m === 'salvo') {
+    // every second of it, and the heaviest of those
+    for (const q of run.hatches) M.fire(run, q.i, goal);
+    const all = [];
+    for (let t = 1; t < 28; t++) step(1), all.push(frame(`salvo, ${t} s`, 1));
+    for (const k of ['triangles', 'draws']) out.push(all.reduce((a, b) => (b[1][k] > a[1][k] ? b : a)));
+    return out;
+  }
   for (let t = 0; M.range(run, goal) > F.reach(h.b) * 0.8 && t < 400; t++) step(1);
   G.hatch = h.i;
   M.fire(run, h.i, goal);
