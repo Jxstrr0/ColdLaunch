@@ -37,7 +37,8 @@ const BREATHES = { ram: 'ram', jet: 'jet', cool: 'jet' };
 //   tail        the back end of whatever burns now. It moves forward when the booster drops, so read it every frame
 //   engine      what burns now: 'booster', 'rocket', 'jet' or 'ram'
 //   nozzles     where: [{ x, y, z, r }]. A new list when the booster drops. kicks: the same for the Kick extra's bottles
-// What it does: shape(build), fold(k), fly(flight, dt, roll), shed(piece), burn(k), glare(), point(flight, roll), remove().
+// What it does: shape(build), fold(k), fly(flight, dt, roll), shed(piece), burn(k), glare(), point(flight, roll), remove(),
+// and spread(open, apart) for the workshop.
 // It wears the Blender model. The plain shapes below stand in until that has loaded, or for good if it can't.
 export function makeMissile(build) {
   const group = new T.Group(),
@@ -45,7 +46,7 @@ export function makeMissile(build) {
     m = { group, tail: 0, nose: 0, foot: 0, engine: 'rocket', nozzles: [], kicks: [], shape },
     // Throw away the plain shapes and the flames. The Blender ones are shared, so they stay.
     strip = () => {
-      body.traverse(q => q.userData.shared || q.geometry?.dispose());
+      body.traverse(q => (q.isInstancedMesh ? q.dispose() : q.userData.shared || q.geometry?.dispose()));
       body.clear();
       flame?.free();
       shove?.free();
@@ -209,12 +210,13 @@ export function makeMissile(build) {
   }
   // Put everything that moves where it should be.
   function pose() {
-    for (const { o, axis, angle, when, turns } of fins) {
+    for (const { o, axis, angle, when, tuck = 0.45, turns } of fins) {
       const k = 1 - out[when];
       o.rotation[axis] = angle * k;
-      if (axis === 'x') o.scale.y = 1 - 0.45 * Math.max(0, k); // tucks the tips in, so big fins fit too
+      if (axis === 'x') o.scale.y = 1 - tuck * Math.max(0, k); // tucks the tips in, so big fins fit too
       if (turns) o.rotation.y = hold(helm.up * turns.up + helm.side * turns.side + helm.roll, 0.42) * out.fins;
     }
+    for (const g of model?.gangs || []) g.place();
     if (model?.loose.cover) model.loose.cover.visible = packed;
   }
   /** Packed for its hatch: 1 is folded up, 0 has its fins out. The wings stay in until the booster has gone. */
@@ -223,6 +225,16 @@ export function makeMissile(build) {
     out.fins = 1 - k;
     out.wings = out.intake = model?.boost && !gone.has('booster') ? 0 : 1 - k;
     pose();
+  };
+  /** On show in the workshop: open 0 is folded, 1 has everything out. apart: metres to slide the booster back, off the motor. */
+  m.spread = (open, apart = 0) => {
+    out.fins = ease(open * 1.8);
+    out.wings = ease((open - 0.2) * 1.8);
+    out.intake = ease((open - 0.45) * 1.8);
+    pose();
+    const o = model?.loose.booster;
+    if (o) o.position.x = (o.userData.home ??= o.position.x) - apart;
+    return model ? model.engine.tail : m.tail; // where its own motor ends
   };
   /** In the air: f.t seconds into its flight. Drops what is spent, opens the wings and the intake, and works the fins. */
   m.fly = (f, dt, roll = 0) => {

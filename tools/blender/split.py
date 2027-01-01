@@ -10,6 +10,8 @@ from PIL import Image
 
 MODELS = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models'))
 
+MISSILES = ('kolun', 'verstak', 'zhernov', 'drover', 'tollgate', 'kingbolt')
+
 
 def split(name):
     path = f'{MODELS}/{name}.glb'
@@ -27,7 +29,8 @@ def split(name):
         big[im['name']] = f"{name}-{im['name'].removeprefix(name + '-')}"
         open(f"{MODELS}/big/{big[im['name']]}.webp", 'wb').write(full)
         pic, out = Image.open(io.BytesIO(full)).convert('RGB'), io.BytesIO()
-        pic.resize((pic.width // 2, pic.height // 2), Image.LANCZOS).save(out, 'WEBP', quality=86, method=6)
+        k = 4 if name in MISSILES and im['name'].endswith('normal') else 2   # a missile's dents are smaller still: on a phone nobody sees them
+        pic.resize((pic.width // k, pic.height // k), Image.LANCZOS).save(out, 'WEBP', quality=86, method=6)
         parts[im['bufferView']] = out.getvalue()
     doc.setdefault('extras', {})['big'] = big
     at, body = 0, b''

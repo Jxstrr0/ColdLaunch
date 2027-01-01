@@ -67,12 +67,22 @@ Changing only the paint? Skip `bake.py`. `look.py` makes quick pictures without 
     $B tools/blender/missiles.py                     # Kolun, Verstak and Zhernov (about three minutes each)
     $B tools/blender/missiles.py kolun 512           # one, small and rough, to try something (half a minute)
     $B tools/blender/missiles_west.py                # the Western Bailiff, Wayfarer and Magistrate, same options
-    node tools/missilelook.mjs /tmp/look kolun       # four builds side by side, as the game draws them
+    node tools/missilelook.mjs /tmp/look kolun       # four builds side by side, as the game draws them, and how wide they fold
+    node tools/missilelook.mjs /tmp/look kolun close # noses, middles and tails up close
+    node tools/missilelook.mjs /tmp/look kolun moves # the booster dropping, the wings swinging out, the intake opening
 
-One script does shape, paint and export. Each `.glb` holds every part you can pick, as a node named `slot.id` after the ids in
-`src/data/weapons.js`, and `src/world/missile-model.js` shows the ones a build uses. A new part needs a node here to be seen.
-Outside shape and paint only. The body has to clear a 2 m hatch with its fins folded. The Magistrate is for the 2.6 m hatches.
-Run `squeeze.py` on the files afterwards.
+`missile_kit.py` is the toolbox both scripts share: the worn paint, glass and lenses, panel lines and stencils, and shapes such as
+nozzles, spines and lattice fins. Each `.glb` holds every part you can pick, as a node named `slot.id` after the ids in
+`src/data/weapons.js`, plus `base`, `booster` and, on three of them, `cover`. `src/world/missile-model.js` shows the ones a build
+uses. A new part needs a node here to be seen.
+
+Notes on a node tell the game how it moves. The full list is at the top of `missile_kit.py`. The main ones are `fold_x` and
+`fold_z` (how a fin lies down), `when` (`fins` open at the hatch, `wings` once the booster has gone, `intake` last), `jets` (where
+fire comes out) and `rear` (it moves back with a longer motor).
+
+Outside shape and paint only. Folded, the body has to clear a 2 m hatch. The Magistrate is for the 2.6 m hatches, and the
+Zhernov, in the cruiser's side tubes, has a body 2.3 m across with its spine and folded wings standing a little proud of that.
+Afterwards run `squeeze.py` on the files, then `split.py`.
 
 ## The barrels you look along
 
