@@ -116,17 +116,28 @@ export function shift(x = 0, y = 0) {
   x || y ? cam.setViewOffset(w, h, -x * w, -y * h, w, h) : cam.clearViewOffset();
 }
 // The launch, seen from off the bow, from the seaward side so the coast is behind the ship.
-// c: this camera, or the one behind the small monitor. shots: what is being thrown out (thrown() in show.js). It closes in on
-// a hatch as it opens, draws back as the missile comes out, and leans after it as it goes, with the ship always in the picture.
+// c: this camera, or the one behind the small monitor. shots: what is being thrown out (thrown() in show.js). The first of a
+// salvo is seen from just above its hatch, looking down as the lid swings open. As the missile comes out the camera swoops back
+// to its place off the bow, and leans after it as it goes, with the ship always in the picture.
 export function offTheBow(t, c = cam, shots = []) {
   const { ahead = 0, up = 0 } = kit.view || {},
     side = Math.sin(-ship.rotation.y) >= 0 ? 1 : -1,
+    first = shots.find(s => s.over),
+    over = first?.over || 0,
     p = from(74 + ahead, 7 + up + Math.sin(t * 1.3) * 0.5, side * (34 + up), c.position);
   p.y = Math.max(p.y, heightAt(p.x, p.z) + 2.5);
+  from(12 + ahead, 15 + up + Math.min(4, t * 2), 0, V);
+  if (first) {
+    const { hatch } = first;
+    from(11, 0, side * (first.tube ? 6 : 3), look).sub(from(0, 0, 0, aim)).add(hatch);
+    look.y = hatch.y + (first.tube ? 3.5 : 8);
+    p.lerp(look, over);
+    V.lerp(hatch, over);
+  }
   p.x += jog(feel.quake);
   p.y += jog(feel.quake);
-  lens((c.aspect > 1.4 ? 44 : 49) - 15 * Math.max(0, ...shots.map(s => s.near)), c);
-  from(12 + ahead, 15 + up + Math.min(4, t * 2), 0, V).multiplyScalar(0.8);
+  lens(T.MathUtils.lerp((c.aspect > 1.4 ? 44 : 49) - 15 * Math.max(0, ...shots.map(s => s.near)), 50, over), c);
+  V.multiplyScalar(0.8);
   let sum = 0.8;
   for (const { p, w } of shots) (V.addScaledVector(p, w), (sum += w));
   c.lookAt(V.divideScalar(sum));

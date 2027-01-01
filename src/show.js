@@ -8,6 +8,7 @@ import { stageOf } from './data/weapons.js';
 import { award } from './sim/research.js';
 import { reasonFor } from './sim/why.js';
 import { game, save, keep } from './game.js';
+import { calm } from './settings.js';
 import { cam, feel, mix } from './camera.js';
 import { thumb } from './input.js';
 import * as radio from './radio.js';
@@ -192,16 +193,25 @@ function lag(s, dt) {
     b = ((k - 2) * k + 1) * k * LATE;
   return by.map((d, i) => d * a + v[i] * b);
 }
-/** What the outside camera should look at: { p, w: how much, near: how close }, for each missile on its way out. */
+const LEAVE = [LAUNCH.pop + 0.2, LAUNCH.light - 0.35]; // from when to when the camera swoops back from above the hatch
+/** What the outside camera should look at: { p, w: how much, near: how close }, for each missile on its way out. The first of a
+ *  salvo also has over: how far the camera is up above its hatch, 1 to 0, with hatch and tube to say where and what that is. */
 export function thrown() {
   const all = [];
   for (const [q, s] of seenBy) {
     const t = q.h ? q.t : s.late ? LAUNCH.clear + s.late.t : 99, // seconds since its hatch began to open
       w = ease(t / 0.5) * (1 - ease((t - LAUNCH.light - 0.5) / 2));
-    if (w > 0) all.push({ p: q.h && !s.seen ? W.hatchAt(q.h.i) : s.m.group.position, w, near: ease(t / 0.45) * (1 - ease((t - LAUNCH.pop - 0.15) / 1)) });
+    if (w <= 0) continue;
+    const at = q.h && W.hatchAt(q.h.i);
+    all.push({ s, t, hatch: at, tube: at && W.hatchTube(q.h.i), p: at && !s.seen ? at : s.m.group.position, w, near: ease(t / 0.45) * (1 - ease((t - LAUNCH.pop - 0.15) / 1)) });
   }
   // one after another: the camera stays back once the first has gone, or it would never be still
-  for (const q of all) q.near *= 1 - 0.75 * Math.max(0, ...all.filter(o => o !== q).map(o => o.w));
+  for (const q of all) {
+    q.near *= 1 - 0.75 * Math.max(0, ...all.filter(o => o !== q).map(o => o.w));
+    q.s.first ??= all.length === 1;
+    const k = (q.t - LEAVE[0]) / (LEAVE[1] - LEAVE[0]);
+    q.over = q.hatch && q.s.first ? (calm ? +(k < 0.5) : 1 - ease(k)) : 0; // a plain cut for anyone who asked for less motion
+  }
   return all;
 }
 // A missile in the air. Only the one you are watching makes noise. run: the mission to write it down in, unless it is a replay.
