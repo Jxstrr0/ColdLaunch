@@ -9,9 +9,10 @@ import { INK, inkOf } from '../ui/ink.js';
 
 const TRAIL = 40, // how many old positions a missile keeps, one a second
   ROWS = 5;
+const LATELY = 40; // seconds one that failed stays on the list, so that you can ask why
 const warn = /Chased|Under fire|No link|Drifting/;
 
-// act.watch(f): show this missile on the camera.
+// act.watch(f): show this missile on the camera. act.why(f): say why this one failed.
 export function trackStation(el, run, act) {
   el.className = 'ts';
   el.innerHTML = `<div class="con-screen ts-glass"><canvas role="img"></canvas></div><div class="ts-list" role="group" aria-label="Missiles in the air"></div>`;
@@ -25,6 +26,7 @@ export function trackStation(el, run, act) {
     x0 = 0,
     mid = 0,
     was = '',
+    shown = [], // the missile behind each key
     marked = 0;
   const wide = []; // places off the edge of the first picture that a missile has gone, or will
   const X = p => W / 2 + (p.z - mid) * k,
@@ -164,7 +166,10 @@ export function trackStation(el, run, act) {
     if (el.offsetParent === null || !fit()) return;
     plot(chosen);
     // the list: what each one is doing, and how long it has left to fly
-    const rows = run.flights.slice(0, ROWS).map(f => {
+    const gone = run.shots.filter(f => f.why && f.end !== 'hit' && !f.read && run.t - f.over < LATELY).reverse();
+    shown = [...run.flights, ...gone].slice(0, ROWS);
+    const rows = shown.map(f => {
+        if (f.end) return [f, f.why.short, 'Why?'];
         const d = Math.hypot(f.m.L - f.x, spot(f.m)[2] - f.z);
         return [f, doing(f), f.end ? '' : Math.round(d / Math.max(40, f.v)) + ' s'];
       }),
@@ -172,7 +177,7 @@ export function trackStation(el, run, act) {
         rows
           .map(
             ([f, what, left], i) =>
-              `<button data-f="${i}" class="con-key${f === chosen ? ' on' : ''}${warn.test(what) ? ' warn' : ''}"><b>${f.hatch + 1}</b><span>${what}<small>${left}</small></span></button>`,
+              `<button data-f="${i}" class="con-key${f === chosen ? ' on' : ''}${warn.test(what) ? ' warn' : ''}${f.end ? ' why' : ''}"><b>${f.hatch + 1}</b><span>${what}<small>${left}</small></span></button>`,
           )
           .join('') || '<p class="con-screen">Nothing of ours in the air</p>';
     if (html === was) return;
@@ -180,7 +185,7 @@ export function trackStation(el, run, act) {
     const keys = list.querySelectorAll('button');
     if (rows.length && keys.length === rows.length)
       rows.forEach(([f, what, left], i) => {
-        keys[i].className = `con-key${f === chosen ? ' on' : ''}${warn.test(what) ? ' warn' : ''}`;
+        keys[i].className = `con-key${f === chosen ? ' on' : ''}${warn.test(what) ? ' warn' : ''}${f.end ? ' why' : ''}`;
         keys[i].firstChild.textContent = f.hatch + 1;
         keys[i].lastChild.firstChild.textContent = what;
         keys[i].lastChild.lastChild.textContent = left;
@@ -190,7 +195,8 @@ export function trackStation(el, run, act) {
   }
   list.onclick = e => {
     const b = e.target.closest('[data-f]');
-    if (b && run.flights[b.dataset.f]) act.watch(run.flights[b.dataset.f]);
+    const f = b && shown[b.dataset.f];
+    if (f) f.end ? act.why(f) : act.watch(f);
   };
   return { draw };
 }

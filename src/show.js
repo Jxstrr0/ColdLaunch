@@ -2,10 +2,11 @@
 import { Vector3 } from 'three';
 import * as W from './world/index.js';
 import * as A from './audio.js';
-import { land, spot } from './sim/land.js';
+import { gunners, land, spot } from './sim/land.js';
 import { LAUNCH } from './sim/mission.js';
 import { part, stageOf } from './data/weapons.js';
 import { award } from './sim/research.js';
+import { reasonFor } from './sim/why.js';
 import { game, save, keep } from './game.js';
 import { cam, feel, mix } from './camera.js';
 import { thumb } from './input.js';
@@ -34,7 +35,8 @@ export function open(run) {
 // Called every frame the mission is moving.
 export function frame(run, dt) {
   A.hearFrom(cam);
-  A.sail(dt);
+  A.sail(dt, 1 - Math.max(0, run.hull) / run.kit.hull, run.damage.out.length);
+  A.closing(Math.min(...run.threats.map(q => (q.k.hurt && !q.end ? q.d / q.k.speed : 99))), dt);
   for (const h of run.hatches) if (h.state === 'loading') loading.add(h);
     else if (loading.delete(h)) A.load();
   for (const h of run.hatches) if (h.state !== 'opening') W.hatch(h.i, h.state === 'empty' ? 1 : h.state === 'out' ? 0.12 : 0);
@@ -162,7 +164,11 @@ function air(f, dt) {
 
 // Sounds of defending the ship.
 const DEFENCE = {
-  incoming: () => A.alarm(),
+  incoming: () => A.alarm(save.story.side),
+  'hull-low': () => A.bell(),
+  start: (e, run) => run.demo || A.telegraph(),
+  'turn-home': () => A.telegraph(),
+  crippled: () => A.telegraph(),
   'gun-hit': e => A.tink(e.q),
   stopped: e => A.crack(0.9, e.q),
   'drone-down': e => A.crack(0.7, e.q),
@@ -172,7 +178,7 @@ const DEFENCE = {
     feel.quake = Math.max(feel.quake, 1);
     if (run.gun.sighting) W.shock(W.woundAt(e.q.at), cam);
   },
-  lost: () => A.boom(0.8),
+  lost: () => (A.boom(0.8), A.bell(3)),
   'hatch-out': () => A.broke('hatch'),
   'gun-out': () => A.broke('gun'),
   'radar-out': () => A.broke('radar'),
@@ -190,9 +196,10 @@ function happen(run, e) {
     const go = seenBy.get(l)?.go; // its smoke carries on from where the launch left it
     if (l) seenBy.set(e.f, { m: seenBy.get(l).m, roll: 0, gun: 0, tx: go?.tx, ty: go?.ty, tz: go?.tz }), seenBy.delete(l);
     e.f.eyes = run.sites.filter(m => m.radar && !m.dead); // for the side view afterwards
+    e.f.teeth = gunners(run.sites);
     if (!run.demo) save.flown++;
   }
-  if (e.on === 'target-hit' || e.on === 'miss' || e.on === 'hurt') ended(e.f);
+  if (e.on === 'target-hit' || e.on === 'miss' || e.on === 'hurt') ended(e.f, run);
   if (e.on === 'splash' || e.on === 'shiphit') {
     const s = run.ship;
     A.far(e.target && { x: e.target.L, z: spot(e.target)[2] });
@@ -224,7 +231,7 @@ function happen(run, e) {
 }
 
 // A missile's last moment, wherever you are looking.
-function ended(f) {
+function ended(f, run) {
   const s = seenBy.get(f),
     m = s.m,
     mine = f === game.f,
@@ -251,6 +258,8 @@ function ended(f) {
   }
   if (mine && navigator.vibrate) navigator.vibrate(f.end === 'hit' ? [60, 40, 160] : 80);
   if (!f.bounce || !mine) drop(f);
+  f.over = run.t;
+  f.why = reasonFor(f, run); // now, while everything is still where it was
   if (game.run.demo) return; // nothing counts
   f.taught = award(save.lab, f.m.id, f.end);
   keep();

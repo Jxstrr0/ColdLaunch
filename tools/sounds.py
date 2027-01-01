@@ -49,6 +49,22 @@ ONCE = {
     "creak1": [soft("creaks", 18.4, 21.6, rate=0.75, hi=5000, fall=0.8)],
     "creak2": [soft("creaks", 22.9, 25.6, rate=0.75, hi=5000, fall=0.8)],
     "creak3": [soft("creaks", 48.2, 51, rate=0.7, hi=5000, fall=0.8)],
+    # below deck: the hull working, somebody with a wrench, steam let go
+    "groan1": [soft("girders", 47.6, 49.6, rate=0.42, lo=45, hi=900, rise=0.7, fall=2)],
+    "groan2": [soft("girders", 30.2, 32, rate=0.34, lo=45, hi=800, rise=0.9, fall=2.2)],
+    "groan3": [soft("crusher", 10.6, 12.6, rate=0.4, lo=45, hi=900, rise=0.9, fall=2.2)],
+    "groan4": [soft("girders", 2.4, 4, rate=0.5, lo=60, hi=1100, rise=0.3, fall=1.6)],
+    "knock1": [cut("pipe", 6.05, 6.6, rate=0.7, lo=120, hi=1800, fall=0.3)],
+    "knock2": [cut("pipe", 8.55, 9.1, rate=0.66, lo=120, hi=1500, fall=0.3)],
+    "knock3": [cut("pipe", 11.3, 11.65, rate=0.74, lo=120, hi=1600, fall=0.2)],
+    "vent": [soft("steamburst", 0.5, 5, lo=300, hi=5000, rise=0.12, fall=3)],
+    # her alarms: the other side's ships have one of their own
+    "whoop": [soft("bursts", 2.9, 4.85, lo=300, hi=6000, rise=0.02, fall=0.15), soft("bursts", 5.35, 7.45, at=2.1, lo=300, hi=6000, rise=0.02, fall=0.15)],
+    "buzz": [soft("buzzbursts", 7.45, 7.68, lo=180, hi=5000, rise=0.008, fall=0.03)],
+    "bell": [soft("subbell", 0.1, 4.6, lo=350, hi=9000, rise=0.01, fall=1.2)],
+    "telegraph": [soft("annun", 13.35, 15.8, lo=200, hi=9000, rise=0.02, fall=1.2)],
+    "spark1": [soft("arcs", 11.25, 12.3, lo=300, hi=9000, rise=0.01, fall=0.3)],
+    "spark2": [soft("arcs", 15.35, 16.25, lo=300, hi=9000, rise=0.01, fall=0.3)],
     # console
     "alarm": [cut("hornalarm", 0.98, 3.02, fall=0.1)],
     "key1": [cut("switches", 1.45, 1.75)],
@@ -69,6 +85,8 @@ LOOP = {
     "wind": ("storm", 8, 14, 3),
     "rain": ("rain", 47, 9, 2),
     "engine": ("topside", 10, 7, 1.5),
+    "below": ("engroom", 60, 11, 2),
+    "flood": ("flood", 20, 9, 2),
 }
 PAD = 0.15  # a loop repeats this much at each end, because mp3 adds a little silence there
 

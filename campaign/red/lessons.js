@@ -13,5 +13,6 @@ export const lessons = {
   route: z('Tap to add a turn. Drag to move it. Keep out of their radar, please.'),
   wait: v('Nobody has to watch it. Press Speed up.'),
   cover: d('Press Gun, and tap it on the scope. An interceptor will go up to meet it.'),
+  why: { ...d('That one did not arrive. Press the hatch marked Why, and I will tell you.'), quiet: true },
   pack: z('Send two. One looks, the other stays low.'),
 };

@@ -38,5 +38,6 @@ export const credits = () => `<h1 class="con-plate">Credits</h1>
   <div class="con-screen"><p><b>Cold Launch</b></p><p>By Kelbo, at Longlight Interactive.</p></div>
   <div class="slip hb"><h2>Crew voices</h2><p>Made with ElevenLabs: Petr, Oksana, Serghei, Boris, Boris Book Narration, Vlad, Nella, Jordie, Tarquin and Verity.</p></div>
   <div class="slip hb"><h2>Recordings</h2><p>USC Cinema and Sunset Editorial sound effects collections, on the Internet Archive. CC0.</p></div>
+  <div class="slip hb"><h2>Music</h2><p>Written for the game, and played with the recorded orchestra of VSCO 2 Community Edition by Versilian Studios. CC0.</p></div>
   <div class="slip hb"><h2>Rock, grass and trees</h2><p>Scans by Poly Haven, polyhaven.com. CC0.</p></div>
   <div class="slip hb"><h2>Made with</h2><p>three.js, under the MIT licence. Oswald by the Oswald Project Authors and PT Sans by ParaType, under the SIL Open Font License. Ships, missiles and consoles modelled in Blender.</p></div>`;
