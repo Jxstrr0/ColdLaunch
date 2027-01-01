@@ -5,7 +5,7 @@ import * as T from 'three';
 import { scene } from './kit.js';
 import { now as sky } from './sky.js';
 import { loader } from './models.js';
-import { look } from '../quality.js';
+import { look, onLook } from '../quality.js';
 
 const MAX = 1100,
   LAMPS = 3,
@@ -106,6 +106,11 @@ void main(){
   float shine = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
   gl_FragColor = vec4(body * cover * (1. - .7 * shine) + gl_FragColor.rgb * vFade.x * smoothstep(0., 1., vEdge.x), cover);
 }`,
+});
+// For film.js, alpha is left holding how much of what is behind the smoke still shows. On the plain screen it would make a hole.
+onLook(({ film }) => {
+  material.blendSrcAlpha = film ? T.ZeroFactor : null;
+  material.blendDstAlpha = film ? T.OneMinusSrcAlphaFactor : null;
 });
 const quad = new T.InstancedBufferGeometry();
 quad.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));

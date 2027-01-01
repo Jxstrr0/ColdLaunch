@@ -1,26 +1,31 @@
-// How hard to work the graphics chip. Everyone starts with the full picture. A phone that can't keep up is eased down a
+// How hard to work the graphics chip. A phone starts with the full picture, a computer with the grand one. A phone that can't keep up is eased down a
 // step at a time until it can, and tries the better picture again later. Nothing here may change how the game plays.
 //
 // look.crowd: 0.5 to 1. Multiply by it when you decide how many of something small to draw: smoke, sparks, trees.
 // look.dots:  picture dots for each point on the screen, as a share of the full picture.
 // look.soft:  shadows with soft edges.
+// look.shade: how many dots wide the shadow picture is.
+// look.film:  the finish in film.js: shade in corners, glow, rays. Only ever on a computer.
 // onLook(fn): calls fn(look) now, and again whenever the level changes.
 const LEVELS = [
-  { name: 'light', dots: 0.5, crowd: 0.5, soft: false },
-  { name: 'easy', dots: 0.68, crowd: 0.75, soft: false },
-  { name: 'high', dots: 0.85, crowd: 1, soft: true },
-  { name: 'full', dots: 1, crowd: 1, soft: true },
+  { name: 'light', dots: 0.5, crowd: 0.5, soft: false, shade: 1024 },
+  { name: 'easy', dots: 0.68, crowd: 0.75, soft: false, shade: 1024 },
+  { name: 'high', dots: 0.85, crowd: 1, soft: true, shade: 1024 },
+  { name: 'full', dots: 1, crowd: 1, soft: true, shade: 1024 },
+  { name: 'grand', dots: 1, crowd: 1, soft: true, shade: 3072, film: true },
 ];
-const TOP = LEVELS.length - 1,
+// A mouse and a big screen mean a computer. ?look=grand forces it anywhere.
+const computer = !!globalThis.matchMedia?.('(pointer: fine)').matches && Math.min(screen.width, screen.height) >= 700,
+  TOP = LEVELS.length - (computer ? 1 : 2),
   SLOW = 1 / 48, // seconds a frame may take before it counts as slow
   BATCH = 60, // frames looked at together. The middle one decides, so a single hitch never does
   REST = 20, // frames to skip after a change, while the phone gets used to it
   AGAIN = 45, // seconds of smooth running before trying a better picture
-  KEY = 'cold-launch-look';
+  KEY = 'cold-launch-look-2';
 
 const told = [];
 let best = TOP, // the best level still worth trying
-  fixed = false, // chosen in the address: ?look=light, easy, high or full
+  fixed = false, // chosen in the address: ?look=light, easy, high, full or grand
   times = [],
   skip = REST,
   smooth = 0, // seconds since it was last slow
@@ -36,7 +41,7 @@ try {
   const asked = LEVELS.findIndex(l => l.name === new URLSearchParams(location.search).get('look')),
     kept = localStorage.getItem(KEY);
   if (asked >= 0) (fixed = true), (level = asked);
-  else if (kept !== null && LEVELS[kept]) level = +kept;
+  else if (kept !== null && LEVELS[kept]) level = Math.min(TOP, +kept);
   look = LEVELS[level];
 } catch {}
 

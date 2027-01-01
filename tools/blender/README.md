@@ -49,6 +49,13 @@ Changing only the paint? Skip `bake.py`. `look.py` makes quick pictures without 
 One script does shape, paint and export. Each `.glb` holds every part you can pick, as a node named `slot.id` after the ids in
 `src/data/weapons.js`, and `src/world/missile-model.js` shows the ones a build uses. A new part needs a node here to be seen.
 Outside shape and paint only. The body has to clear a 2 m hatch with its fins folded.
+
+## The barrels you look along
+
+`gunsight.py` makes `autogun.glb` (the boat's guns) and `deckgun.glb` (the cruiser's), which stand in for the ship's own barrels while
+you aim, because your eye is a metre from them. `src/world/gunsight.js` picks one by how long the ship's own barrels are and sizes it to
+fit, so a new ship needs nothing. Look at them with `W=1280 H=720 node tools/fxlook.mjs /tmp/look sight overcast boat` (or `cruiser`).
+
 ## Rules for a shore target
 
 - The same metres, with the sea and the missile coming from -x, so every target faces -x. The ground is y = 0.
