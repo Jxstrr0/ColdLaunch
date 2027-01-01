@@ -342,7 +342,7 @@ export function makeGunStation(el, { view }) {
     if (!run) return;
     if (e.on === 'incoming') say(e.q.k.top ? 'Missile, coming in high' : 'Missile, coming in low');
     if (e.on === 'drone') say('Practice drone up. Hold to fire, drag to aim.', 3);
-    if (e.on === 'stopped' || e.on === 'drone-down') say('Got it');
+    if (e.on === 'stopped' || /(drone|passer)-down/.test(e.on)) say('Got it');
     if (e.on === 'struck') say('It got through');
     if (e.on === 'gun-out') say(`${e.o.name} is out`);
     if (e.on === 'radar-out') say('Radar is out. Aim by eye.', 2.5);

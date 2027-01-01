@@ -3,7 +3,8 @@ import { fresh, open, before, acts, closing } from '../story.js';
 import { placed } from '../data/places.js';
 import { fire } from '../sim/mission.js';
 import { newLab } from '../sim/research.js';
-import { save, keep, game, go, endReplay } from '../game.js';
+import { save, keep, game, go, play, endReplay } from '../game.js';
+import { NAMES } from '../../campaign/names.js';
 import { $, frame, sheet, on } from '../ui.js';
 import { aroundShip } from '../camera.js';
 import { orbit } from '../input.js';
@@ -62,6 +63,7 @@ function name() {
   return h;
 }
 
+const SIDES = { red: 'East', blue: 'West' };
 const reached = () => Math.max(save.story.at, save.old?.at || 0);
 // The story as it stood when mission n opened, whichever time round you sailed it.
 const then = n => before(n < save.story.at ? save.story : save.old, n);
@@ -79,17 +81,31 @@ function front() {
         ? `<span>Act ${m.act.n}</span><b>${m.act.title}</b><span>${begun ? 'Next patrol' : 'First patrol'}</span><b>${m.title}</b>`
         : `<span>The story</span><b>Told to the end</b>`
     }</div>
+    <div class="row sides" role="group" aria-label="Side">${Object.keys(SIDES).map(s => `<button class="con-key${s === save.story.side ? ' on' : ''}" data-side="${s}" aria-pressed="${s === save.story.side}">${SIDES[s]}</button>`).join('')}</div>
     <div class="row">${begun ? '<button class="con-key" id="t-new">New story</button><button class="con-key" id="t-list">Patrols</button>' : ''}<button class="con-key" id="t-set">Settings</button></div>`,
     more ? red(begun ? 'Carry on' : 'Go aboard') : red('New story'),
   );
   on('#next', () => (more ? go(port) : again()));
   on('#t-new', again);
+  on('[data-side]', d => d.side !== save.story.side && cross(d.side));
   on('#t-list', () => missions());
   on('#t-set', () => {
     sheet(`<h1 class="con-plate">Settings</h1>${faders()}`, red('Done'));
     wire($('#sheet'));
     on('#next', front);
   });
+}
+// To the other side. The first time West, a word of warning: it gives away some of what the East finds out.
+function cross(side) {
+  const over = () => (play(side), go(title));
+  if (side === 'red' || save.away[side] || reached() >= acts('red').flatMap(a => a.missions).length) return over();
+  sheet(
+    `<h1 class="con-plate">The Western side</h1><div class="con-screen">The same war, from the other bridge. You are the weapons officer for Commander ${NAMES.blueFull}, with her ship, her missiles and a story of its own.</div>
+    <p class="slip">It tells you some things the East only finds out later, so the East is best sailed first. Your Eastern story waits where you left it.</p>`,
+    `<button class="con-key" id="t-stay">Stay East</button>${red('Go West')}`,
+  );
+  on('#t-stay', front);
+  on('#next', over);
 }
 // From the first mission. What you sailed before stays on the list.
 function again() {
@@ -100,13 +116,13 @@ function again() {
   );
   const start = () => {
     if (save.story.at >= (save.old?.at || 0)) save.old = save.story;
-    save.story = fresh();
+    save.story = fresh(save.story.side);
     keep();
     go(port);
   };
   on('#t-keep', start);
   sure($('#t-bare'), '<b>Lose every part?</b><small>Press again</small>', () => {
-    save.lab = newLab();
+    save.lab = newLab(save.story.side);
     save.load = [];
     save.flown = 0;
     save.told = []; // the crew explains everything once more

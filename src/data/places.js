@@ -131,6 +131,90 @@ const PLACES = {
     meeting: { L: 700, z: 600, heading: 1.2 },
     oldboat: { L: 670, z: 640, heading: 1.2 },
   },
+
+  // ---- The Western side ----
+  w1: { route: pass(1300), velnik: { z: 0, L: 1900, seed: 2.1 }, barn: { z: 1300, L: 1950, seed: 4.8 } },
+  // The mast stands next to the bunker and watches the sky above it. Shooting it makes the bunker easier, and ends what it says.
+  w2: { route: pass(1300), kosta: { z: 900, L: 2050, seed: 1.6 }, kostamast: { z: 1060, L: 2010, beside: 'kosta', radar: { r: 900 }, most: 1 } },
+  // Three ships at anchor off the mud, a good way apart.
+  w3: {
+    route: pass(1300, -1750),
+    guardn: { L: 330, z: 0, heading: 1.5, radar: { r: 1500 }, most: 2, guns: 0.8, tough: 1, shells: 0.2 },
+    tender: { L: 430, z: 650, heading: 1.8 },
+    guards: { L: 360, z: 1300, heading: 1.62, radar: { r: 1500 }, most: 2, guns: 0.8, tough: 1, shells: 0.2 },
+  },
+  w4: {
+    route: pass(2500, -450),
+    ridgeguns: { z: 0, L: 2050, seed: 4.4, ridge: { ...RIDGE, x: 1450 } },
+    spotter: { L: 430, z: 1250, heading: 1.5, radar: { r: 1700 }, most: 2, guns: 0.8, tough: 1, shells: 0.22 },
+    ryabina: { L: 380, z: 1950, heading: 1.3 },
+    owncabin: { z: 2600, L: 1900, seed: 1.9 },
+  },
+  // Two barges under way close to the shore. Aim ahead of them.
+  w5: {
+    route: standOff(8000, -600, 2200),
+    answer: [reply('barge2', 'skimmer', 3), reply('barge1', 'skimmer', 3, 'target-hit', 'barge2')],
+    barge1: { L: 260, z: -900, heading: 1.57, moves: 4, radar: { r: 1700 }, most: 2, guns: 0.8, tough: 1 },
+    barge2: { L: 340, z: 600, heading: 1.57, moves: 4, radar: { r: 1700 }, most: 2, guns: 0.8, tough: 1 },
+    jetty: { z: 2700, L: 1100, seed: 2.4 },
+  },
+  // Open sea. The two that zigzag are close together, and the slow one is well away from them.
+  w6: {
+    open: true,
+    route: [[-7000, 3600], [-5800, 1700], [-3700, -500], [-3500, -2300], [-5400, -4100]],
+    answer: [reply('tarl1', 'skimmer', 5), reply('tarl2', 'diver', 4, 'target-hit', 'tarl1')],
+    tarl1: { course: [[1700, 900], [-1700, -1500], [700, -2900]], tough: 1 },
+    tarl2: { course: [[2300, -500], [-1100, -2500], [1000, -3800]], tough: 1 },
+    tug: { L: -300, z: 2700, heading: -0.7 },
+  },
+  // Our own jammer is in the middle, and its noise reaches the straight lines to both of theirs.
+  w7: {
+    route: standOff(9000, -600, 2000),
+    answer: [reply('redship', 'skimmer', 7), reply('ostrapair', 'diver', 5, 'target-hit', 'ostra')],
+    ostra: { z: -1150, L: 2000, seed: 1.1, radar: { r: 2200 }, most: 3, back: 1900 },
+    tarnours: { z: 250, L: 1700, seed: 3.3, jamr: 1600 },
+    ostrapair: { z: 1650, L: 1950, seed: 5.6, back: 1900 },
+    redship: { course: [[-400, 3300], [-1000, 5600], [-1900, 4200]] },
+  },
+  // Two escorts go round and round a ship that is hardly moving. A missile that opens its eye too soon may see the wrong one.
+  w8: {
+    open: true,
+    route: [[-7600, -3200], [-6400, -1400], [-4300, 900], [-4100, 2700], [-6000, 4500]],
+    answer: [reply('esc1', 'skimmer', 6), reply('esc2', 'diver', 5, 'target-hit', 'esc1'), reply('esc1', 'skimmer', 5, 'target-hit', 'esc2')],
+    esc1: { course: [[-1500, 1200], [0, 2800], [1500, 1200], [0, -400]] },
+    esc2: { course: [[1500, 1200], [0, -400], [-1500, 1200], [0, 2800]] },
+    towing: { L: 0, z: 1200, heading: 0.7 },
+  },
+  // So far out that only the big missile gets there.
+  w9: {
+    route: passage(39000),
+    vetrinfake: { z: -430, L: 2430, seed: 1.2 },
+    vetrin: { z: 0, L: 2450, seed: 2.2, radar: { r: 1300 }, twin: true, most: 3, guns: 1 },
+    weather: { z: 450, L: 2600, seed: 3.3 },
+  },
+  // Everybody is heading north. Two of ours are in front, and two of theirs are catching up.
+  w10: {
+    route: passage(27000),
+    ours2: { L: 420, z: -400, heading: -1.57, moves: 5 },
+    ours1: { L: 240, z: 500, heading: -1.57, moves: 5 },
+    fast1: { L: 180, z: 1900, heading: -1.57, moves: 7, radar: { r: 1800 }, most: 3, guns: 0.9, tough: 1 },
+    fast2: { L: 380, z: 2900, heading: -1.57, moves: 7, radar: { r: 1800 }, most: 3, guns: 0.9, tough: 1 },
+  },
+  w11: {
+    route: passage(27000),
+    relay: { z: 0, L: 2200, seed: 1.9, radar: { r: 1500 }, most: 2, guns: 0.4 },
+    records: { z: 190, L: 2200, beside: 'relay' },
+    relaypair: { z: 1250, L: 2450, seed: 5.2, radar: { r: 2400 }, most: 4, guns: 1.1 },
+  },
+  // Stopped, or as good as. Theirs is a long way west, ours are coming from the north.
+  w12: {
+    open: true,
+    pace: 0.15,
+    route: [[-3000, 0], [-2990, 300], [-2985, 500], [-2985, 700], [-2990, 900], [-3000, 1150]],
+    mine1: { L: -1500, z: -14500, heading: 1.62, moves: 9 },
+    mine2: { L: -2300, z: -15300, heading: 1.6, moves: 9 },
+    starlast: { L: -27000, z: 3000, heading: 0.2 },
+  },
 };
 // A story mission with its numbers filled in, ready for startRun().
 export function placed(mission) {
@@ -141,10 +225,11 @@ export function placed(mission) {
     route: P.route,
     open: P.open,
     isle: P.isle,
+    pace: P.pace, // how much of her usual speed she makes, on a day she is hardly moving
     threats: [...(mission.threats || []), ...(P.answer || [])],
     targets: mission.targets.map(t => {
       const s = { ...KINDS[t.kind], ...P[t.id], ...t };
-      if (t.dummy || t.friendly) delete s.radar, delete s.guns; // nothing aboard to shoot with
+      if (t.dummy || t.friendly || t.unarmed) delete s.radar, delete s.guns; // nothing aboard to shoot with
       if (t.extraguns) Object.assign(s, { guns: (s.guns || 0) * 1.35 || 0.4, shells: (s.shells || 0.15) * 1.3 });
       if (t.alert) s.farShells = true;
       return s;

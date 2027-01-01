@@ -16,7 +16,7 @@ import { orbit } from '../input.js';
 import { hatchBoard } from './missiles.js';
 import { visitLab } from './lab.js';
 import { bridge } from './bridge.js';
-import { PEOPLE } from '../story.js';
+import { people } from '../story.js';
 import { lesson } from '../teach.js';
 
 // How big to show each missile so it fits across a phone, and how far its nose is from its middle.
@@ -35,7 +35,7 @@ export const loadout = {
     let l = idle && lesson('auto');
     if (l) slot = 'brain';
     else l = lesson('parts');
-    if (l) frame.say(PEOPLE[l.who].name, l.say), voice.say(l); // over the picture, to leave the card its room
+    if (l) frame.say(people()[l.who].name, l.say), voice.say(l); // over the picture, to leave the card its room
     game.paused = true;
     if (game.run.hatches[game.hatch].state !== 'ready')
       game.hatch = Math.max(

@@ -28,7 +28,7 @@ export const lost = {
     sheet(
       `<h1 class="con-plate">Abandon ship</h1>
       <div class="slip"><p>Everybody got off in time. The rafts are together, and a boat is on its way to pick them up.</p>
-      <p>Sail this patrol again from the briefing and keep what your missiles learned. Or carry on: a tug brings her in, the yard puts her right, and the patrol counts as failed.</p></div>`,
+      <p>Sail this patrol again from the briefing and keep what your missiles learned. Or carry on: ${game.run.mission.hold ? 'the story goes on without her.' : 'a tug brings her in, the yard puts her right, and the patrol counts as failed.'}</p></div>`,
       '<button class="con-key" id="on">Carry on</button><button class="con-key red" id="again">Sail it again</button>',
     );
     on('#on', () => go(debrief));

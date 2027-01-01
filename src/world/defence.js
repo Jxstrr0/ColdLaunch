@@ -34,6 +34,7 @@ function model(kind) {
   const flame = makeFlame(drone ? 0.35 : 0.7);
   flame.group.position.x = -2.8;
   g.add(flame.group);
+  if (kind === 'passer') g.scale.setScalar(2.4);
   g.visible = false;
   scene.add(g);
   return { g, flame, q: null };
@@ -115,7 +116,7 @@ export function happened(e) {
   const { q } = e;
   cover.happened(e);
   if (e.on === 'gun-hit') sparks(q.x, q.y, q.z, [q.vx * 0.5, 0, q.vz * 0.5], 8);
-  if (e.on === 'stopped' || e.on === 'drone-down') {
+  if (e.on === 'stopped' || /(drone|passer)-down/.test(e.on)) {
     burst(q.x, q.y, q.z, [q.vx, q.vy, q.vz], q.k.hurt ? 1.5 : 0.7, ['#d9dccd', q.k.hurt ? '#2f5d8c' : '#d8702a', '#2b3130']);
     if (q.y < 25) splash(q.x + q.vx * 0.2, q.z + q.vz * 0.2, 1.3);
   }

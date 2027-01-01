@@ -6,19 +6,31 @@ import { reach } from './sim/flight.js';
 import { fresh } from '../campaign/campaign.js';
 
 const KEY = 'cold-launch-1';
-// Saved on this phone.
+// Saved on this phone. story, lab, load and old are those of the side being played. The other side's wait in away.
 export const save = {
   story: fresh(), // where the campaign is up to
   lab: newLab(), // parts you know, and data to learn more
   load: [], // one build per hatch
   flown: 0, // missiles flown, ever
   told: [], // what the crew has explained, ever
+  away: {}, // side -> { story, lab, load, old }
 };
 try {
   const was = JSON.parse(localStorage.getItem(KEY) || '{}');
   // An older save may lack something added since.
   Object.assign(save, was, { story: { ...save.story, ...was.story }, lab: { ...save.lab, ...was.lab } });
 } catch {}
+// Change sides. Each has a story, parts and hatches of its own, and neither touches the other's.
+export function play(side) {
+  const was = save.story.side;
+  if (was === side) return;
+  endReplay();
+  const { story, lab, load, old } = save;
+  save.away[was] = { story, lab, load, old };
+  Object.assign(save, { story: fresh(side), lab: newLab(side), load: [], old: undefined }, save.away[side]);
+  delete save.away[side];
+  keep();
+}
 // Sailing an old mission again. The story isn't touched, and your hatches go back to how they were.
 export const endReplay = () => {
   game.replay = null;

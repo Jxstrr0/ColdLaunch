@@ -1,7 +1,7 @@
 // A ship on the open sea with nothing to do but roll along: the title screen, and the years between acts.
 import { startRun } from '../sim/mission.js';
 import { BASIC } from '../data/weapons.js';
-import { game, loadFor } from '../game.js';
+import { game, save, loadFor } from '../game.js';
 import * as show from '../show.js';
 import * as W from '../world/index.js';
 
@@ -10,7 +10,7 @@ const FAR = 9000; // where her missiles are sent: past the haze
 export function adrift(ship, light, sea) {
   const mission = {
       ship,
-      side: 'red',
+      side: save.story.side,
       light,
       sea,
       open: true,

@@ -1,5 +1,5 @@
 // Ashore: the scene in port, then the briefing. Also the act's ending, when there are no missions left.
-import { PEOPLE, open, closing } from '../story.js';
+import { people, open, closing } from '../story.js';
 import { placed } from '../data/places.js';
 import { grant, node } from '../sim/research.js';
 import { reach } from '../sim/flight.js';
@@ -63,13 +63,13 @@ export const port = {
 };
 const next = label => `<button class="con-key red" id="next">${label}</button>`;
 function scene(m, news) {
-  sheet(`<h1 class="con-plate">${m.title}</h1>${talk(m.port, PEOPLE)}`, next('Briefing'));
+  sheet(`<h1 class="con-plate">${m.title}</h1>${talk(m.port, people())}`, next('Briefing'));
   voice.read(m.port);
   on('#next', () => briefing(m, news));
 }
 // The very first time: why we are here, and straight to sea. The first missile is loaded and in reach.
 function castOff(m) {
-  sheet(`<h1 class="con-plate">${m.title}</h1><p class="where">${m.brief.place}</p>${talk(m.brief.lines, PEOPLE)}`, next('To your station'));
+  sheet(`<h1 class="con-plate">${m.title}</h1><p class="where">${m.brief.place}</p>${talk(m.brief.lines, people())}`, next('To your station'));
   voice.read(m.brief.lines);
   on('#next', setSail);
 }
@@ -78,7 +78,7 @@ function briefing(m, news) {
   sheet(
     `<h1 class="con-plate">${m.title}</h1><p class="where">${m.brief.place}</p>${news}
     <div class="con-screen chart"><canvas id="map" role="img" aria-label="Chart of the coast, the ship's route and the targets"></canvas></div>
-    ${talk(m.brief.lines, PEOPLE)}
+    ${talk(m.brief.lines, people())}
     <div class="slip"><h2>What we know</h2><ul class="intel">${m.brief.intel.map(i => `<li${i.sure ? '' : ' class="unsure"'}><span>${i.say}${i.sure ? '' : ' <em>Not confirmed.</em>'}</span></li>`).join('')}</ul></div>`,
     next('Load the hatches'),
   );
@@ -93,7 +93,7 @@ const actEnd = {
     const e = closing(save.story);
     if (game.run) W.dock(game.run.ship, true);
     ashore();
-    sheet(`<h1 class="con-plate">${e.title}</h1>${talk(e.lines, PEOPLE)}`, next('Go on'));
+    sheet(`<h1 class="con-plate">${e.title}</h1>${talk(e.lines, people())}`, next('Go on'));
     voice.read(e.lines);
     on('#next', () => {
       save.story.closed = save.story.at; // only now, so closing the game on this scene doesn't lose it
@@ -113,4 +113,5 @@ function noMore() {
   on('#next', () => go(title));
 }
 // How near her route takes her to what must be destroyed, in metres. The furthest of them counts.
-const closest = m => Math.max(...m.targets.filter(t => t.must).map(t => Math.min(...m.route.map(([x, z]) => Math.hypot(t.L - x, (t.z || 0) - z)))));
+// Where nothing has to be destroyed, it is whatever you were ordered to shoot at.
+const closest = m => Math.max(...m.targets.filter(t => (m.hold ? t.ordered : t.must)).map(t => Math.min(...m.route.map(([x, z]) => Math.hypot(t.L - x, (t.z || 0) - z)))));
