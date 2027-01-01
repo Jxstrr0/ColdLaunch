@@ -1,0 +1,70 @@
+/* The desk reacting: small warning lights under the tabs, and light falling across the steel. Turned by src/ui/alarms.js. */
+
+/* Engraved windows in a black strip. Dark until the lamp behind one comes on. */
+#tell { display: none; }
+#tell span {
+  flex: 1 1 auto;
+  padding: 3px 4px 4px;
+  text-align: center;
+  white-space: nowrap;
+  font: 600 13px/1.2 Oswald, 'Arial Narrow', Arial, sans-serif;
+  color: #a79f8d;
+  background: linear-gradient(#0000, #ffffff12), #2b2723;
+  box-shadow: inset 0 1px 3px #000c;
+}
+#tell .lit { color: #1d1508; background: radial-gradient(ellipse at 50% 40%, var(--lit-hi), var(--amber) 85%); box-shadow: 0 0 9px 1px rgb(var(--glow) / 0.5); }
+#tell .red { color: #fff; background: radial-gradient(ellipse at 50% 40%, #ff8a6b, #d8341a 80%); box-shadow: 0 0 10px 2px #f04a2c80; animation: tell-flash 0.9s steps(1) infinite; }
+@keyframes tell-flash { 55% { color: #ffd9cc; background: #7c2012; box-shadow: none; } }
+/* A tall phone and a wide window have the height to spare. A phone's desk grows by what they take. */
+@media (min-height: 720px) {
+  #tell { display: flex; gap: 2px; padding: 3px; margin: 0 1px; border-radius: 4px; background: #14120f; box-shadow: inset 0 0 0 1px #000, 0 1px 0 #ffffff38; }
+  #frame { --tell: 22px; }
+}
+
+/* Light on the desk, from the window: above it on a phone, to its left on a wide screen. */
+#spill, #spill i { position: absolute; inset: 0; pointer-events: none; }
+/* (no z-index on #spill: that would keep its light from mixing with the steel under it) */
+#spill i { --from: 50% 0%; opacity: 0; }
+#spill i[hidden] { display: none; }
+#spill i:nth-child(1) { mix-blend-mode: screen; background: radial-gradient(110% 95% at var(--from), #ff9c3cb0, #ff6a1848 45%, #0000 85%); }
+#spill i:nth-child(2) { background: radial-gradient(ellipse at 50% 50%, #ff1e0014 30%, #e0200a8a 110%); }
+#spill i:nth-child(3) { background: #0b0806; }
+@media (min-width: 760px) and (min-aspect-ratio: 1/1), (max-height: 480px) and (min-aspect-ratio: 1/1) { #spill i { --from: 0% 45%; } }
+
+/* The hatch being fired: the glow in it follows the missile's own fire. --burn is 0 to 1. */
+.ms-hatches .opening { box-shadow: inset 0 6px 9px #000, 0 0 0 2px #14100e, 0 0 calc(26px * var(--burn, 0)) calc(7px * var(--burn, 0)) #ff9a3c; }
+.ms-hatches .opening::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 4px; background: radial-gradient(ellipse at 50% 55%, #fff6dc, #ffb04a 45%, #e0600f00 90%); opacity: var(--burn, 0); }
+/* A target that has just been destroyed flashes before its key goes dark. */
+.ms-targets .down { animation: target-gone 1.1s ease-out; }
+@keyframes target-gone { 0%, 24% { background: #fff3d0; } 12%, 40% { background: #e2542f; } }
+
+/* A dial that is trying to tell you something: a red ring. */
+.con-dial .alarm, .con-dial .crack { display: none; }
+.con-dial.hot .alarm { display: inline; animation: dial-hot 0.8s steps(2, jump-none) infinite; }
+.con-dial.cracked .crack { display: inline; }
+@keyframes dial-hot { to { opacity: 0.25; } }
+
+/* Beside the range dial on a tall desk: how far the launch has got, and what is left of the hull. */
+.ms-seq, .ms-hull { display: none; }
+.ms-seq > b { margin-bottom: 2px; }
+.ms-seq .con-lamp { font-size: 15px; }
+@container (min-height: 470px) {
+  .ms-mid, .ms-mid:has(.many) { grid-template-columns: minmax(0, 1fr) 156px minmax(0, 1fr); }
+  .ms-board { grid-column: 1/4; }
+  .ms-mid .range, .ms-mid:has(.many) .range { max-width: 156px; }
+  .ms-seq { display: grid; gap: 9px; justify-items: start; align-content: center; order: 1; }
+  .ms-mid .range { order: 2; }
+  .ms-hull { display: block; order: 3; width: min(100%, 112px); }
+}
+
+/* The recorder, between the dials and the keys. Only where the desk is tall enough to have bare steel there. */
+.ps-tape { display: none; }
+@container (min-height: 480px) {
+  .ps { grid-template-rows: minmax(0, 1fr) clamp(104px, 22cqh, 150px) auto; }
+  .ps-tape { display: block; position: relative; margin: 5px 7px; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 5px #1a1815, 0 0 0 6px #ffffff2b, 0 4px 8px 5px #0006; }
+  .ps-tape::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, #ffffff30 4%, #ffffff08 26%, #0000 50%); box-shadow: inset 0 3px 9px #000a; }
+  .ps-tape canvas { display: block; width: 100%; height: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tell .red, .con-dial.hot .alarm, .ms-targets .down { animation: none; }
+}

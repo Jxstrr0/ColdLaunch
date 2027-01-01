@@ -5,7 +5,7 @@
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template: minmax(0, 1fr) clamp(36%, var(--desk) + var(--ask, 0px) + var(--foot), 56%) / 100%;
+  grid-template: minmax(0, 1fr) clamp(36%, var(--desk) + var(--tell, 0px) + var(--ask, 0px) + var(--foot), 56%) / 100%;
   background: var(--paint-lo);
   overflow: hidden;
 }
@@ -82,8 +82,8 @@
 /* The desk */
 #desk {
   position: relative;
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: 9px;
   padding: 9px 11px calc(11px + var(--foot));
   border-radius: 0;
@@ -98,7 +98,7 @@
 #ask:not(:has(> :not([hidden]))) { display: none; }
 #frame:has(#ask > :not([hidden])) { --ask: 44px; }
 #frame.planning #looks, #frame.planning #altl { display: none; }
-#station { grid-row: 3; }
+#station { flex: 1 1 0; }
 #tabs:has(> :only-child) { display: none; }
 /* Black keys that latch: the one you are at stays down. */
 #tabs button {
