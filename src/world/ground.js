@@ -1,30 +1,43 @@
 // The ground: hills, cliffs and beaches, on the coast and round the home port. A sheet of points follows a height function,
 // and the paint works out for itself what is grass, bare rock, sand or forest floor from the slope and the height.
-// The grain comes from assets/models/land.webp (tools/blender/land.py). Without it the colours are just plainer.
+// The pictures come from tools/blender/land.py: land.webp holds four kinds of ground one above the other (land-big.webp is
+// the same, sharper, for computers), worn.webp is how rain wears a hill into gullies. Without them the land is plain.
 import * as T from 'three';
 import { noise } from './sea.js';
 import { loader } from './models.js';
+import { look } from '../quality.js';
 
-const plainGrain = new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1),
-  // red: grass, green: rock, blue: sand. Shared with the leaves in plants.js
-  grain = { value: plainGrain };
-plainGrain.needsUpdate = true;
-export { grain };
-export const ready = loader
-  .turn()
-  .then(() => new T.TextureLoader().loadAsync(new URL('../../assets/models/land.webp', import.meta.url).href))
-  .then(t => {
-    t.wrapS = t.wrapT = T.RepeatWrapping;
-    t.anisotropy = 4;
-    grain.value = t;
+const KINDS = 4, // turf, mossy crag, bare stone, gravel
+  one = (c, kind) => Object.assign(new kind(new Uint8Array(c), 1, 1, c.length / 4), { needsUpdate: true }),
+  soil = { value: one(Array(KINDS).fill([110, 104, 84, 180]).flat(), T.DataArrayTexture) },
+  worn = { value: one([128, 128, 128, 255], T.DataTexture) },
+  picture = n => loader.turn().then(() => new T.TextureLoader().loadAsync(new URL(`../../assets/models/${n}.webp`, import.meta.url).href));
+worn.value.format = T.RGBAFormat;
+export const ready = Promise.all([picture(look.film ? 'land-big' : 'land'), picture('worn')])
+  .then(([{ image }, hills]) => {
+    // Stacked in one picture so they travel as one file. A graphics chip wants them as separate layers, or they bleed at the edges.
+    const c = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }),
+      g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(image, 0, 0);
+    const t = new T.DataArrayTexture(new Uint8Array(g.getImageData(0, 0, c.width, c.height).data.buffer), c.width, c.height / KINDS, KINDS);
+    t.colorSpace = T.SRGBColorSpace;
+    t.wrapS = t.wrapT = hills.wrapS = hills.wrapT = T.RepeatWrapping;
+    t.magFilter = T.LinearFilter;
+    t.minFilter = T.LinearMipmapLinearFilter;
+    t.generateMipmaps = t.needsUpdate = true;
+    t.anisotropy = look.film ? 8 : 4;
+    soil.value = t;
+    worn.value = hills;
     return true;
   })
-  .catch(e => (console.warn('The grain of the ground did not load.', e), false));
+  .catch(e => (console.warn('The pictures of the ground did not load.', e), false));
 
 /** Paint for land and for boulders. Shapes need a "wood" attribute: 0 to 1 is how thick the forest is, -1 is a loose rock. */
 export const earth = new T.MeshLambertMaterial({ color: '#fff' });
+if (look.film) earth.defines = { FINE: '' }; // a computer looks at the ground twice, close and from afar, so it never seems to repeat
 earth.onBeforeCompile = s => {
-  s.uniforms.grain = grain;
+  s.uniforms.soil = soil;
+  s.uniforms.worn = worn;
   s.uniforms.blotch = { value: noise };
   s.vertexShader = s.vertexShader
     .replace('#include <common>', '#include <common>\nattribute float wood; varying float vWood; varying vec3 vAt, vUp;')
@@ -38,37 +51,62 @@ earth.onBeforeCompile = s => {
   vAt = (modelMatrix * at4).xyz; vUp = normalize(mat3(modelMatrix) * up3); vWood = wood;`,
     );
   s.fragmentShader = s.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform sampler2D grain, blotch; varying float vWood; varying vec3 vAt, vUp; float bump;')
+    .replace(
+      '#include <common>',
+      `#include <common>
+uniform sampler2DArray soil; uniform sampler2D worn, blotch; varying float vWood; varying vec3 vAt, vUp; float bump; vec3 upNow;
+// One kind of ground, its height in the last number.
+vec4 kind(float n, vec2 at) { return texture(soil, vec3(at, n)); }
+// The same wrapped round a slope: from the two sides and from above, so nothing is stretched. share: how much of each.
+vec4 wrap(float n, float size, vec3 share) {
+  vec3 p = vAt / size;
+  #ifdef FINE
+  return kind(n, p.zy) * share.x + kind(n, p.xz + .37) * share.y + kind(n, p.xy + .61) * share.z;
+  #else
+  vec2 side = share.x > share.z ? p.zy : p.xy; return mix(kind(n, side), kind(n, p.xz + .37), share.y);
+  #endif
+}`,
+    )
     .replace(
       '#include <color_fragment>',
       `{
-  vec3 p = vAt, u = normalize(vUp); float far = length(cameraPosition - p), loose = step(vWood, -.5), close = smoothstep(420., 60., far);
+  vec3 p = vAt, u = normalize(vUp); float far = length(cameraPosition - p), loose = step(vWood, -.5), close = smoothstep(260., 40., far);
   float big = texture2D(blotch, p.xz / 640.).b, mid = texture2D(blotch, p.zx / 137.).b;
-  vec3 g1 = texture2D(grain, p.xz / 13.).rgb, g2 = texture2D(grain, p.zx / 71.).rgb;
-  // Cliffs are painted from the side, so the beds of stone run level. Whichever side faces you most wins.
-  vec2 side = abs(u.x) > abs(u.z) ? p.zy : p.xy; float r1 = texture2D(grain, side / vec2(26., 19.)).g, r2 = texture2D(grain, side / vec2(150., 88.)).g, rock = r1 * .36 + r2 * .5 + texture2D(blotch, side / vec2(74., 330.)).b * .5 - .18; // the last is gullies and water stains
-  float steep = 1. - u.y, lump = (big - .5) * .5 + (mid - .5) * .4;
-  float isRock = smoothstep(.085, .15, steep + lump * .1 + (r2 - .5) * .1 + smoothstep(90., 190., p.y) * .05);
-  isRock *= 1. - .8 * smoothstep(.52, .66, mid * .6 + r1 * .4) * smoothstep(.34, .16, steep); // grass on the ledges
-  isRock = max(isRock, loose * smoothstep(.75, .3, u.y));
-  float isSand = smoothstep(4.6, 2.6, p.y + lump * 3. + (g2.b - .5) * 1.4) * (1. - loose);
-  vec3 grass = mix(vec3(.150, .150, .050), vec3(.330, .262, .105), smoothstep(.3, .72, big * .55 + mid * .3 + g2.r * .3));
-  grass = mix(grass, vec3(.235, .165, .085), smoothstep(55., 130., p.y + lump * 60.) * .8);
-  grass *= .5 + mix(.5, g1.r, close * .8 + .1) * .55 + g2.r * .5;
-  vec3 floorCol = vec3(.082, .080, .034) * (.5 + g1.r * .6 + mid * .5);
-  grass = mix(grass, floorCol, smoothstep(.15, .75, vWood + (g2.r - .5) * .5) * .85);
-  vec3 stone = mix(vec3(.105, .095, .080), vec3(.390, .345, .275), smoothstep(.12, .9, rock)); stone = mix(stone, vec3(.27, .17, .09), smoothstep(.55, .8, mid) * .35);
-  vec3 sand = mix(vec3(.300, .245, .155), vec3(.470, .400, .275), g1.b * .55 + g2.b * .45); sand *= mix(1., .42, smoothstep(1.7, .5, p.y + (mid - .5) * .8));
-  vec3 c = mix(grass, stone, isRock); c = mix(c, sand, isSand * (1. - isRock * .8));
-  c *= mix(1., mix(.5, 1., smoothstep(-.3, 1.6, p.y)), max(isRock, loose)); // rock is dark where the sea wets it
-  diffuseColor.rgb = c; bump = mix(mix(g1.r * .2, r1 * .35 + (r2 - .5) * 3., isRock), g1.b * .3, isSand) * smoothstep(900., 200., far);
+  // Gullies: they lean the surface and steer what grows where, but the shape the flights are judged by stays as it is.
+  float slope = 1. - u.y, hill = (1. - loose) * smoothstep(.004, .07, slope) * smoothstep(3., 16., p.y);
+  vec3 w1 = texture2D(worn, p.xz / 820.).rgb; vec2 lean = (w1.rg - .5) * 1.7; float gully = w1.b;
+  #ifdef FINE
+  vec3 w2 = texture2D(worn, p.zx / 270. + .3).rgb; lean += (w2.gr - .5) * .8; gully = mix(gully, w2.b, .35);
+  #endif
+  u = normalize(u - vec3(lean.x, 0., lean.y) * hill); upNow = u;
+  float steep = mix(slope, 1. - u.y, .45);
+  vec3 share = pow(abs(u), vec3(3.)); share /= share.x + share.y + share.z;
+  vec4 turf = mix(kind(0., p.zx / 61.), kind(0., p.xz / 11.), .25 + .6 * close), crag = wrap(1., 58., share), stone = wrap(2., mix(21., 3.4, loose), share), grit = kind(3., p.zx / 7.);
+  #ifdef FINE
+  crag = mix(crag, wrap(1., 173., share), .15 + .5 * smoothstep(300., 1500., far)); grit = mix(kind(3., p.xz / 23.), grit, .2 + .7 * close);
+  #endif
+  // dry on the ridges and the south, green where the water runs
+  float dry = smoothstep(.25, .8, big * .5 + mid * .25 + (1. - gully) * .45);
+  vec3 grass = turf.rgb * mix(vec3(.92, 1.08, .74), vec3(1.72, 1.50, 1.06), dry);
+  grass = mix(grass, turf.rgb * vec3(1.45, 1.18, .9), smoothstep(60., 140., p.y + (big - .5) * 60.) * .7);
+  grass = mix(grass, turf.rgb * vec3(.52, .56, .36), smoothstep(.12, .7, vWood + (turf.a - .7) * .8));
+  float ledge = steep + (big - .5) * .07 + (crag.a - .7) * .16 + smoothstep(80., 190., p.y) * .04, isCrag = smoothstep(.07, .14, ledge), isStone = max(loose, smoothstep(.27, .42, ledge + (mid - .5) * .12));
+  vec3 cliff = crag.rgb * mix(vec3(1.05, 1.12, 1.02), vec3(1.45, 1.36, 1.24), dry); cliff = mix(cliff, stone.rgb * (.55 + crag.a * .7) * 1.35, isStone * .75);
+  cliff = mix(cliff, stone.rgb * mix(1.5, 1., mid), loose);
+  float beach = smoothstep(5.2, 3., p.y + (mid - .5) * 2.6 + (grit.a - .7) * 2.) * (1. - loose) * (1. - isStone * .7);
+  vec3 c = mix(grass, cliff, max(isCrag, loose)); c = mix(c, grit.rgb * vec3(1.18, 1.12, 1.), beach);
+  c *= mix(1., mix(.62, 1.1, smoothstep(.95, .3, gully)), hill); // little light reaches the bottom of a gully
+  c *= mix(.42, 1., smoothstep(-.2, 1.9, p.y + (mid - .5) * .9)); // and where the sea wets it, it is dark
+  diffuseColor.rgb = c;
+  bump = mix(mix(turf.a * .5, mix(crag.a * 4.5, stone.a * 2.2, isStone * .6), isCrag), grit.a * .45, beach); bump = mix(bump, stone.a * .5, loose) * smoothstep(1100., 250., far);
 }`,
     )
-    // Dents: lean the surface by how fast the grain changes from one dot of the screen to the next.
+    // Dents: lean the surface by how fast the height changes from one dot of the screen to the next.
     .replace(
       '#include <normal_fragment_maps>',
-      `{ vec3 a = dFdx(-vViewPosition), b = dFdy(-vViewPosition), x = cross(b, normal), y = cross(normal, a); float d = dot(a, x);
-  vec3 lean = sign(d) * (dFdx(bump) * x + dFdy(bump) * y); normal = normalize(abs(d) * normal - lean * .7); }`,
+      `{ normal = normalize((viewMatrix * vec4(upNow, 0.)).xyz);
+  vec3 a = dFdx(-vViewPosition), b = dFdy(-vViewPosition), x = cross(b, normal), y = cross(normal, a); float d = dot(a, x);
+  vec3 lean = sign(d) * (dFdx(bump) * x + dFdy(bump) * y); normal = normalize(abs(d) * normal - lean); }`,
     );
 };
 

@@ -30,6 +30,7 @@ export const ready = Promise.all([
       // Painted on the grass: drawn right after the land and before anything stands on it, so it never fights with either.
       return new T.MeshStandardMaterial({
         map,
+        color: '#b9b4ac', // as grey as the gravel round it
         roughness: 1,
         blending: T.CustomBlending, // see-through at the edges, but drawn with the solid things
         blendSrcAlpha: T.OneFactor,
