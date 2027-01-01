@@ -24,6 +24,8 @@ export function openResearch(el, lab, onClose, onLearn = () => {}) {
       return c.own ? 'own' : c.locked ? 'locked' : c.ok ? 'ready' : 'short';
     },
     tag = (p, s) => (s === 'own' ? 'Yours' : p.story ? 'Later' : s === 'locked' ? 'Locked' : cost(lab, p.id) + ' data');
+  // With nothing you can buy, the way on is the red key.
+  const broke = () => !NODES.some(p => canLearn(lab, p.id).ok);
   function tile(p) {
     const s = state(p),
       cheap = s !== 'own' && lab.hints.includes(p.id);
@@ -34,7 +36,9 @@ export function openResearch(el, lab, onClose, onLearn = () => {}) {
     if (!pick) return '<p class="rs-hint">Tap a part to see what it does and what it needs.</p>';
     const p = node(pick),
       c = canLearn(lab, pick),
-      why = c.own ? (p.slot === 'ship' ? 'It is fitted.' : 'You have this. Fit it when you load a hatch.') : c.why;
+      // Nothing to spend: say where data comes from, so nobody waits here for it.
+      short = !c.own && !c.locked && !c.ok,
+      why = c.own ? (p.slot === 'ship' ? 'It is fitted.' : 'You have this. Fit it when you load a hatch.') : short ? `You have ${lab.data} data and this takes ${c.cost}. Every missile you fire brings some back, hit or miss.` : c.why;
     return `<div><b>${p.name}</b><p>${p.say}.${p.beats ? ` <span>Answers: ${p.beats.toLowerCase()}.</span>` : ''}</p>
       ${why ? `<p class="rs-why">${why}</p>` : ''}${lab.hints.includes(pick) && !c.own ? '<p class="rs-why">Losing that missile taught you something, so this costs less.</p>' : ''}</div>
       ${c.own || p.story ? '' : `<button class="con-key red" id="rs-learn" ${c.ok ? '' : 'disabled'}>Research<small>${c.cost} data</small></button>`}`;
@@ -42,7 +46,7 @@ export function openResearch(el, lab, onClose, onLearn = () => {}) {
   function draw(top = 0) {
     const has = b => lab.own.includes(brains[b - 1].id);
     el.innerHTML = `<section class="con-panel rs" aria-label="Research">
-      <header><h1 class="con-plate">Research</h1><span class="con-screen rs-data"><b>${lab.data}</b> data</span><button class="con-key" id="rs-close">Done</button></header>
+      <header><h1 class="con-plate">Research</h1><span class="con-screen rs-data"><b>${lab.data}</b> data</span><button class="con-key${broke() ? ' red' : ''}" id="rs-close">Done</button></header>
       <div class="rs-list">${STAGES.map(s => {
         const list = NODES.filter(p => p.slot !== 'brain' && p.slot !== 'ship' && tier(p) === s.n && (p.cost || p.slot === 'frame')),
           brain = brains[s.n - 1];

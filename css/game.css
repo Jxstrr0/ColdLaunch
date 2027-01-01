@@ -2,6 +2,23 @@
    Keys, plates, glass and dials are in console.css. */
 :root {
   color-scheme: dark;
+  --gap: 0px; /* how far the screen goes on below the page */
+  --foot: max(env(safe-area-inset-bottom, 0px), var(--gap)); /* kept clear of keys, for the home bar */
+}
+/* On an iPhone's home screen the page comes up short by the height of the status bar, and leaves a bare band along the bottom
+   (WebKit bugs 301108 and 301994). Only lvh knows the true height. So the page is made that much taller, and its desk runs to the
+   bottom edge. Anything fixed stops at the short edge, so nothing may be. The keys stay out of the band, in case it can't be reached. */
+@media (display-mode: standalone) {
+  :root {
+    --gap: max(0px, 100lvh - 100dvh);
+  }
+  body {
+    position: relative;
+  }
+  html #frame,
+  html #boot {
+    position: absolute;
+  }
 }
 * {
   box-sizing: border-box;
@@ -10,9 +27,14 @@
   -webkit-user-select: none;
   user-select: none;
 }
-html,
+html {
+  height: calc(100% + var(--gap));
+}
 body {
   height: 100%;
+}
+html,
+body {
   margin: 0;
   overflow: hidden;
   background: #37504e;
@@ -60,7 +82,7 @@ p {
   flex-direction: column;
   gap: 10px;
   min-height: 0;
-  padding: 13px 0 calc(13px + env(safe-area-inset-bottom, 0px));
+  padding: 13px 0 calc(13px + var(--foot));
   z-index: 5;
   border-radius: 0;
 }

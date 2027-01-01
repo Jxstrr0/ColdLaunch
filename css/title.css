@@ -12,14 +12,14 @@
 .sailed { display: grid; grid-template-columns: 1fr 1fr; gap: 11px 9px; padding: 0 3px; }
 .sailed .con-key { font-size: 16px; }
 .sailed b { display: block; font-weight: 600; }
-#menu { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 13px 0 calc(13px + env(safe-area-inset-bottom, 0px)); border-radius: 0; z-index: 7; }
+#menu { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 13px 0 calc(13px + var(--foot)); border-radius: 0; z-index: 7; }
 
 /* The start screen: the sea has the whole window, and the way in lies over the bottom of it. Keys here are dark plates, like the
    view keys on the picture at sea, so the picture stays the brightest thing. */
 #frame.front.carded { grid-template: 100% / 100%; }
 .front #window, .front #sheet { grid-area: 1/1; }
 .front #window::after, .front .gauges { display: none; }
-#frame.front #sheet { align-self: end; z-index: 6; padding: 90px 9px calc(16px + env(safe-area-inset-bottom, 0px)); border: 0; border-image: none; box-shadow: none; color: #efe6cd; background: none; pointer-events: none; }
+#frame.front #sheet { align-self: end; z-index: 6; padding: 90px 9px calc(16px + var(--foot)); border: 0; border-image: none; box-shadow: none; color: #efe6cd; background: none; pointer-events: none; }
 /* Dark behind the words, but under her name. */
 .front #window::before { content: ''; position: absolute; z-index: 1; inset: 46% 0 0; background: linear-gradient(#0a101400, #0a1014c9 36%, #0a1014ee); pointer-events: none; }
 #frame:not(.front) #name { display: none; }
@@ -42,7 +42,7 @@
   .front #name svg { left: calc(41px * var(--big, 1)); top: 7cqh; width: min(calc(392px * var(--big, 1)), 62cqh); }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  #frame.front #sheet { width: calc(410px + env(safe-area-inset-left, 0px)); padding: 10px 40px calc(12px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px)); gap: 7px; }
+  #frame.front #sheet { width: calc(410px + env(safe-area-inset-left, 0px)); padding: 10px 40px calc(12px + var(--foot)) calc(8px + env(safe-area-inset-left, 0px)); gap: 7px; }
   .front #sheet .body { gap: 7px; }
   .front #sheet .con-key:not(.red) { min-height: 44px; }
   .front #sheet .keys .red { min-height: 50px; }
