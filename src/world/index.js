@@ -20,7 +20,6 @@ export { onModel } from './models.js';
 export { makeMissile } from './missile.js';
 export { loadMissile } from './missile-model.js';
 export { puff, blast, strike, shock, splash, shootAt, exhaust, skim, sparks, flak, flare } from './fx.js';
-export { sweep } from './fx.js';
 export * as launch from './launch.js';
 import { emit, bright } from './smoke.js';
 export { emit };
@@ -30,14 +29,19 @@ import * as defence from './defence.js';
 import * as damage from './damage.js';
 import * as rig from './rig.js';
 import * as paint from './paint.js';
+import * as shed from './shed.js';
 import * as alongside from './alongside.js';
 export { woundAt } from './damage.js';
 export { happened as gunEvent } from './defence.js';
+
+/** Clear the air, for a cut to another time or place. */
+export const sweep = () => (fx.sweep(), shed.clear());
 
 /** The smoke is in. The ship is in once setShip() says so. */
 export const { ready } = fx;
 /** Draw a mission's coast and the ships lying off it. moored: there is a small boat tied up to yours. */
 export function build(place, moored) {
+  shed.clear();
   coast.build(place);
   ships.build(place);
   alongside.moor(moored);
@@ -70,6 +74,7 @@ export function tick(dt, at, flights, cam, run, high) {
   sky.tick(dt, clock, cam);
   paint.tick();
   rig.tick(clock, cam);
+  shed.tick(dt);
   fx.tick(dt, clock, flights, cam, high);
   sea.spindrift(dt, cam, emit);
   sea.lights(bright, fx.rings);
