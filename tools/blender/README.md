@@ -56,7 +56,7 @@ Changing only the paint? Skip `bake.py`. `look.py` makes quick pictures without 
 - A ship's own script only cuts the holes and marks them (`cells()` in `fleet_shapes.py`, `launcher()` in `boat.py`). `src/world/silo.js`
   puts the cells in, all of one kind in one draw, and moves the lids and rams. `src/data/silos.js` has the hinges and rams in numbers.
 - East: round shafts under thick striped rims, dished caps on the side tubes that take the biggest missile. West: flush square cells
-  lined in white, and double doors for the biggest. A clear opening is 2.06 m, 2.6 m for the double doors, 2.4 m across in a side tube.
+  lined in white, and double doors for the biggest. A clear opening is 2.06 m, 2.6 m for the double doors, 3.2 m across in a side tube.
 - The bottom row of the picture is 16 squares: the numbers 1 to 12, then the lamp, rubber, bright and dull steel. The game slides the
   number square along to number each lid.
 - Soot, the lamps and their light on the walls are added by the game.
