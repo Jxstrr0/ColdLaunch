@@ -7,7 +7,6 @@
 import * as T from 'three';
 import { scene } from './kit.js';
 import { air, wind, LAMPS } from './smoke.js';
-import { heightAt } from './sea.js';
 import { look, onLook } from '../quality.js';
 
 const MAX = 1000, // beads
@@ -65,7 +64,7 @@ const billows = (() => {
   return t;
 })();
 
-const own = { billows: { value: billows }, px: { value: 0.002 }, turn: { value: new T.Matrix3() } };
+const own = { billows: { value: billows }, px: { value: 0.002 } };
 const material = new T.ShaderMaterial({
   // The light and the fires are the very same ones the puffs of smoke use, so the two always match.
   uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...own, ...air },
@@ -122,12 +121,13 @@ void main(){
 }`,
   fragmentShader: `
 precision highp sampler3D;
-uniform sampler3D billows; uniform mat3 turn; uniform vec3 sunAt, sunCol, over, under;
+uniform sampler3D billows; uniform float px; uniform vec3 sunAt, sunCol, over, under;
 varying vec3 vAt;
 flat varying vec4 fA, fB, fa, fb; flat varying vec3 fnA, fnB, fcA, fcB, flA, flB, foA, foB;
 #include <common>
 #include <fog_pars_fragment>
 void main(){
+  mat3 turn = transpose(mat3(viewMatrix)); // from the camera's terms to the world's, whichever camera this is
   vec3 ray = normalize(vAt), D = fB.xyz - fA.xyz; float L = length(D); vec3 ax = D / L;
   // Where this line of sight goes into the pipe and comes out.
   float along = dot(ray, ax), q = max(1. - along * along, 1e-4); vec3 m = -fA.xyz + ax * dot(fA.xyz, ax), n = ray - ax * along;
@@ -144,6 +144,8 @@ void main(){
   float through = 1.; vec3 sum = vec3(0.), axw = turn * ax; float heat = 0.;
   vec3 side = sunAt - axw * dot(sunAt, axw); float facing = length(side); side /= max(facing, 1e-3);
   float glowing = .7 + .6 * pow(.5 + .5 * dot(turn * ray, sunAt), 4.); // smoke lights up round the edges with the sun behind it
+  // How blurred to read the lumps, worked out here: left to the chip, it guesses wrong where two lengths meet, and a line shows.
+  float blur = log2(max(1., px * max(t0, tc) * .27 / R * ${N}.));
   for (int i = 0; i < STEPS; i++) {
     // The whole pipe is cut into slices, as if it had no ends, and this length only takes its share of each. Its neighbour takes the
     // rest and looks at the same spot, so no line shows where they meet.
@@ -153,9 +155,9 @@ void main(){
     vec3 off = turn * (p - ax * k) / R; k = clamp(k / L, -1., 2.);
     vec4 f = max(mix(fa, fb, k), 0.); vec3 o = mix(foA, foB, k); // thickness, nothing, heat, how torn
     float r2 = dot(off, off);
-    vec4 z = texture(billows, off * .27 + o);
+    vec4 z = textureLod(billows, off * .27 + o, blur);
     #if STEPS > 2
-      vec4 y = texture(billows, off * .7 + o * 2.7); z = mix(z, texture(billows, off * .2 + o * .4), f.w * .6); z = mix(z, y, .26);
+      vec4 y = textureLod(billows, off * .7 + o * 2.7, blur + 1.4); z = mix(z, textureLod(billows, off * .2 + o * .4, blur), f.w * .6); z = mix(z, y, .26);
     #endif
     // Solid in the middle, lumpy at the edge, and eaten away into wisps as it gets old.
     float body = clamp((1. - r2) * (1.35 + f.w * .5) - (1. - z.a) * (.75 + f.w * .9), 0., 1.) * f.x;
@@ -273,7 +275,6 @@ function write(b, t, nx, ny, nz) {
 }
 export function tick(dt, cam, clock, high) {
   own.px.value = (0.9 * 2 * Math.tan((cam.fov * Math.PI) / 360)) / (high || 800);
-  own.turn.value.setFromMatrix4(cam.matrixWorld);
   const e = cam.position;
   count = 0;
   for (let i = trails.length; i--; ) {
@@ -313,34 +314,39 @@ export function tick(dt, cam, clock, high) {
     count += beads.length;
   }
   // Too many altogether: the oldest smoke goes first.
-  const room = Math.min(MAX - 2 * trails.length, MAX * look.crowd);
+  const room = Math.min(MAX - 5 * trails.length, MAX * look.crowd);
   for (let over = count - room; over > 0 && trails.length; ) {
     const t = trails.reduce((a, b) => (b.beads.length > a.beads.length ? b : a));
     t.beads.splice(0, Math.min(over, 8));
     over -= 8;
   }
-  // The furthest first, and each from its far end to its near one.
+  // The furthest first. Each is drawn from both its ends towards the spot nearest you, so that near smoke always covers far smoke.
+  const d = q => Math.hypot(q.x - e.x, q.y - e.y, q.z - e.z);
   for (const t of trails) {
-    const a = t.beads[0] || t.tip, b = t.tip, d = q => Math.hypot(q.x - e.x, q.y - e.y, q.z - e.z);
-    t.flip = d(a) < d(b);
-    t.d = Math.min(d(a), d(b));
+    t.list = t.live ? [...t.beads, t.tip] : t.beads;
+    t.d = Infinity;
+    t.list.forEach((b, i) => d(b) < t.d && ((t.d = d(b)), (t.near = i)));
+    if (dt > 0.0035) t.live = false; // the same moment drawn again, as when the game stands still, keeps its end
   }
   trails.sort((a, b) => b.d - a.d);
   n = 0;
   for (const t of trails) {
-    const list = t.live ? [...t.beads, t.tip] : t.beads;
-    if (dt > 0.0035) t.live = false; // the same moment drawn again, as when the game stands still, keeps its end
-    if (list.length < 2) continue;
-    if (t.flip) list.reverse();
-    list.forEach((b, i) => {
-      const p = list[Math.max(0, i - 1)], q = list[Math.min(list.length - 1, i + 1)],
-        x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, l = Math.hypot(x, y, z) || 1;
-      write(b, t, x / l, y / l, z / l);
-    });
-    // the end: nothing joins it to the next trail
-    data.fill(0, n * SIZE, (n + 1) * SIZE);
-    data[n * SIZE + 8] = -1;
-    n++;
+    const { list, near } = t,
+      put = i => {
+        const p = list[Math.max(0, i - 1)], q = list[Math.min(list.length - 1, i + 1)],
+          x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, l = Math.hypot(x, y, z) || 1;
+        write(list[i], t, x / l, y / l, z / l);
+      },
+      // the end of a run: nothing joins it to the next
+      stop = () => (data.fill(0, n * SIZE, (n + 1) * SIZE), (data[n++ * SIZE + 8] = -1));
+    if (near > 0) {
+      for (let i = 0; i <= near; i++) put(i);
+      stop();
+    }
+    if (near < list.length - 1) {
+      for (let i = list.length - 1; i >= near; i--) put(i);
+      stop();
+    }
   }
   // Always at least one, if only an empty one: then the chip has made ready before the first missile goes, not as it does.
   if (!n) data[8] = -1;

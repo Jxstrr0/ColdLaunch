@@ -4,7 +4,7 @@ import * as W from './world/index.js';
 import * as A from './audio.js';
 import { gunners, land, spot } from './sim/land.js';
 import { LAUNCH } from './sim/mission.js';
-import { part, stageOf } from './data/weapons.js';
+import { stageOf } from './data/weapons.js';
 import { award } from './sim/research.js';
 import { reasonFor } from './sim/why.js';
 import { game, save, keep } from './game.js';

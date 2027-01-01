@@ -1,5 +1,5 @@
 // Pictures of the effects, in the real game's sea and light, as strips of frames.
-// node tools/fxlook.mjs <folder> [scene,scene] [light] [ship]     scenes: launch side hit miss splash flak fly bow hills, and late on (ship: cruiser) tube salvo rails cold stop raid sail. sight is along the gun, on either      needs Playwright
+// node tools/fxlook.mjs <folder> [scene,scene] [light] [ship]     scenes: launch side hit miss splash flak fly bow hills trails beside, and late on (ship: cruiser) tube salvo rails cold stop raid sail. sight is along the gun, on either      needs Playwright
 // W, H, DPR: screen. TIMES=1,2: only these moments. WIDE: widest a frame may be.
 import fs from 'fs';
 import { openGame } from './page.mjs';
@@ -8,7 +8,7 @@ fs.mkdirSync(out, { recursive: true });
 const { p, close } = await openGame(+process.env.W || 390, +process.env.H || 760);
 await p.evaluate(async ([light, ship, dpr, wide]) => {
   const [W, C, M, D, P, S] = await Promise.all(['world/index.js', 'camera.js', 'sim/mission.js', 'data/ships.js', 'data/places.js', 'show.js'].map(f => import('/src/' + f)));
-  const { load } = await import('/src/world/fx.js'), { spot, floorAt } = await import('/src/sim/land.js'), { BASIC } = await import('/src/data/weapons.js'), { commission } = await import('/src/sim/ships.js'), story = await import('/campaign/campaign.js'), { heightAt } = W;
+  const fx = await import('/src/world/fx.js'), trails = await import('/src/world/trail.js'), load = c => ({ ...fx.load(c), ...trails.load() }), { spot, floorAt } = await import('/src/sim/land.js'), { BASIC } = await import('/src/data/weapons.js'), { commission } = await import('/src/sim/ships.js'), story = await import('/campaign/campaign.js'), { heightAt } = W;
   const { shoot } = await import('/src/film.js');
   Object.assign(window, { W, C, M, load });
   GAME.hold = true;
