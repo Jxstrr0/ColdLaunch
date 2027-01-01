@@ -16,6 +16,8 @@ const SITES = {
   radar_post: { kind: 'radar', radar: { r: 1700 } }, jammer: { kind: 'radar', jams: true, radar: { r: 1700 } }, mast: { kind: 'radar', look: 'mast' },
   bunker: { kind: 'bunker', guns: 1 }, vault: { kind: 'bunker', armour: 2, guns: 1 }, battery: { kind: 'nest', guns: 1, twin: true, radar: { r: 2100 } },
   coastgun: { kind: 'nest', look: 'coastgun', guns: 1, radar: { r: 2100 } }, decoy: { kind: 'nest', dummy: true, guns: 1 }, cabin: { kind: 'hut' }, shed: { kind: 'hut', look: 'shed' },
+  barn: { kind: 'bunker', look: 'barn', guns: 1 }, jetty: { kind: 'bunker', look: 'jetty', guns: 1, L: 1100, seed: 2.4 }, launchpost: { kind: 'bunker', look: 'launchpost', armour: 2, guns: 1 },
+  weather: { kind: 'hut', look: 'weather' }, relay: { kind: 'radar', look: 'relay', radar: { r: 1500 }, guns: 0.4 }, records: { kind: 'hut', look: 'records' },
 };
 const shore = want[0] && want[0] !== 'ship' ? Object.keys(SITES).filter(n => want[0] === 'shore' || want.includes(n)) : [];
 for (const n of shore) {

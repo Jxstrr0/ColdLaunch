@@ -6,7 +6,7 @@ import math
 V, F, PAINT, PART, THIN = [], [], [], [], []
 now = {'part': 'hull', 'thin': False, 'at': (0, 0, 0)}   # at: where the shape being built stands, so several things can be laid out side by side
 PAINTS = ['hull', 'upper', 'deck', 'black', 'glass', 'white', 'red', 'dark', 'gunmetal', 'yellow', 'tube', 'hatch',
-          'concrete', 'olive', 'sand', 'wood', 'canvas', 'earth', 'char', 'rubble', 'tin']   # new paints go at the end: a ship's bake remembers them by number
+          'concrete', 'olive', 'sand', 'wood', 'canvas', 'earth', 'char', 'rubble', 'tin', 'brick', 'blue']   # new paints go at the end: a ship's bake remembers them by number
 
 def add(pts, faces, paint, orient=True):
     """orient=True points every face away from the middle of the shape, -1 points them inwards, None leaves them."""

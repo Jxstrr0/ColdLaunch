@@ -5,6 +5,7 @@ import math, random, numpy as np
 import shapes as S
 from shapes import *
 PIVOT, PARENT, EMPTY, plots = {}, {}, {}, 0
+burnt = None   # which plots hold wrecks, when they aren't simply the last ones (shore_west.py)
 R = random.Random(11); rr = R.uniform
 
 class piece:
@@ -334,7 +335,7 @@ def density(name, paint):
 def weather(P):
     """Sun, salt, drips and soot. P is paint.py itself: x, y, z and the noise of every pixel, and mix() to paint with."""
     step, mix, tone, is_, big, mid, fine, x, y, z, ny = P.step, P.mix, P.tone, P.is_, P.big, P.mid, P.fine, P.x, P.y, P.z, P.ny
-    wall, flat = np.abs(ny) < .55, ny > .7; plot = (np.round((z + 180) / 90) * 5 + np.round((x + 180) / 90)).astype(int); wreck = (plot >= len(WHOLE)) & (plot < len(WHOLE) + len(WRECKS))
+    wall, flat = np.abs(ny) < .55, ny > .7; plot = (np.round((z + 180) / 90) * 5 + np.round((x + 180) / 90)).astype(int); wreck = np.isin(plot, burnt or range(len(WHOLE), len(WHOLE) + len(WRECKS)))
     con, metal, tin, wood = is_('concrete'), is_('olive', 'sand', 'white', 'red', 'gunmetal', 'yellow'), is_('tin'), is_('wood')
     hs = lambda k, f: P.noise(x * f, y * .06 + k, z * f, k); runs = step(.6, .85, hs(1, 1.6) * .55 + hs(2, 4.6) * .45 + (mid - .5) * .4)
     # concrete: poured between boards, then rained on for years

@@ -43,33 +43,56 @@ export const ready = Promise.all([
     const paint = pieces.bunker.material;
     paint.side = T.FrontSide;
     paint.map.anisotropy = 4;
-    kit = { pieces, paint, ground, scorch };
+    kit = { pieces, paints: [paint], ground, scorch };
     if (coast) build(coast);
     return true;
   })
   .catch(e => (console.warn('The shore models did not load, so the plain ones stay.', e), false));
+
+// Targets only the Western side meets are in a file of their own (tools/blender/shore_west.py), fetched the first time a place has one.
+const WEST = ['barn', 'jetty', 'launchpost', 'weather', 'relay', 'records'];
+let more = true; // a promise of that file, once it has been asked for
+const fetchMore = () =>
+  loader
+    .loadAsync(new URL('../../assets/models/shore_west.glb', import.meta.url).href)
+    .then(async ({ scene: model }) => {
+      const pieces = unpack(model),
+        paint = pieces.barn.material;
+      paint.side = T.FrontSide;
+      paint.map.anisotropy = 4;
+      if (!kit) await ready;
+      if (!kit) return false;
+      Object.assign(kit.pieces, pieces);
+      kit.paints.push(paint);
+      if (coast?.some(m => WEST.includes(m.look))) build(coast);
+      return true;
+    })
+    .catch(e => (console.warn('The Western shore models did not load, so the plain ones stay.', e), false));
+// For the tools: every model the place on show needs.
+export const full = async () => (await ready) && more;
 
 // Which model a target is. A mission can name one with look; otherwise its kind and its numbers decide.
 export const lookOf = m =>
   m.look ||
   (m.dummy && 'decoy') ||
   { radar: m.jams ? 'jammer' : 'radar_post', bunker: m.armour === 2 ? 'vault' : 'bunker', nest: 'battery', hut: 'cabin' }[m.kind];
-const FLAK = { bunker: [[-20, -30], [-20, 30]], vault: [[-36, -26], [-36, 26]] },
+const FLAK = { barn: [], jetty: [[-16, -34], [-16, 34]], launchpost: [[-34, -26], [-34, 26]],  bunker: [[-20, -30], [-20, 30]], vault: [[-36, -26], [-36, 26]] },
   FLAK_ELSE = [[-24, -26], [-26, 14], [0, 34]],
   YARD = [[30, -34], [38, -17], [40, 14], [34, 32], [14, 46], [8, -46]],
   CLUTTER = {
     radar: ['prop_power', 'prop_cabin', 'prop_truck', 'prop_tower', 'prop_tent'],
     hut: ['prop_truck', 'prop_stores', 'prop_power'],
+    barn: ['prop_truck'], // a watchtower would give it away
     else: ['prop_truck', 'prop_stores', 'prop_tent', 'prop_tower', 'prop_truck', 'prop_cabin'],
   };
 // A target from the model. Everything that never moves is joined into one mesh, to keep the phone's work down.
 function real(s, m, v) {
   const look = lookOf(m),
-    { pieces, paint } = kit,
+    { pieces } = kit,
     still = [],
     fixed = (name, x, z, turn = 0) =>
       still.push(pieces[name].geometry.clone().applyMatrix4(O.matrix.makeRotationY(turn).setPosition(x, 0, z))),
-    skin = (g, p) => mesh(g, paint, p),
+    skin = (name, p) => mesh(pieces[name].geometry, pieces[name].material, p),
     flat = (r, mat, order) => {
       const q = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), mat);
       q.position.y = 0.1;
@@ -80,16 +103,20 @@ function real(s, m, v) {
     },
     // A part that swings, with its own moving parts still on it.
     part = (name, p, x = 0, z = 0) => {
-      const q = skin(pieces[name].geometry, p);
+      const q = skin(name, p);
       q.position.copy(pieces[name].position).add(V.set(x, 0, z));
       for (const c of pieces[name].children) if (c.isMesh) part(c.name, q);
       return q;
     };
   flat(66, kit.ground, -2);
   v.scorch = flat(34, kit.scorch, -1);
-  v.main = skin(pieces[look].geometry, s);
-  for (const c of pieces[look].children) v[look === 'jammer' ? 'fan' : 'dish'] = part(c.name, v.main);
-  v.rub = skin(pieces[look === 'radar_post' ? 'radar_wreck' : look + '_wreck'].geometry, s);
+  v.main = skin(look, s);
+  for (const c of pieces[look].children) {
+    const q = part(c.name, v.main);
+    if (c.name === 'barn_gun') (q.tip = q.children[0]), (q.most = 0.4), v.guns.push(q); // it can only look out of the door
+    else v[{ jam_head: 'fan', wind_sock: 'fan', wind_cups: 'cups' }[c.name] || 'dish'] = q;
+  }
+  v.rub = skin(look === 'radar_post' ? 'radar_wreck' : look + '_wreck', s);
   if (m.guns && !m.dummy)
     for (const [x, z] of FLAK[look] || FLAK_ELSE) {
       fixed('aagun', x, z);
@@ -103,13 +130,13 @@ function real(s, m, v) {
       fixed('launcher', x, z);
       v.racks.push(part('launcher_turn', s, x, z));
     }
-  const props = [...(CLUTTER[m.kind] || CLUTTER.else)];
+  const props = [...(CLUTTER[look] || CLUTTER[m.kind] || CLUTTER.else)];
   for (const [x, z] of YARD) {
     if (!props.length) break;
     const [name] = props.splice((rnd() * props.length) | 0, 1);
     fixed(name, x + (rnd() - 0.5) * 5, z + (rnd() - 0.5) * 5, name === 'prop_tower' ? 0 : ((rnd() * 4) | 0) * (Math.PI / 2) + (rnd() - 0.5) * 0.5);
   }
-  skin(mergeGeometries(still), s);
+  if (still.length) mesh(mergeGeometries(still), kit.paints[0], s);
   for (const g of still) g.dispose();
 }
 
@@ -146,11 +173,12 @@ function dish(p, x, z) {
 export function show(yes) {
   if (shore.visible === yes) return;
   shore.visible = yes;
-  if (!yes && kit) forget(kit.paint, kit.ground, kit.scorch);
+  if (!yes && kit) forget(...kit.paints, kit.ground, kit.scorch);
 }
 // Draw a whole coast. Each site gets its own strip, so strips out of view cost nothing.
 export function build(place) {
   coast = place;
+  if (more === true && place.some(m => WEST.includes(m.look))) more = fetchMore();
   for (const g of woods.splice(0)) clear(g);
   const keep = new Set(kit && Object.values(kit.pieces).map(q => q.geometry));
   shore.traverse(q => q.geometry && !keep.has(q.geometry) && q.geometry.dispose());
@@ -327,12 +355,14 @@ export function tick(dt, clock, flights) {
     }
     if (v.dish) v.dish.rotation.y = f?.seen ? Math.atan2(f.z - z, x - f.x) : clock * 0.8;
     if (v.fan) v.fan.rotation.y = Math.sin(clock * 0.35) * 0.7;
+    if (v.cups) v.cups.rotation.y = clock * 4;
     if (!f) continue;
     for (const g of v.racks) g.rotation.y = Math.atan2(f.z - z - g.position.z, x + g.position.x - f.x);
     for (const g of v.guns) {
       g.getWorldPosition(V);
       g.rotation.y = Math.atan2(f.z - V.z, V.x - f.x);
-      (g.tip || g).rotation.z = -Math.max(0, Math.min(0.9, Math.atan2(f.y - V.y, Math.hypot(f.x - V.x, f.z - V.z))));
+      if (g.most) g.rotation.y = Math.max(-g.most, Math.min(g.most, g.rotation.y));
+      (g.tip || g).rotation.z = -Math.max(0, Math.min(g.most || 0.9, Math.atan2(f.y - V.y, Math.hypot(f.x - V.x, f.z - V.z))));
     }
   }
 }

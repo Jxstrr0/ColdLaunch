@@ -21,8 +21,8 @@ def fbm(s, k=0, o=4, sy=1.):
 step = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1))
 hexc = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
 COL = dict(hull='#87949a', upper='#a2aca9', deck='#84402f', black='#25282a', glass='#16242a', white='#d2d3c6', red='#8f3426', dark='#1c1f20', gunmetal='#4a5052', yellow='#c79a2b', tube='#84918f', hatch='#b3bab4',
-           concrete='#b0ab99', olive='#626b48', sand='#b5a67f', wood='#77684e', canvas='#7b7952', earth='#73693f', char='#24221f', rubble='#8b8475', tin='#8f9792')
-RGH = dict(hull=.62, upper=.62, deck=.86, black=.8, glass=.14, white=.55, red=.6, dark=.9, gunmetal=.5, yellow=.7, tube=.6, hatch=.62, concrete=.9, olive=.75, sand=.75, wood=.92, canvas=.95, earth=1, char=.95, rubble=.95, tin=.6)
+           concrete='#b0ab99', olive='#626b48', sand='#b5a67f', wood='#77684e', canvas='#7b7952', earth='#73693f', char='#24221f', rubble='#8b8475', tin='#8f9792', brick='#7d4a38', blue='#3c5f80')
+RGH = dict(hull=.62, upper=.62, deck=.86, black=.8, glass=.14, white=.55, red=.6, dark=.9, gunmetal=.5, yellow=.7, tube=.6, hatch=.62, concrete=.9, olive=.75, sand=.75, wood=.92, canvas=.95, earth=1, char=.95, rubble=.95, tin=.6, brick=.9, blue=.6)
 c = np.stack([hexc(COL[k]) for k in S.PAINTS])[pid]; rough = np.array([RGH[k] for k in S.PAINTS], np.float32)[pid]; H = np.zeros(len(x), np.float32)
 def mix(col, a): global c; a = np.clip(a, 0, 1)[:, None]; c = c * (1 - a) + (hexc(col) if isinstance(col, str) else col) * a
 def tone(a): global c; c = c * (1 + a[:, None])

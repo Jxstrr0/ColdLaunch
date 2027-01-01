@@ -22,11 +22,12 @@ Changing only the paint? Skip `bake.py`. `look.py` makes quick pictures without 
 | `shapes.py` | Boxes, tubes, hull shapes, railings. Shared by every ship. |
 | `boat.py` | The player's boat: its shape, moving parts and markings. |
 | `shore.py` | Every shore target, its wreck, and the trucks, tents and towers around it. |
+| `shore_west.py` | The six shore targets only the Western side meets, in a file of their own that loads the first time a mission has one. Same steps as `shore`. |
 | `ground.py` | The worn ground under a target, and the scorch mark after a hit. |
 | `harbour.py` | The home port: quay, breakwater, cranes, workshops, offices. |
 | `land.py` | The grain of the ground: grass, rock and sand in one small picture. |
 | `nature.py` | Trees, a bush, two boulders, and the flat pictures of the trees for far away. |
-| `pack.py` | Makes `shore.glb` and `harbour.glb` a good third smaller. Run it straight after `export.py` for those two, instead of `squeeze.py`. |
+| `pack.py` | Makes `shore.glb`, `shore_west.glb` and `harbour.glb` a good third smaller. Run it straight after `export.py` for those three, instead of `squeeze.py`. |
 | `bake.py`, `paint.py`, `export.py` | Shared by everything. Give them the ship's file name, or `shore`. `bake.py shore --shape` stops at the bare shape. |
 | `look_plots.py` | A sheet of small pictures, one for each shore piece. Faces seen from behind come out red. |
 
