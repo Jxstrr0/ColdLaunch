@@ -7,13 +7,13 @@
 // The recordings are cut by tools/sounds.py, and assets/sounds/sources.json says where each one came from.
 import { set, onSet } from './settings.js';
 const ONCE =
-    'key1 key2 key3 clunk guard fire hatch eject light alarm cannon1 cannon2 cannon3 boom1 boom2 far1 far2 burst splash1 splash2 clang tink1 tink2 hit away load static thunder1 thunder2 slap1 slap2 creak1 creak2 creak3 teletype',
+    'key1 key2 key3 clunk guard fire hatch eject light alarm cannon1 cannon2 cannon3 boom1 boom2 far1 far2 burst splash1 splash2 clang tink1 tink2 hit away load static thunder1 thunder2 slap1 slap2 creak1 creak2 creak3 teletype buzz whoop bell telegraph groan1 groan2 groan3 groan4 knock1 knock2 knock3 vent spark1 spark2',
   // seconds each loop runs before it repeats. The file holds a little extra at both ends.
-  LOOPS = { sea: 12, roar: 7, rush: 6, engine: 7, wind: 14, rain: 9 },
+  LOOPS = { sea: 12, roar: 7, rush: 6, engine: 7, wind: 14, rain: 9, below: 11, flood: 9 },
   LEAD = 0.15,
   LOUD = 0.7,
   got = {}; // name -> its recording
-let ac, out, water, mouth, noise, roar, wind;
+let ac, out, water, mouth, music, stand, door, ready, noise, roar, wind;
 const waiting = []; // who wants to know when sound can be heard
 export let on = true;
 
@@ -38,6 +38,15 @@ export function wake() {
     mouth = ac.createGain();
     mouth.gain.value = set.voices * set.all;
     mouth.connect(c);
+    // the music: through a door that shuts while the menu is up, then its own volume. score.js plays it
+    door = ac.createBiquadFilter();
+    door.type = 'lowpass';
+    music = ac.createGain();
+    music.gain.value = set.music * set.all;
+    door.connect(music);
+    music.connect(c);
+    stand = ac.createGain();
+    stand.connect(door);
     ac.onstatechange = tell;
     last.connect(ac.destination);
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
@@ -45,7 +54,7 @@ export function wake() {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     roar = loop(noise, 'lowpass', 420, 0.7);
     wind = loop(noise, 'bandpass', 900, 0.6);
-    fetchAll();
+    ready = fetchAll();
   }
   if (ac.state !== 'running' && on) ac.resume();
 }
@@ -65,7 +74,10 @@ const level = () => {
     hush = LOUD * set.all * (talking && set.voices ? 0.45 : 1); // everything makes way for a voice
   out.gain.setTargetAtTime(hush * set.sound, t, 0.05);
   water.gain.setTargetAtTime(hush * set.sea, t, 0.05);
+  music.gain.setTargetAtTime(set.music * set.all * (talking && set.voices ? 0.4 : 1), t, 0.25);
 };
+/** For score.js: where the music goes in, and when the ship's own sounds have all arrived. Null before the first tap. */
+export const rack = () => (ac && on ? { ac, into: stand, door, ready } : null);
 const tell = () => ok() && waiting.splice(0).forEach(f => f());
 /** Wait until sound is on and the browser lets it play. */
 export const awake = () => new Promise(f => (ok() ? f() : waiting.push(f)));
@@ -267,7 +279,7 @@ export function air(r, w) {
   wind.g.gain.setTargetAtTime(w * (wind.real ? 0.38 : 0.22), t, 0.1);
   wind.F.frequency.setTargetAtTime(wind.real ? 600 + w * 5000 : 500 + w * 1100, t, 0.1);
   // the ship and her sea are left behind
-  if (riding !== w > 0.15) ((riding = w > 0.15), weather(...now));
+  if (riding !== w > 0.15) ((riding = w > 0.15), weather(...now, hurt));
 }
 let riding = false;
 
@@ -332,8 +344,23 @@ export const boom = S((v = 1, at) => {
     const real = play('tink1 tink2', { v: 0.5, hp: 700, at });
     tone('triangle', 2100, real ? 0.05 : 0.18, 0.12, 1500);
   }),
-  // Something is coming at the ship. A wave sounds it once.
-  alarm = once(6, () => play('alarm', { v: 0.42 }) || [0, 0.28, 0.56].forEach(w => tone('square', 620, 0.07, 0.2, 470, w)));
+  // Something is coming at the ship. A wave sounds it once: a horn in the East, a rising whoop in the West.
+  alarm = once(6, side => play(side === 'blue' ? 'whoop' : 'alarm', { v: side === 'blue' ? 0.3 : 0.42 }) || [0, 0.28, 0.56].forEach(w => tone('square', 620, 0.07, 0.2, 470, w))),
+  // The bell for real trouble: her hull is nearly gone. times: how often it goes round.
+  bell = once(8, (times = 1) => {
+    for (let i = 0; i < times; i++) play('bell', { v: 0.3, rate: 0.94, wait: 0.9 + i * 4.3 });
+  }),
+  // The bridge telegraph rings down to the engines: under way, or for home.
+  telegraph = once(4, () => play('telegraph', { v: 0.3 }));
+// A buzzer on the desk while something is about to hit her. It quickens: secs is how long she has.
+const CLOSE = 7;
+let beep = 0;
+export function closing(secs, dt) {
+  if (!(secs < CLOSE)) return void (beep = 0);
+  if (!ok() || (beep -= dt) > 0) return;
+  beep = 0.24 + 0.11 * secs;
+  play('buzz', { v: 0.17 }) || tone('square', 440, 0.04, 0.1);
+}
 
 // ---- The console
 
@@ -373,36 +400,55 @@ addEventListener('click', e => {
 // ---- The sea, the weather and the ship: always there, under everything
 
 const bed = {},
-  // how loud each is, and about how many seconds between waves slapping the bow and between creaks (0: never)
+  // how loud each is, and about how many seconds between waves slapping the bow, between creaks, and between the long
+  // groans of her hull (0: never)
   SEA = {
-    calm: { sea: 0.13, wind: 0.05, slap: 0, creak: 0 },
-    moderate: { sea: 0.22, wind: 0.1, slap: 17, creak: 26 },
-    rough: { sea: 0.31, wind: 0.17, slap: 10, creak: 17 },
-    heavy: { sea: 0.4, wind: 0.28, slap: 6.5, creak: 11 },
+    calm: { sea: 0.13, wind: 0.05, slap: 0, creak: 0, groan: 75 },
+    moderate: { sea: 0.22, wind: 0.1, slap: 17, creak: 26, groan: 48 },
+    rough: { sea: 0.31, wind: 0.17, slap: 10, creak: 17, groan: 32 },
+    heavy: { sea: 0.4, wind: 0.28, slap: 6.5, creak: 11, groan: 21 },
   };
-let now = ['calm', 'clear'], // alongside, until a mission says otherwise
+let hurt = 0, // how much of her hull is gone, 0 to 1
+  now = ['calm', 'clear'], // alongside, until a mission says otherwise
   next = {};
 /** sea and light are the mission's own words, as in world/sea.js and world/sky.js. */
-export function weather(sea = 'rough', light = 'overcast') {
+export function weather(sea = 'rough', light = 'overcast', harm = 0) {
   if (sea !== now[0] || light !== now[1]) next = {};
   now = [sea, light];
+  hurt = harm;
   if (!ac) return;
   const s = SEA[sea] || SEA.rough,
-    level = { sea: s.sea, wind: s.wind, rain: light === 'storm' ? 0.3 : 0, engine: 0.17 };
+    level = { sea: s.sea, wind: s.wind, rain: light === 'storm' ? 0.3 : 0, engine: 0.17, below: 0.1, flood: hurt > 0.5 ? 0.3 * (hurt - 0.4) : 0 };
   for (const n in bed) bed[n].g.gain.setTargetAtTime(level[n] * (riding ? 0.12 : 1), ac.currentTime, 0.7);
 }
-// Call it while the ship is sailing: the odd wave, creak or roll of thunder.
-export function sail(dt) {
+// Call it while the ship is sailing: the odd wave, creak or roll of thunder, and what goes on below deck. harm: the share of her
+// hull that is gone. broken: how many things are out. The worse she is, the more she groans, and then the water comes in.
+export function sail(dt, harm = 0, broken = 0) {
+  if (harm !== hurt) weather(...now, harm);
   if (!ok() || riding) return;
   const s = SEA[now[0]] || SEA.rough,
-    every = { slap: s.slap, creak: s.creak, thunder: now[1] === 'storm' ? 24 : 0 };
+    k = 1 - 0.6 * harm,
+    every = { slap: s.slap, creak: s.creak * k, groan: s.groan * k, knock: 34, vent: 58, spark: broken ? 5 : 0, thunder: now[1] === 'storm' ? 24 : 0 },
+    roll = (a, b) => a + Math.random() * b;
   for (const n in every) {
     if (!every[n]) continue;
-    next[n] ??= every[n] * (0.3 + Math.random() * 0.7);
-    if ((next[n] -= dt) > 0) continue;
-    next[n] = every[n] * (0.6 + Math.random() * 0.8);
-    if (n === 'slap') play('slap1 slap2', { v: 0.4 + Math.random() * 0.3, into: water });
-    if (n === 'creak') play('creak1 creak2 creak3', { v: 0.1 + Math.random() * 0.08, into: water });
-    if (n === 'thunder') play('thunder1 thunder2', { v: 0.35 + Math.random() * 0.4, into: water });
+    next[n] = Math.min(next[n] ?? every[n] * roll(0.3, 0.7), every[n] * 1.4) - dt; // sooner, if things have just got worse
+    if (next[n] > 0) continue;
+    next[n] = every[n] * roll(0.6, 0.8);
+    BELOW[n](roll, harm);
   }
 }
+const BELOW = {
+  slap: roll => play('slap1 slap2', { v: roll(0.4, 0.3), into: water }),
+  creak: (roll, harm) => play('creak1 creak2 creak3', { v: roll(0.1, 0.08) * (1 + harm), into: water }),
+  groan: (roll, harm) => play('groan1 groan2 groan3 groan4', { v: roll(0.22, 0.14) * (1 + harm), rate: roll(0.85, 0.3), into: water }),
+  // somebody with a wrench: two to four knocks, never quite even
+  knock(roll) {
+    const v = roll(0.07, 0.07),
+      gap = roll(0.35, 0.25);
+    for (let i = 0, n = 2 + Math.floor(Math.random() * 3); i < n; i++) play('knock1 knock2 knock3', { v: v * roll(0.7, 0.3), wait: i * gap * roll(0.92, 0.16), into: water });
+  },
+  vent: roll => play('vent', { v: roll(0.04, 0.04), rate: roll(0.8, 0.3), into: water }),
+  spark: roll => play('spark1 spark2', { v: roll(0.06, 0.08), rate: roll(0.9, 0.3), into: water }),
+  thunder: roll => play('thunder1 thunder2', { v: roll(0.35, 0.4), into: water }),
+};
