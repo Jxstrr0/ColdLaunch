@@ -26,7 +26,7 @@ export default {
   targets: [
     { id: 'mine1', kind: 'ship', side: 'blue', model: 'hunter', name: 'First missile boat, ours', must: false, far: true, moves: true, friendly: true, tag: { says: 'friendly', sources: 4 } },
     { id: 'mine2', kind: 'ship', side: 'blue', model: 'hunter', name: 'Second missile boat, ours', must: false, far: true, moves: true, friendly: true, tag: { says: 'friendly', sources: 4 } },
-    { id: 'starlast', kind: 'ship', side: 'red', model: 'cruiser', name: '{cruiser}', must: false, far: true, unarmed: true, tough: 2, ordered: 'shore', tag: { says: 'hostile', sources: 7 } },
+    { id: 'starlast', kind: 'ship', side: 'red', model: 'cruiser', name: '{cruiser}', must: false, far: true, unarmed: true, ordered: 'shore', tag: { says: 'hostile', sources: 7 } },
   ],
   sets: [{ fact: 'ownboats', when: 'mine1' }, { fact: 'ownboats', when: 'mine2' }],
   // The missiles our own boats fire carry a copy of the Picture, so they have learned from the player. A player who once fired

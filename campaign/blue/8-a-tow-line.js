@@ -23,7 +23,7 @@ export default {
   targets: [
     { id: 'esc1', kind: 'ship', side: 'red', model: 'patrol', name: 'First escort', must: true, far: true, moves: true, tag: { says: 'hostile', sources: 2 } },
     { id: 'esc2', kind: 'ship', side: 'red', model: 'patrol', name: 'Second escort', must: true, far: true, moves: true, tag: { says: 'hostile', sources: 2 } },
-    { id: 'towing', kind: 'ship', side: 'red', model: 'cruiser', name: '{cruiser}', must: false, far: true, unarmed: true, tough: 2, ordered: 'shore', tag: { says: 'hostile', sources: 3 } },
+    { id: 'towing', kind: 'ship', side: 'red', model: 'cruiser', name: '{cruiser}', must: false, far: true, unarmed: true, ordered: 'shore', tag: { says: 'hostile', sources: 3 } },
   ],
   threats: [
     { on: 'leg', n: 2, from: 'esc1', kind: 'skimmer', delay: 14, count: 3, gap: 1 },
