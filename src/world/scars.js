@@ -37,6 +37,6 @@ if (uScars > 0) {
 }`;
 export function patch(shader) {
   Object.assign(shader.uniforms, marks);
-  shader.vertexShader = 'varying vec3 vShip;\nuniform mat4 uShip;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvShip = (uShip * modelMatrix * vec4(transformed, 1.)).xyz;');
+  shader.vertexShader = 'varying vec3 vShip;\nuniform mat4 uShip;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_INSTANCING\nvShip = (uShip * modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;\n#else\nvShip = (uShip * modelMatrix * vec4(transformed, 1.)).xyz;\n#endif');
   shader.fragmentShader = HEAD + '\n' + shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>' + PAINT).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += scarGlow;');
 }

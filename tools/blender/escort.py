@@ -1,7 +1,6 @@
 """The escort: the first ship you serve on for the Western side. A light frigate: clean, tall in the middle, flat-sided, with
 one smooth domed gun on the bow, six launch hatches set flush in front of the bridge, and a landing deck aft."""
 import math
-import bpy
 from fleet_shapes import Ship, V, sail, signs
 from fleet import BLUE, hull_blue, canisters, deck_circle, nets, rafts, dish, bar_radar, funnel
 
@@ -151,7 +150,7 @@ def build():
 
 
 def hatch_deck(s, hatches, x0, x1, y0, top, half):
-    """The low block the launch hatches are set into, from x0 to x1, standing on y0, with one lid to each (x, z, long, size)."""
+    """The low block the launch hatches are set into, from x0 to x1, standing on y0, with a cell for each (x, z, long, size). Their lids are silos.py's."""
     b, mid, deck = s.body, (x0 + x1) / 2, lambda x: s.edge(x)[0]
     b.box('house', mid, y0 - .2, 0, x1 - x0, top - y0 + .2, half * 2, top=(.985, .95))
     b.box('roof', mid, top - .03, 0, x1 - x0 - .1, .05, half * 1.9)
@@ -169,37 +168,7 @@ def hatch_deck(s, hatches, x0, x1, y0, top, half):
         x = (xa + wa / 2 + xb - wb / 2) / 2
         b.box('dark', x, top + .01, 0, .32, .05, 4.9, cut='b')
         for i in range(9): b.box('steel', x, top + .05, -2.2 + i * .55, .36, .03, .1, cut='b')
-    for i, (x, z, big, *size) in enumerate(hatches):
-        w, paint = size[0] if size else LID, 'biglid' if size else 'longlid' if big else 'lid'
-        b.box('black', x, top, z, w, .05, w)
-        for q in (-1, 1): b.box('steel', x, top, z + q * (w / 2 + .05), w + .22, .17, .1, cut='b'), b.box('steel', x + q * (w / 2 + .05), top, z, .1, .17, w, cut='b')
-        lid = s.part(f'hatch_{i}', (x - w / 2, top + .12, z))
-        lid.box(paint, w / 2, 0, 0, w, .2, w, top=(.93, .93))
-        lid.box('steel', .06, .04, 0, .26, .26, w * .62)
-        for q in (-.3, .3): lid.tube('steel', (-.06, .14, q * w - .2), (-.06, .14, q * w + .2), .14, n=7)
-        lid.box('steel', w / 2, -.1, 0, w * .84, .1, w * .84)  # the underside: a seal round the edge and a cross of ribs
-        for q in (-.38, .38): lid.box('black', w / 2, -.15, q * w, w * .8, .06, .1), lid.box('black', w * (.5 + q), -.15, 0, .1, .06, w * .8)
-        for q in (-.16, .16): lid.box('pale', w / 2, -.17, q * w, w * .7, .08, .12), lid.box('pale', w * (.5 + q), -.17, 0, .12, .08, w * .7)
-        for q in (-.37, .37): lid.box('steel', w * .88, .18, q * w, .2, .1, .2)
-        for q in (-.34, .34): lid.box(paint, w * .5, .18, q * w, w * .62, .07, .09, cut='b')
-        figure(s, lid, str(i + 1), w * .5, .215, 0, .95, 'mark' if big else 'black')
-
-
-def figure(s, part, text, x, y, z, high, paint):
-    """A number painted flat on a lid, to be read from the bridge side with the bow at the top."""
-    c = bpy.data.curves.new('figure', 'FONT')
-    c.body, c.size, c.resolution_u, c.align_x, c.align_y = text, high * 1.4, 2, 'CENTER', 'CENTER'
-    o = bpy.data.objects.new('figure', c)
-    bpy.context.collection.objects.link(o)
-    flat = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-    bpy.data.objects.remove(o)
-    v = [part.bm.verts.new(V(x + p.co.y, y, z + p.co.x)) for p in flat.vertices]
-    for f in flat.polygons:
-        q = part.bm.faces.new([v[j] for j in f.vertices])
-        q.normal_update()
-        if q.normal.z < 0: q.normal_flip()
-        q.material_index = s.paint(paint)
-        part.facing.append(q)
+    s.cells(top, [(x, z, size[0] / 2 - .1 if size else 1.12, 'biglid' if size else 'longlid' if big else 'lid') for x, z, big, *size in hatches])
 
 
 def bubble(s, name, x, y):

@@ -516,6 +516,25 @@ class Ship:
         b.vent(x - 2.4, at(x - 2.4), .9, .7)
         b.locker(x - 2.2, at(x - 2.2), -1.2)
 
+    def cells(self, top, spots, paint='lid'):
+        """Launch cells: a hole through the decks for each, a mark the game hangs the real lid and shaft on (silos.py), and a plain
+        shut lid, all of them one piece called lids, for when she is only seen from afar. spots: (x, z, half the hole, paint)."""
+        b, plain = self.body.bm, self.part('lids', (0, 0, 0))
+        for i, (x, z, half, paint) in enumerate(spots):
+            self.point(f'hatch_{i}', (x, top, z))
+            plain.box(paint, x, top, z, half * 2.1, .3, half * 2.1, top=(.95, .95), cut='b')
+            lo, hi = V(x - half, .5, z + half), V(x + half, top + .2, z - half)
+            inside = lambda q, e=0: all(lo[k] - e < q[k] < hi[k] + e for k in range(3))
+            for k in (0, 1):
+                for edge in (lo[k], hi[k]):
+                    near = [f for f in b.faces if all(min(v.co[j] for v in f.verts) < hi[j] and max(v.co[j] for v in f.verts) > lo[j] for j in range(3))]
+                    way = Vector((k == 0, k == 1, 0))
+                    bmesh.ops.bisect_plane(b, geom=near + list({e for f in near for e in f.edges}) + list({v for f in near for v in f.verts}), plane_co=way * edge, plane_no=way)
+            gone = [f for f in b.faces if inside(f.calc_center_median())]
+            self.body.facing = [f for f in self.body.facing if f.is_valid and f not in set(gone)]
+            self.body.kept = [f for f in self.body.kept if f.is_valid]
+            bmesh.ops.delete(b, geom=gone, context='FACES')
+
     def build(self):
         """Turn the shapes into Blender objects. Moving parts become children of the hull."""
         mats = []

@@ -19,6 +19,7 @@ Changing only the paint? Skip `bake.py`. `look.py` makes quick pictures without 
 
 | File | What it does |
 |---|---|
+| `silos.py` | The launch cells of every ship you serve on: lids, hinges, rams, shafts. See "The launch cells". |
 | `shapes.py` | Boxes, tubes, hull shapes, railings. Shared by every ship. |
 | `boat.py` | The player's boat: its shape, moving parts and markings. |
 | `shore.py` | Every shore target, its wreck, and the trucks, tents and towers around it. |
@@ -37,11 +38,28 @@ Changing only the paint? Skip `bake.py`. `look.py` makes quick pictures without 
 ## Rules for a ship
 
 - 1 unit is 1 metre, the bow points along +x, y is up, and the waterline is y = 0.
-- Moving parts are their own nodes, each with its hinge at its own origin: `hatch_0` onwards (tip about z), `radar`,
+- `hatch_0` onwards are empty nodes: the middle of each launch cell's mouth, level with the deck it is cut into. `lids` is one plain
+  piece with every lid shut, for when she is seen from afar or the real cells can't be had.
+- Moving parts are their own nodes, each with its hinge at its own origin: `radar`,
   `gun_bow` and `gun_stern` (turn about y), `gun_bow_barrels` (tip about z, inside `gun_bow`) and `gun_bow_muzzle`.
 - One set of pictures for the whole ship: colour 2048, roughness and shade 1024, dents 1024, all WebP.
 - The boat is about 20,000 triangles and 1.8 MB, the cruiser 40,000 and 2 MB, a big target under 30,000 and 1.4 MB.
 - No real ship names, numbers or flags.
+
+## The launch cells
+
+    $B tools/blender/silos.py red blue     # both sides (about two minutes each). Add 512 for a quick rough one
+    python tools/blender/squeeze.py assets/models/silos_red.glb assets/models/silos_blue.glb
+    python tools/blender/split.py silos_red silos_blue
+    node tools/fleetlook.mjs /tmp/look 1 cellboat,cellcruiser,celltube,cellescort,cellthorn    # one ready, one that has fired
+
+- A ship's own script only cuts the holes and marks them (`cells()` in `fleet_shapes.py`, `launcher()` in `boat.py`). `src/world/silo.js`
+  puts the cells in, all of one kind in one draw, and moves the lids and rams. `src/data/silos.js` has the hinges and rams in numbers.
+- East: round shafts under thick striped rims, dished caps on the side tubes that take the biggest missile. West: flush square cells
+  lined in white, and double doors for the biggest. A clear opening is 2.06 m, 2.6 m for the double doors, 2.4 m across in a side tube.
+- The bottom row of the picture is 16 squares: the numbers 1 to 12, then the lamp, rubber, bright and dull steel. The game slides the
+  number square along to number each lid.
+- Soot, the lamps and their light on the walls are added by the game.
 
 ## The missiles
 

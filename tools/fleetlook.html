@@ -5,12 +5,13 @@
 import * as T from 'three'; import * as W from '../src/world/index.js'; import { shoot } from '../src/film.js'; import { makePlace } from '../src/sim/land.js'; import { sail } from '../src/sim/ships.js'; import * as harm from '../src/world/damage.js'; import * as D from '../src/sim/damage.js'; import { SHIPS } from '../src/data/ships.js';
 const R = new T.WebGLRenderer({ canvas: c, antialias: true }); R.shadowMap.enabled = true; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
 R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); const cam = new T.PerspectiveCamera(50, innerWidth / innerHeight, .5, 6000);
+// lids: how far each hatch stands open. spent: 1 for one that has fired.
 // hits: damage to your own ship, each { x, z, y, big, at: seconds in }. hull: how much she starts with.
 // ships: targets as a mission has them. own: the ship you are on. dead: ids already hit. eye and at: metres from the point 'of' (own ship, or a target's id).
-window.LOOK = async ({ ships = [], own = 'boat', dead = [], weather = 'clearing', sea = 'moderate', t = 3, eye, at, of, fov = 50, open = true, lids = [], hits = [], hull }) => {
+window.LOOK = async ({ ships = [], own = 'boat', dead = [], weather = 'clearing', sea = 'moderate', t = 3, eye, at, of, fov = 50, open = true, lids = [], spent = [], hits = [], hull }) => {
   const aboard = await W.setShip(own), place = makePlace(ships.map(s => ({ kind: 'ship', hp: 1, seed: 3, ...s })), open); W.setWeather({ light: weather, sea }); W.build(place);
   await new Promise(r => setTimeout(r, 1500)); for (const m of place) if (dead.includes(m.id)) m.dead = true;
-  lids.forEach((k, i) => W.hatch(i, k)); cam.fov = fov; cam.updateProjectionMatrix();
+  lids.forEach((k, i) => W.hatch(i, k, spent[i])); cam.fov = fov; cam.updateProjectionMatrix();
   const me = { x: -900, z: 0, heading: 0 }, dt = 1 / 15; let p;
   const run = { ship: me, kit: SHIPS[own], hull: hull || SHIPS[own].hull, t: 0, ev: [], fit: [], threats: [], hatches: [], gun: { mounts: [] } }; D.startDamage(run);
   for (let n = 0; n < t * 15; n++) { run.t += dt; for (const h of hits) if (n === Math.round(h.at * 15)) D.hit(run, h.big ? 2 : 1, { ...h }, h.big); D.stepDamage(run, dt); me.x += 11 * run.damage.pace * dt; for (const m of place) sail(m, dt); const m = place.find(m => m.id === of); p = m ? [m.L, m.z] : [me.x, me.z];

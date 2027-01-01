@@ -40,18 +40,11 @@ def build():
         for i in range(3): b.box('steel', 33.6 + i * .5, 7.6 + i * .5, z * (4.7 - i * .3), .9, .12, .5)
         for i in range(28): b.box('mark' if i % 2 else 'dark', 32.2 + (i + .5) * .61, 9.5, z * 3.38, .6, .03, .2, cut='b')
     TOP = 9.5
-    for i, (x, z, big) in enumerate(HATCHES):
-        w = 2.9 if big else 2.6
-        b.box('dark', x, TOP, z, w, .06, w)
-        lid = s.part(f'hatch_{i}', (x - w / 2, TOP + .1, z))
-        lid.box('longlid' if big else 'lid', w / 2, 0, 0, w, .26, w, top=(.94, .94))
-        lid.box('steel', .1, .1, 0, .35, .3, w * .7)
-        for q in (-.3, .3): lid.box('longlid' if big else 'lid', w * .54, .25, q * w, w * .74, .1, .14, cut='b')
-        lid.box('longlid' if big else 'lid', w * .54, .25, 0, .14, .1, w * .74, cut='b')
-        for q in (-.42, .42): lid.box('steel', w * .93, .1, q * w, .22, .22, .22)
-        lid.box('dark', w / 2, -.1, 0, w * .82, .1, w * .82)
-        for q in (-1, 1): b.box('steel', x, TOP, z + q * (w / 2 + .03), w + .16, .12, .12, cut='b')
-        b.box('steel', x + w / 2 + .05, TOP, z, .12, .12, w, cut='b')
+    # the lids, hinges and shafts themselves are silos.py's
+    s.cells(TOP, [(x, z, 1.16, 'longlid' if big else 'lid') for x, z, big in HATCHES])
+    b.box('house', 40.6, TOP - .05, 0, 16.6, .42, .62, top=(.99, .8))  # the trunk down the middle that feeds both rows
+    for z in (-.17, .17): b.tube('steel', (32.5, TOP + .44, z), (48.7, TOP + .44, z), .075, n=7)
+    for i in range(6): b.box('steel', 32.35 + i * 3.3, TOP, 0, .34, .58, .74, top=(.8, .9), cut='b')
 
     # Bridge block, stepped, with the wide wings of the bridge itself
     b.prism('house', [(29, -5.7), (31, -4.2), (31, 4.2), (29, 5.7), (4, 5.7), (4, -5.7)], D - .2, D + 5.6)
@@ -144,16 +137,16 @@ def build():
                 y0, zz, r, l = D + 1.7, z * (7.1 + j * 2.75), 1.26, 12.6
                 x += 0
                 a, e = (x, y0 + j * .0, zz), (x + l * c, y0 + l * k, zz)
-                b.tube('tube', a, e, r, n=14)
+                fires = i == 3 and j == 0  # the front inner pair open, so they are left hollow
+                b.tube('tube', a, e, r, n=20, caps='a' if fires else True)
                 for q in (.06, .3, .54, .78, .96):
                     p = (x + l * q * c, y0 + l * q * k, zz)
-                    b.tube('steel', p, (p[0] + .34 * c, p[1] + .34 * k, zz), r * 1.1, n=14)
-                b.ball('tube', *a, r * .96, n=12)
-                if i == 3 and j == 0:
-                    lid = s.part(f'hatch_{10 if z < 0 else 11}', (e[0], e[1] + r, zz))
-                    lid.tube('cap', (0, -r, 0), (.42 * c, -r + .42 * k, 0), r * 1.06, r * .8, n=14)
-                    b.tube('dark', (e[0] - .05, e[1], zz), (e[0] + .03, e[1] + .01, zz), r * .93, n=14)
-                else: b.tube('cap', e, (e[0] + .42 * c, e[1] + .42 * k, zz), r * 1.06, r * .8, n=14)
+                    b.tube('steel', p, (p[0] + .34 * c, p[1] + .34 * k, zz), r * 1.1, n=20)
+                b.ball('tube', *a, r * .96, n=20)
+                if fires:
+                    s.point(f'hatch_{10 if z < 0 else 11}', e)
+                    next(p for p in s.parts if p.name == 'lids').tube('cap', e, (e[0] + .42 * c, e[1] + .42 * k, zz), r * 1.06, r * .8, n=20)
+                else: b.tube('cap', e, (e[0] + .42 * c, e[1] + .42 * k, zz), r * 1.06, r * .8, n=20)
             b.box('steel', x + 2, D - .1, z * 8.1, 1, 1.5, 4.2)
             b.box('steel', x + 9.6, D - .1, z * (7.7 if i == 3 else 8.1), 1, 3.1, 3.2 if i == 3 else 4.2)
 

@@ -60,12 +60,12 @@ export function warm(what = scene) {
 }
 // A model has arrived. Hand its pictures to the graphics chip one at a time, each unpacked beforehand, so nothing stutters.
 // Some models come with pictures of half the size, to be seen sooner, and the full ones follow (tools/blender/split.py). On a phone
-// some keep the small ones, because you never see them big enough to tell: every missile, the Western side's shore targets, and
+// some keep the small ones, because you never see them big enough to tell: every missile, the launch cells, the Western side's shore targets, and
 // the boat and the cruiser when they are targets and not the ship you are on.
 const phone = Math.min(screen.width, screen.height) < 600,
   rest = () => new Promise(done => setTimeout(done, 30)),
   unpacked = image => image?.decode?.().catch(() => {});
-const SMALLER = /(kolun|verstak|zhernov|drover|tollgate|kingbolt|shore_west)\.glb/;
+const SMALLER = /(kolun|verstak|zhernov|drover|tollgate|kingbolt|shore_west|silos_red|silos_blue)\.glb/;
 onModel(async (model, url, aboard, big) => {
   const maps = new Set();
   model.traverse(o => o.material && Object.values(o.material).forEach(v => v?.isTexture && maps.add(v)));

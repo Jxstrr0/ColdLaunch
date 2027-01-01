@@ -13,25 +13,33 @@ import { loader } from './models.js';
 import { marks } from './scars.js';
 import { shipPaint } from './paint.js';
 import { rig, deckLamps } from './rig.js';
+import { makeSilos } from './silo.js';
 export const ship = new T.Group();
 ship.rotation.order = 'YZX';
 scene.add(ship);
 let radar;
-// Launch hatches in the foredeck. hatch(i, k) opens one: 0 shut, 1 wide open. hatchAt(i) is where its missile comes out.
-const lids = [];
+// Launch hatches in the foredeck. hatch(i, k, spent) opens one: 0 shut, 1 wide open, and a little more for a bounce. spent: its
+// missile has gone, so it is sooty. hatchAt(i) is the middle of its mouth. The lids and shafts are in silo.js.
+export const hatch = (i, k, spent) => aboard.silos?.set(i, k, spent);
 // hatchTube(i) says whether it is one of the big angled side tubes, which throw a missile ahead instead of straight up.
-export const hatch = (i, k) => {
-  const lid = aboard.lids[i];
-  if (lid) lid.rotation.z = k * 1.9;
-};
-// Until a bigger ship has loaded, her hatches are where data/ships.js says.
+// Until a ship has loaded, her hatches are where data/ships.js says.
 const hatchOf = i => SHIPS[wanted].hatches[i] || kit.hatches[i];
 export const hatchAt = i => {
   const h = hatchOf(i),
-    lid = aboard.lids[i];
-  return lid ? lid.localToWorld(new T.Vector3(h.tube ? 0.3 : h.big ? 1.5 : 1.1, h.tube ? -1.26 : 0, 0)) : from(h.x, 6, h.z);
+    spot = aboard.spots?.[i];
+  return spot ? ship.localToWorld(spot.clone().setY(spot.y + (h.tube ? 0 : 0.25))) : from(h.x, 6, h.z);
 };
 export const hatchTube = i => !!hatchOf(i).tube;
+// Cut in her cells, once their file is here. Until then, or if it can't be had, she keeps the plain shut lids of her own model.
+async function cutCells(K, name, model) {
+  const { hatches, side = 'red' } = SHIPS[name],
+    plain = K.group.getObjectByName('lids');
+  K.spots = hatches.map((_, i) => model.getObjectByName(`hatch_${i}`).position.clone());
+  K.silos = await makeSilos(side, hatches, K.spots, deckLamps(model)).catch(e => (console.warn('The launch cells did not load, so the plain lids stay.', e), null));
+  if (!K.silos) return;
+  plain?.removeFromParent();
+  K.group.add(K.silos.group);
+}
 // The gun mounts, in the order of the ship's list in data/ships.js. A mount's node is gun_bow, then gun_stern, unless
 // that list names it. turn swings about its y axis, tip raises the barrels about its z axis, and muzzle
 // marks where the flash goes. They are found by name, so a new ship model only has to use the same names.
@@ -71,6 +79,7 @@ export function place({ x, z, heading }, moved, clock) {
   wake(x, z, heading, moved, long, wide);
   ship.updateMatrixWorld();
   marks.uShip.value.copy(ship.matrixWorld).invert();
+  aboard.silos?.tick(spin);
   aboard.radars.forEach((r, i) => (r.rotation.y += hurt.blind && !i ? 0 : spin * [1.6, -0.9, 0.35, 0.5][i]));
   // Spray: low and steady at the bow, white water astern, and a burst thrown up when she puts her nose into a wave
   // under way. One that is stopped and settling only wallows.
@@ -193,16 +202,7 @@ export function place({ x, z, heading }, moved, clock) {
     tip.add(muzzle);
   }
   box(ship, grey, 10.4, 0.9, 6, 14.6, 5.2, 0);
-  for (const h of SHIPS.boat.hatches) {
-    const hx = h.x - 1.1,
-      hz = h.z;
-    box(ship, dark, 2.1, 0.1, 2.1, hx + 1.05, 5.66, hz);
-    const g = new T.Group();
-    g.position.set(hx, 5.75, hz);
-    ship.add(g);
-    box(g, h.long ? red : lite, 2.3, 0.25, 2.3, 1.1, 0, 0);
-    lids.push(g);
-  }
+  for (const h of SHIPS.boat.hatches) box(ship, h.long ? red : lite, 2.3, 0.25, 2.3, h.x, 5.75, h.z);
   for (const z of [-5.2, 5.2])
     for (const x of [-17, 3]) {
       const g = new T.Group();
@@ -223,7 +223,7 @@ export function place({ x, z, heading }, moved, clock) {
 
 // Every ship you can serve on has her own group, and only the one you are aboard is in the world. The boat's is made of
 // everything built above. The others are loaded when they are first needed.
-const KITS = { boat: { group: new T.Group(), lids, radars: [radar], loaded: null } };
+const KITS = { boat: { group: new T.Group(), radars: [radar], loaded: null } };
 KITS.boat.group.add(...ship.children);
 ship.add(KITS.boat.group);
 let aboard = KITS.boat,
@@ -247,7 +247,7 @@ export const loadModel = (name, first) =>
     model.traverse(o => {
       if (!o.isMesh) return;
       o.receiveShadow = true;
-      o.castShadow = !/^(hatch|lrsam)_/.test(o.name); // a shut lid's shadow falls on itself
+      o.castShadow = !/^(lids$|lrsam_)/.test(o.name); // a shut lid's shadow falls on itself
       o.material.side = T.FrontSide;
       if (o.material.map) o.material.map.anisotropy = 4;
       // A target's moving parts don't know where on her they sit, so they get a paint of their own.
@@ -279,7 +279,8 @@ const loadBoat = () =>
 export function lendBoat() {
   if (aboard === KITS.boat) return null;
   loadBoat();
-  for (const lid of lids) lid.rotation.z = 0;
+  SHIPS.boat.hatches.forEach((_, i) => KITS.boat.silos?.set(i, 0));
+  KITS.boat.silos?.tick(0);
   return KITS.boat.group;
 }
 /** Go aboard another ship from data/ships.js. Resolves to true once she is in, or false if you are still on the last one. */
@@ -294,14 +295,14 @@ export async function setShip(name) {
     return loadBoat();
   }
   if (!KITS[name]) {
-    KITS[name] = { group: null, lids: [], radars: [] };
+    KITS[name] = { group: null, radars: [] };
     KITS[name].loaded = loadModel(name, true)
       .then(model => {
         const at = n => model.getObjectByName(n);
         for (const { node } of SHIPS[name].mounts) pivot(at(node)), pivot(at(node + '_barrels'));
         KITS[name].group = model;
         rig(model, { side: SHIPS[name].side || 'red', long: SHIPS[name].long });
-        KITS[name].lids = SHIPS[name].hatches.map((_, i) => at(`hatch_${i}`));
+        cutCells(KITS[name], name, model);
         for (let i = 0; at(`radar_${i}`); i++) KITS[name].radars.push(at(`radar_${i}`));
         return true;
       })
@@ -324,11 +325,11 @@ function board(name) {
   refits++;
 }
 
-// Swap in the boat's Blender model. The lids, guns and their pivots stay the same objects, so anything already holding on
+// Swap in the boat's Blender model. The guns and their pivots stay the same objects, so anything already holding on
 // to them keeps working: only what they are made of changes.
 function dressBoat(model) {
     const boat = KITS.boat.group,
-      plain = boat.children.filter(o => !lids.includes(o) && !/^gun_/.test(o.name)),
+      plain = boat.children.filter(o => !/^gun_/.test(o.name)),
       skin = name => {
         const { geometry, material } = model.getObjectByName(name);
         material.side = T.FrontSide;
@@ -341,7 +342,6 @@ function dressBoat(model) {
         pivot.position.copy(model.getObjectByName(name).position);
         pivot.add(skin(name));
       };
-    lids.forEach((lid, i) => refit(lid, `hatch_${i}`));
     for (const gun of ['gun_bow', 'gun_stern']) {
       for (const n of [gun, gun + '_barrels']) refit(boat.getObjectByName(n), n);
       boat.getObjectByName(gun + '_muzzle').position.copy(model.getObjectByName(gun + '_muzzle').position);
@@ -349,7 +349,8 @@ function dressBoat(model) {
     for (const o of plain) boat.remove(o), o.traverse(q => q.geometry?.dispose());
     const radar = new T.Group();
     refit(radar, 'radar');
-    boat.add(skin('hull'), radar);
+    boat.add(skin('hull'), radar, model.getObjectByName('lids'));
+    cutCells(KITS.boat, 'boat', model);
     // the marks for her flags and lamps, which rig.js looks for
     const marked = [];
     model.traverse(o => /^(flag|lamp)_/.test(o.name) && marked.push(o));
