@@ -43,7 +43,7 @@ if (net || seen) {
   cdp.on('Network.loadingFinished', q => seen?.({ url: names[q.requestId], size: q.encodedDataLength, at: Date.now() - t0 }));
 }
 await p.addInitScript(() => (window.requestAnimationFrame = () => 1));
-await p.goto(`http://localhost:${srv.address().port}/${ask}`);
+await p.goto(`http://localhost:${srv.address().port}/${ask}`, { waitUntil: net ? 'commit' : 'load' }); // on a slow line, the game is up long before everything has arrived
 await p.waitForFunction(() => window.GAME && !document.querySelector('#boot:not(.up)'), null, { polling: 200, timeout: 60000 });
 await p.waitForTimeout(300);
 // Look the page over as a person would: words cut off or on top of other words, and keys you can see but not press.

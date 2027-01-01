@@ -10,6 +10,7 @@ from PIL import Image
 
 MODELS = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models'))
 
+KEPT = {('shore', 'colour')}   # its stains and worn paint are gone at half the size, and you fly right up to them
 MISSILES = ('kolun', 'verstak', 'zhernov', 'drover', 'tollgate', 'kingbolt')
 
 
@@ -24,6 +25,8 @@ def split(name):
     parts = [blob[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']] for v in views]
     os.makedirs(f'{MODELS}/big', exist_ok=True)
     for im in doc['images']:
+        if (name, im['name']) in KEPT:
+            continue
         full = parts[im['bufferView']]
         assert im['mimeType'] == 'image/webp', 'run squeeze.py or pack.py first'
         big[im['name']] = f"{name}-{im['name'].removeprefix(name + '-')}"

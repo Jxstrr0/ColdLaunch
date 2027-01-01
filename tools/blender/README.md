@@ -31,7 +31,7 @@ Changing only the paint? Skip `bake.py`. `look.py` makes quick pictures without 
 | `trees.py` | Pictures of scanned trees, from the side and from above, for near and far. |
 | `nature.py` | Two boulders. |
 | `pack.py` | Makes `shore.glb`, `shore_west.glb`, `harbour.glb` and `harbour_west.glb` a good third smaller. Run it straight after `export.py` for those four, instead of `squeeze.py`. |
-| `split.py` | Lets a model be seen sooner: half-size pictures inside it, and the full ones in `assets/models/big/` for later. Run it last, for the ships you serve on, the missiles and `shore_west`. |
+| `split.py` | Lets a model be seen sooner: half-size pictures inside it, and the full ones in `assets/models/big/` for later. Run it last, for the ships you serve on, the missiles and the shore. The colours of `shore` stay whole, as its wear shows when they are halved. |
 | `bake.py`, `paint.py`, `export.py` | Shared by everything. Give them the ship's file name, or `shore`. `bake.py shore --shape` stops at the bare shape. |
 | `look_plots.py` | A sheet of small pictures, one for each shore piece. Faces seen from behind come out red. |
 

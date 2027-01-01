@@ -1,7 +1,7 @@
 // A missile you can see. It grows with its parts. Nose is +x.
 import * as T from 'three';
 import { scene, mesh, box, cyl, std, dark, red, pale } from './kit.js';
-import { dress, loadMissile } from './missile-model.js';
+import { distant, dress, loadMissile } from './missile-model.js';
 import { makeFlame } from './flame.js';
 import { cast } from './shed.js';
 import { PARTS, kit, sideOf } from '../data/weapons.js';
@@ -22,6 +22,9 @@ const plain = b => {
   return K === PARTS ? b : Object.fromEntries(Object.keys(b).map(s => [s, PARTS[s]?.[K[s].findIndex(p => p.id === b[s])]?.id]));
 };
 
+// How many metres fit in the height of the picture, at the missile's distance, before it is drawn as one rough shape. It is a few
+// dots thick by then.
+const FAR = 210;
 /** Seconds into its flight that the booster is spent and drops off. Until then the long wings and the intake stay shut. */
 export const DROP = 0.9;
 const ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2), // swings out a little too far, then settles
@@ -35,24 +38,29 @@ const BREATHES = { ram: 'ram', jet: 'jet', cool: 'cool' };
 //   group       move and turn this
 //   nose, foot  its two ends
 //   tail        the back end of whatever burns now. It moves forward when the booster drops, so read it every frame
+//   down        the mouth of its hatch, while it stands below it. From low down nobody can see in, and then it isn't drawn
 //   engine      what burns now: 'booster', 'rocket', 'jet', 'cool' or 'ram'
 //   nozzles     where: [{ x, y, z, r }]. A new list when the booster drops. kicks: the same for the Kick extra's bottles
 // What it does: shape(build), fold(k), fly(flight, dt, roll), shed(piece), burn(k), glare(), point(flight, roll), remove(),
 // and spread(open, apart) for the workshop.
 // It wears the Blender model. The plain shapes below stand in until that has loaded, or for good if it can't.
 export function makeMissile(build) {
-  const group = new T.Group(),
+  const group = new T.Object3D(),
     body = new T.Group(),
-    m = { group, tail: 0, nose: 0, foot: 0, engine: 'rocket', nozzles: [], kicks: [], shape },
+    near = new T.Group(), // its parts, when you are close enough to see them
+    m = { group, down: null, tail: 0, nose: 0, foot: 0, engine: 'rocket', nozzles: [], kicks: [], shape },
     // Throw away the plain shapes and the flames. The Blender ones are shared, so they stay.
     strip = () => {
       body.traverse(q => (q.isInstancedMesh ? q.dispose() : q.userData.shared || q.geometry?.dispose()));
+      near.clear();
       body.clear();
+      far = null;
       flame?.free();
       shove?.free();
       shove = null;
     };
-  let flame,
+  let far = null, // itself in one rough shape, once it has been a long way off
+    flame,
     shove, // the Kick extra's own fire
     worn,
     fins = [],
@@ -67,13 +75,30 @@ export function makeMissile(build) {
   group.rotation.order = 'YZX';
   scene.add(group);
   group.add(body);
+  // The renderer asks this of every three.js "level of detail" it meets, for each camera, just before it draws.
+  group.isLOD = group.autoUpdate = true;
+  group.update = cam => {
+    if (!model) return;
+    const e = group.matrixWorld.elements,
+      c = cam.matrixWorld.elements,
+      away = Math.hypot(e[12] - c[12], e[13] - c[13], e[14] - c[14]),
+      busy = out.fins < 1 || out.wings < 1 || out.intake < 1 || (model.boost && !gone.has('booster')) || (packed && model.loose.cover && !gone.has('cover')), // still unfolding
+      tall = (2 * away) / cam.projectionMatrix.elements[5] / Math.hypot(e[0], e[1], e[2]), // of the picture, in metres, out where it is
+      rough = !busy && tall > FAR;
+    if (rough && !far) blur();
+    near.visible = !rough && !(m.down && c[13] - m.down.y < 0.15 * Math.hypot(c[12] - m.down.x, c[14] - m.down.z));
+    if (far) far.visible = rough;
+    flame.rough(tall > FAR / 2);
+    shove?.rough(tall > FAR / 2);
+  };
   function shape(b) {
     strip();
     worn = b;
     model = dress(b);
     fins = model?.fins || [];
     if (model) {
-      for (const o of model.parts) o.traverse(q => (q.userData.shared = true)), body.add(o);
+      for (const o of model.parts) o.traverse(q => (q.userData.shared = true)), near.add(o);
+      body.add(near);
       for (const k of gone) model.loose[k]?.removeFromParent();
       const k = b.frame === 'kochan' ? 1.35 : 0.8;
       fire(0, k);
@@ -208,6 +233,19 @@ export function makeMissile(build) {
     if (b.brain === 'pack') box(body, amber, 1.2, 0.12, 0.35, 2.6, R, 0); // the small light the others look for
     fire(L, kochan ? 1.7 : 1.1);
   }
+  // Make the rough shape of it, flying straight.
+  function blur() {
+    const was = helm;
+    helm = { up: 0, side: 0, roll: 0 };
+    pose();
+    near.updateWorldMatrix(true, true);
+    far = distant(model.key + [...gone].sort(), near);
+    far.userData.shared = true;
+    body.add(far);
+    far.updateWorldMatrix(false, false);
+    helm = was;
+    pose();
+  }
   // Put everything that moves where it should be.
   function pose() {
     for (const { o, axis, angle, when, tuck = 0.45, turns } of fins) {
@@ -265,6 +303,8 @@ export function makeMissile(build) {
     gone.add(name);
     if (!quiet && group.visible && o.visible) cast(name, o, group, speed, name === 'booster' ? model.boost : null);
     o.removeFromParent();
+    far?.removeFromParent();
+    far = null;
     if (name === 'booster') engine();
   };
   // How hard the motor burns: 0 is out.

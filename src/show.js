@@ -112,6 +112,7 @@ export function lift(run, l, dt) {
     g.quaternion.copy(s.stood);
     s.m.fold(1);
   }
+  s.m.down = l.from || tube ? null : mouth;
   if (!l.from) return s.m.glare();
   const out = t - LAUNCH.pop,
     go = t - LAUNCH.light;

@@ -14,6 +14,7 @@ import { marks } from './scars.js';
 import { shipPaint } from './paint.js';
 import { rig, deckLamps } from './rig.js';
 import { makeSilos } from './silo.js';
+import { lean } from './lean.js';
 export const ship = new T.Group();
 ship.rotation.order = 'YZX';
 scene.add(ship);
@@ -267,6 +268,7 @@ export const loadModel = (name, first) =>
       if (!o.isMesh) return;
       o.receiveShadow = true;
       o.castShadow = !/^(lids$|lrsam_)/.test(o.name); // a shut lid's shadow falls on itself
+      if (o.castShadow && o.geometry.index.count > 60000) lean(o, 0.3);
       o.material.side = T.FrontSide;
       if (o.material.map) o.material.map.anisotropy = 4;
       // A target's moving parts don't know where on her they sit, so they get a paint of their own.
