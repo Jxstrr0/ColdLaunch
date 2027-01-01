@@ -97,7 +97,7 @@ export function missileStation(el, run, act) {
     targets.forEach((b, i) => {
       const s = sites[i];
       put(b.firstChild, 'textContent', s.name);
-      put(b.lastChild, 'textContent', s.dead ? 'Destroyed' : km(range(run, s)) + (s.must ? '' : ', extra'));
+      put(b.lastChild, 'textContent', s.dead ? 'Destroyed' : km(range(run, s)) + (s.must || run.mission.hold ? '' : ', extra'));
       put(
         b,
         'className',
@@ -150,13 +150,13 @@ export function missileStation(el, run, act) {
     way.firstChild.classList.toggle('up', wayTo(m) !== 'low');
     put(way.children[1], 'textContent', WAYS[wayTo(m)].name);
     put(way.lastChild, 'textContent', wayTo(m) === 'low' ? 'Under their radar' : 'Down on the roof');
-    const job = run.sites.every(q => q.dead || !q.must);
+    const job = !run.mission.hold && run.sites.every(q => q.dead || !q.must);
     $('#home').hidden = !way.hidden && !job && run.home === null;
     put($('#home'), 'disabled', run.home !== null || !job);
     put(
       $('#home').lastChild,
       'textContent',
-      run.home !== null ? 'On our way' : job ? 'Job done' : 'Job not done',
+      run.home !== null ? 'On our way' : job ? 'Job done' : run.mission.hold ? 'Not yet' : 'Job not done',
     );
   }
   draw();

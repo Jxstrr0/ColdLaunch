@@ -1,5 +1,5 @@
 // The captain and the radar room talking. The words are the campaign's; this decides when each line shows.
-import { radio, PEOPLE } from './story.js';
+import { radio, people } from './story.js';
 import { game } from './game.js';
 import { frame } from './ui.js';
 import * as A from './audio.js';
@@ -37,7 +37,7 @@ export function tick(dt) {
   const l = lines.shift();
   glow(l?.key);
   if (!l) return frame.say();
-  const who = PEOPLE[l.who];
+  const who = people()[l.who];
   // With words turned off, only what nobody can hear is written out.
   const write = () => frame.say(who?.name || l.who, l.say),
     heard = !set.words && !l.quiet && A.on && set.voices > 0;

@@ -1,7 +1,7 @@
 // The crew's recorded voices. Each line of the story has its own recording, named by clip() in campaign/campaign.js.
 // They are kept end to end in one file for each mission: assets/voices/index.json says which file and how long each is,
 // and tools/voice-pack.mjs makes them. A line with no recording is only shown.
-import { onAir, clip, PEOPLE } from './story.js';
+import { onAir, clip, people } from './story.js';
 import { onScreen } from './game.js';
 import * as A from './audio.js';
 
@@ -64,7 +64,7 @@ export function hush() {
   reading = false;
 }
 async function start(line, my) {
-  const net = PEOPLE[line.who]?.on === 'net',
+  const net = people()[line.who]?.on === 'net',
     bytes = await get(line),
     b = bytes && (await A.decode(bytes));
   if (!b || my !== turn) return null;

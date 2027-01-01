@@ -8,4 +8,6 @@ export const THREATS = {
   fast: { name: 'Fast low missile', speed: 175, hp: 3, size: 4, hurt: 2, low: 9, weave: 4 },
   // A practice target. It flies past the ship and does no harm.
   drone: { name: 'Practice drone', speed: 65, hp: 2, size: 4, hurt: 0, low: 45, weave: 12, pass: 170 },
+  // The biggest Eastern missile, on its way to have a look. It goes right over and does no harm. on: what the radio hears.
+  passer: { name: 'Very fast, very big', on: 'passer', speed: 260, hp: 14, size: 5, hurt: 0, low: 48, weave: 0, pass: 12 },
 };

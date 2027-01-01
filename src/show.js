@@ -166,6 +166,7 @@ const DEFENCE = {
   'gun-hit': e => A.tink(e.q),
   stopped: e => A.crack(0.9, e.q),
   'drone-down': e => A.crack(0.7, e.q),
+  'passer-down': e => A.crack(1, e.q),
   struck(e, run) {
     A.hit();
     feel.quake = Math.max(feel.quake, 1);

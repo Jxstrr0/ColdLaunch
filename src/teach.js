@@ -1,5 +1,5 @@
 // Teaching: the crew explains each thing once, the first time it matters, and the key they mean glows while they talk.
-// The words are the campaign's (campaign/red/lessons.js). On the bridge they come over the radio. A card asks for its line
+// The words are the campaign's (lessons.js, one for each side). On the bridge they come over the radio. A card asks for its line
 // with lesson() and shows it itself.
 import { lessons } from './story.js';
 import { game, save, keep } from './game.js';
@@ -28,7 +28,7 @@ export function lesson(id) {
   if (save.told.includes(id)) return null;
   save.told.push(id);
   keep();
-  const l = lessons[id];
+  const l = lessons()[id];
   return { ...l, who: game.run?.mission.stand?.[l.who] || l.who, key: KEY[id] || null };
 }
 export function teach(id) {

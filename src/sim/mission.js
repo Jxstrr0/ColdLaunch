@@ -33,6 +33,7 @@ export const EVENTS = [
   'stopped', // { q } the autocannon got it
   'struck', // { q, n } it got through and cost n of the hull
   'drone', // { q } a practice drone is up, and drone-down when it is shot
+  'passer', // { q } something huge is about to fly right over, and passer-down if it is shot
   'gun-hit', // { q } a shell has hit it, but it is still coming; also gun-hot and gun-empty
   'cover', // { c, q } the crew launches an interceptor (c) at q
   'cover-miss', // { c, q } it went past
@@ -194,8 +195,8 @@ function sail(run, dt) {
   }
   const off = Math.atan2(Math.sin(aim - s.heading), Math.cos(aim - s.heading));
   s.heading += Math.max(-0.07 * dt, Math.min(0.07 * dt, off));
-  s.x += Math.cos(s.heading) * run.kit.speed * run.damage.pace * dt;
-  s.z += Math.sin(s.heading) * run.kit.speed * run.damage.pace * dt;
+  s.x += Math.cos(s.heading) * run.kit.speed * run.damage.pace * (run.mission.pace ?? 1) * dt;
+  s.z += Math.sin(s.heading) * run.kit.speed * run.damage.pace * (run.mission.pace ?? 1) * dt;
 }
 
 // Shells from the coast, and word of what is in reach.
@@ -240,7 +241,8 @@ function fly(run, f, dt, inp) {
 // Time to go home? When nothing is left to fire or to fire at, once the last missile is down.
 function wrapUp(run, dt) {
   if (run.damage.lost !== null || run.flights.length || run.launches.length || inbound(run)) return;
-  if (run.home === null && (!armed(run) || run.sites.every(m => m.dead || m.dummy || m.friendly))) turnHome(run);
+  // (on a hold she stays to the end of the route, whatever you do)
+  if (run.home === null && !run.mission.hold && (!armed(run) || run.sites.every(m => m.dead || m.dummy || m.friendly))) turnHome(run);
   if (run.home === null || (run.home += dt) < HOME) return;
   run.done = true;
   run.ev.push({ on: 'end' });

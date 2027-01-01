@@ -1,5 +1,5 @@
 // Home again: how it went, what each missile ran into, and what the story makes of it.
-import { PEOPLE, record } from '../story.js';
+import { people, record } from '../story.js';
 import { result } from '../sim/mission.js';
 import { game, save, keep, go } from '../game.js';
 import * as voice from '../voice.js';
@@ -14,6 +14,7 @@ import { nodesOf, canLearn } from '../sim/research.js';
 import { lesson } from '../teach.js';
 import { title } from './title.js';
 const TITLE = { won: 'Job done', part: 'Half the job', lost: 'They are still there' };
+const HOLD = { won: 'Still afloat', part: 'Quiet again', lost: 'She is gone' }; // when nothing had to be destroyed
 let pick = null,
   end = null,
   told = null; // what the captain says about research, the first time there is something to buy
@@ -45,7 +46,7 @@ function draw(run) {
     lost = run.sites.filter(m => m.must && !m.dead).map(m => m.name);
   const down = run.sites.filter(m => m.dead).map(m => m.name);
   sheet(
-    `<h1 class="con-plate">${run.sunk ? 'Towed home' : TITLE[end.grade]}</h1>${talk(told ? [...end.lines, told] : end.lines, PEOPLE)}
+    `<h1 class="con-plate">${run.mission.hold ? HOLD[end.grade] : run.sunk ? 'Towed home' : TITLE[end.grade]}</h1>${talk(told ? [...end.lines, told] : end.lines, people())}
     <div class="con-screen facts"><span>Destroyed</span><b>${run.sunk ? 'Nothing that counts' : down.join(', ') || 'Nothing'}</b>
       ${lost.length && !run.sunk ? `<span>Still standing</span><b class="bad">${lost.join(', ')}</b>` : ''}
       <span>Hull</span><b class="${run.hull < 3 ? 'bad' : ''}">${run.hull} of ${run.kit.hull}${run.beaten ? ', forced home' : ''}</b>

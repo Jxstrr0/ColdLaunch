@@ -143,7 +143,7 @@ function send(run, w) {
   // A drone flies past, so it aims beside the ship and keeps going.
   if (k.pass) q.off = yaw + Math.asin(Math.min(0.9, k.pass / q.d));
   run.threats.push(q);
-  run.ev.push({ on: k.hurt ? 'incoming' : 'drone', q, target: site });
+  run.ev.push({ on: k.hurt ? 'incoming' : k.on || 'drone', q, target: site });
 }
 function come(run, q, dt) {
   const s = run.ship,
@@ -276,7 +276,7 @@ export function swing(run, now = false) {
 export function down(run, q) {
   q.end = 'stopped';
   if (q.k.hurt) run.stopped++;
-  run.ev.push({ on: q.k.hurt ? 'stopped' : 'drone-down', q });
+  run.ev.push({ on: q.k.hurt ? 'stopped' : (q.k.on || 'drone') + '-down', q });
 }
 function shells(run, dt) {
   const K = run.gun.kind;

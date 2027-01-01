@@ -1,5 +1,5 @@
 // Between acts, years go by. She sails off, the desk goes dark, and the lamps come up on the next one.
-import { PEOPLE, open } from '../story.js';
+import { people, open } from '../story.js';
 import { save, keep, go, game } from '../game.js';
 import { $, frame, sheet, on } from '../ui.js';
 import { aroundShip } from '../camera.js';
