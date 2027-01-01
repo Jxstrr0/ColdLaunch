@@ -222,13 +222,13 @@ void main(){
   // Where a crest breaks, and where the last ones broke: foam stays behind and thins while the wave runs on.
   for (int i = 0; i < 4; i++) {
     float ago = float(i) * (.55 + .35 * float(i)); vec2 n;
-    foam = max(foam, .92 * smoothstep(1.35, 3.4, (i == 0 ? high : waves(p, far, time - ago, n)) * (.45 + .55 * rough) + (gust - .5) * 3.2 + (wind - 1.) * 1.1) * exp(-ago * .42));
+    foam = max(foam, .92 * smoothstep(1.35, 3.4, (i == 0 ? high : waves(p, far, time - ago, n)) * (.45 + .55 * rough) + (gust - .5) * 3.2 + (wind - 1.) * 1.1) * exp(-ago * .33));
   }
   vSea = vec4(calm * rough, high, gust, foam * calm * min(1., wind * 1.4));
   vSun = sunny(p);
   // Old foam gathers where it blows hardest. In a real wind it is combed into long lines.
   vec2 w = vec2(dot(p, vec2(.82, .57)), dot(p, vec2(-.57, .82))); w.y += 5. * sin(w.x * .021);
-  vRow = smoothstep(.3, .8, gust) * mix(1., 1.5 * smoothstep(.25, .9, textureLod(heaps, w / vec2(900., 120.), 2.).g), smoothstep(.3, .9, wind));
+  vRow = smoothstep(.3, .8, gust) * mix(1., 1.9 * smoothstep(.2, .85, textureLod(heaps, w / vec2(900., 120.), 2.).g), smoothstep(.3, .9, wind));
   worldPosition.y += high * calm * rough; if (far < 900.) for (int i = 0; i < 4; i++) worldPosition.y += wash(p, i, s) * (.3 + .7 * calm);
   vP = worldPosition.xyz;
   vec4 mvPosition = viewMatrix * worldPosition; gl_Position = projectionMatrix * mvPosition;
@@ -321,7 +321,7 @@ void main(){
   // Foam is thin and see-through at its edges, and only solid where there is plenty of it.
   float soft = mix(.09, .5, smoothstep(40., 1100., far)), over = lace - 1. + cover, white = smoothstep(-soft, soft, over) * (.62 + .38 * smoothstep(0., .34, over)) * smoothstep(.02, .2, cover);
   // Old foam lies about in shreds where it blows hardest. In a real wind it is combed into long lines.
-  float old = clamp((wind - .3) * .46, 0., .56) * vRow * calm, shred = mix(f2.b, f.b, .36 * smoothstep(330., 70., far));
+  float old = clamp((wind - .3) * .5, 0., .6) * vRow * calm, shred = mix(f2.b, f.b, .36 * smoothstep(330., 70., far));
   white = max(white, smoothstep(1. - old - soft, 1. - old + soft + .12, shred) * .55);
   water = mix(water, lit * 1.25, clamp(max(cover * .5, slick * .3), 0., .45)); // bubbles under the surface
   // The sun on the water: as many sparks as there are ripples facing the right way.

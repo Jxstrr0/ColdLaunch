@@ -105,7 +105,7 @@ export function tick(dt, cam, rain, blow, high, splashes) {
       const y = d.v * dt;
       d.y -= y;
       d.x += Math.sin(d.y * 60 + d.seed * 9) * y * 0.22;
-      if ((d.left += y) > 0.028 + d.seed * 0.03) (d.left = 0), (d.r *= 0.955), add(d.r * (0.22 + R() * 0.25), 0, { x: d.x, y: d.y + d.r * 1.5 });
+      if ((d.left += y) > 0.028 + d.seed * 0.03) (d.left = -R() * 0.05), (d.r *= 0.955), add(d.r * (0.22 + R() * 0.25), 0, { x: d.x + (R() - 0.5) * d.r, y: d.y + d.r * 1.5 });
       d.tall += (1 + Math.min(0.9, d.v * 5) - d.tall) * Math.min(1, dt * 6);
       for (const o of drops) if (o !== d && o.r < d.r && o.t > 0.4 && Math.abs(o.x - d.x) < d.r && Math.abs(o.y - d.y) < d.r) (o.life = 0), (d.r = Math.min(0.033, Math.cbrt(d.r ** 3 + o.r ** 3)));
     }
